@@ -418,7 +418,8 @@ cat > "${ARBEIT}/probe.json" <<'EOF'
 EOF
 # Schlüssel über stdin an curl, nicht über die Kommandozeile
 SCHLUESSEL="$(tr -d '[:space:]' < "${TOKENDATEI}")"
-for VERSUCH in 1 2 3; do
+ENDE=$(( SECONDS + 900 ))
+for VERSUCH in $(seq 1 30); do
   # Beim Start rechnet der Server den festen Teil des Prompts vor; solange meldet er "beschäftigt"
   if printf 'header = "Authorization: Bearer %s"\n' "${SCHLUESSEL}" |
     curl -s --max-time 300 -K - -H "Content-Type: application/json" --data-binary "@${ARBEIT}/probe.json" \
@@ -426,9 +427,14 @@ for VERSUCH in 1 2 3; do
     echo "    Antwort: $(< "${ARBEIT}/antwort.json")"
     break
   fi
-  if [[ ${VERSUCH} == 3 ]]; then
+  # Nur auf eine langsame KI (beschäftigt, Zeit abgelaufen) länger warten, sonst drei Versuche
+  if (( VERSUCH == 1 )); then
+    echo "    Die KI bereitet sich vor, das kann bis zu 15 Minuten dauern …"
+  fi
+  if (( SECONDS >= ENDE )) || { (( VERSUCH >= 3 )) && ! grep -qE 'ki-(beschaeftigt|zeit)' "${ARBEIT}/antwort.json" 2>/dev/null; }; then
     echo "WARNUNG: Die KI-Deutung antwortet nicht: $(cat "${ARBEIT}/antwort.json" 2>/dev/null)" >&2
     echo "         Details: sudo journalctl -u imker-app -u imker-ki -n 50" >&2
+    break
   else
     sleep 60
   fi
