@@ -9,6 +9,7 @@ import { h, icon, knopf } from './ui.js';
 import { metaLesen, metaSchreiben, hole } from './db.js';
 import { geraet } from './kern.js';
 import { isoDatum, addTage, ausIso, formatZahl } from './logik.js';
+import { tr, trd, trf } from './i18n.js';
 
 export const WETTER_URL = 'https://api.open-meteo.com/v1/forecast';
 export const WETTER_MAX_ALTER = 3 * 60 * 60 * 1000; // älter als 3 Stunden und online: neu laden
@@ -61,7 +62,7 @@ export function tagKurz(iso, heute = isoDatum()) {
   if (iso === heute) return 'heute';
   if (iso === addTage(heute, 1)) return 'morgen';
   const d = ausIso(iso);
-  return `${WOCHENTAGE[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+  return trd`${WOCHENTAGE[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
 }
 
 const grad = (n) => `${formatZahl(n, 1)} °C`;
@@ -93,7 +94,7 @@ export function wetterAdresse({ lat, lon }) {
     past_days: '7', // für die erste Frostnacht, auch wenn die App ein paar Tage nicht offen war
     timezone: 'Europe/Berlin',
   });
-  return `${WETTER_URL}?${p}`;
+  return trf`${WETTER_URL}?${p}`;
 }
 
 // open-meteo-Antwort → [{ datum, tmax, tmin, regen, wind, feuchte }] (feuchte: Tagesmittel der Luftfeuchte in %)
@@ -156,44 +157,44 @@ export function behandlungsfenster(tage, art = 'langzeit', { heute = isoDatum(),
     const ausreisser = erste.find((t) => !passt(t));
     if (!ausreisser && erste.length < n) {
       return { ok: true, art: art.name, kurz: true, bis: erste[erste.length - 1].datum,
-        text: `Vorhersage reicht nur bis ${k(erste[erste.length - 1].datum)}: bis dahin im Bereich ${spanne} (Packungsbeilage ${art.name}: die ersten ${n} Tage)` };
+        text: trf`Vorhersage reicht nur bis ${k(erste[erste.length - 1].datum)}: bis dahin im Bereich ${spanne} (Packungsbeilage ${art.name}: die ersten ${n} Tage)` };
     }
     if (!ausreisser) {
       return { ok: true, art: art.name, bis: erste[erste.length - 1].datum,
-        text: `Behandlungsfenster: gut – ${k(erste[0].datum)}${n > 1 ? ` bis ${k(erste[erste.length - 1].datum)}` : ''} im Bereich ${spanne} (Packungsbeilage ${art.name})` };
+        text: trf`Behandlungsfenster: gut – ${k(erste[0].datum)}${n > 1 ? trf` bis ${k(erste[erste.length - 1].datum)}` : ''} im Bereich ${spanne} (Packungsbeilage ${art.name})` };
     }
     let start = null;
     for (let i = 1; i + n <= liste.length; i++) {
       if (liste.slice(i, i + n).every(passt)) { start = liste[i].datum; break; }
     }
     return { ok: false, art: art.name, tag: ausreisser.datum,
-      text: `Achtung: ${k(ausreisser.datum)} ${grad(ausreisser.tmax)} erwartet – ${art.name} laut Packungsbeilage nur bei ${spanne} in den ersten ${n} Tagen${start ? `; Beginn ab ${k(start)} möglich` : ''}` };
+      text: trf`Achtung: ${k(ausreisser.datum)} ${grad(ausreisser.tmax)} erwartet – ${art.name} laut Packungsbeilage nur bei ${spanne} in den ersten ${n} Tagen${start ? trf`; Beginn ab ${k(start)} möglich` : ''}` };
   }
 
   if (art === 'kurzzeit') {
     const fenster = liste.slice(0, AS_KURZZEIT_TAGE);
     const geeignet = fenster.filter((t) => t.tmax >= AS_KURZZEIT_MIN && t.tmax <= AS_KURZZEIT_MAX).map((t) => t.datum);
     const spanne = `${AS_KURZZEIT_MIN}–${AS_KURZZEIT_MAX} °C`;
-    if (!geeignet.length) return { ok: false, art, geeignet, text: `Achtung: in den nächsten ${fenster.length} Tagen kein Tag mit ${spanne} erwartet` };
-    return { ok: true, art, geeignet, text: `Behandlungsfenster (Höchstwert ${spanne}): ${geeignet.slice(0, 4).map(k).join(', ')}${geeignet.length > 4 ? ' …' : ''}` };
+    if (!geeignet.length) return { ok: false, art, geeignet, text: trf`Achtung: in den nächsten ${fenster.length} Tagen kein Tag mit ${spanne} erwartet` };
+    return { ok: true, art, geeignet, text: trf`Behandlungsfenster (Höchstwert ${spanne}): ${geeignet.slice(0, 4).map(k).map((x) => tr(x)).join(', ')}${geeignet.length > 4 ? ' …' : ''}` };
   }
 
   const fenster = liste.slice(0, AS_LANGZEIT_TAGE);
   const heiss = fenster.find((t) => t.tmax > AS_LANGZEIT_TMAX);
   if (heiss) {
     return { ok: false, art: 'langzeit', tag: heiss.datum,
-      text: `Achtung: ${k(heiss.datum)} ${grad(heiss.tmax)} erwartet – Langzeitverdunster erst nach der Hitze einsetzen` };
+      text: trf`Achtung: ${k(heiss.datum)} ${grad(heiss.tmax)} erwartet – Langzeitverdunster erst nach der Hitze einsetzen` };
   }
   const bis = fenster[fenster.length - 1].datum;
   const kuehl = fenster.filter((t) => t.tmax < AS_LANGZEIT_KUEHL_TMAX).length;
   const kuehlText = kuehl * 2 >= fenster.length
-    ? ` An ${kuehl} von ${fenster.length} Tagen unter ${AS_LANGZEIT_KUEHL_TMAX} °C – Verdunstungsmenge laut Verdunster prüfen.` : '';
+    ? trf` An ${kuehl} von ${fenster.length} Tagen unter ${AS_LANGZEIT_KUEHL_TMAX} °C – Verdunstungsmenge laut Verdunster prüfen.` : '';
   if (fenster.length < AS_LANGZEIT_TAGE) {
     return { ok: true, art: 'langzeit', bis, kurz: true, kuehl,
-      text: `Vorhersage reicht nur bis ${k(bis)}: bis dahin keine ${AS_LANGZEIT_TMAX} °C erwartet (Langzeitverdunster: etwa ${AS_LANGZEIT_TAGE} Tage).${kuehlText}` };
+      text: trf`Vorhersage reicht nur bis ${k(bis)}: bis dahin keine ${AS_LANGZEIT_TMAX} °C erwartet (Langzeitverdunster: etwa ${AS_LANGZEIT_TAGE} Tage).${kuehlText}` };
   }
   return { ok: true, art: 'langzeit', bis, kuehl,
-    text: kuehlText ? `Bis ${k(bis)} keine ${AS_LANGZEIT_TMAX} °C erwartet.${kuehlText}` : `Behandlungsfenster: gut bis ${k(bis)} (keine ${AS_LANGZEIT_TMAX} °C erwartet)` };
+    text: kuehlText ? trf`Bis ${k(bis)} keine ${AS_LANGZEIT_TMAX} °C erwartet.${kuehlText}` : trf`Behandlungsfenster: gut bis ${k(bis)} (keine ${AS_LANGZEIT_TMAX} °C erwartet)` };
 }
 
 // Erste Nacht mit Frost (Tmin < 0 °C) → Tag oder null
@@ -221,21 +222,21 @@ export function restentmilbungHinweis(tage, heute = isoDatum(), gemerkt = null) 
   const frost = eingetreten || frostbeginn((tage || []).filter((t) => t.datum > heute));
   if (!frost) return null;
   const ab = ausIso(addTage(frost.datum, BRUTFREI_NACH_FROST));
-  const abText = `${String(ab.getDate()).padStart(2, '0')}.${String(ab.getMonth() + 1).padStart(2, '0')}.`;
+  const abText = trd`${String(ab.getDate()).padStart(2, '0')}.${String(ab.getMonth() + 1).padStart(2, '0')}.`;
   const tag = tagKurz(frost.datum, heute);
   const temp = `(${formatZahl(frost.tmin, 1)}\u00a0°C)`;
-  if (eingetreten) return `Erste Frostnacht ${tag} ${temp}. Brutfreiheit etwa 3 Wochen nach Frostbeginn – Restentmilbung ab ca. ${abText}`;
-  return `Frost erwartet ${tag === 'morgen' ? tag : `am ${tag}`} ${temp}. Tritt er ein: Brutfreiheit etwa 3 Wochen danach – Restentmilbung ab ca. ${abText}`;
+  if (eingetreten) return trf`Erste Frostnacht ${tag} ${temp}. Brutfreiheit etwa 3 Wochen nach Frostbeginn – Restentmilbung ab ca. ${abText}`;
+  return trf`Frost erwartet ${tag === 'morgen' ? tag : trf`am ${tag}`} ${temp}. Tritt er ein: Brutfreiheit etwa 3 Wochen danach – Restentmilbung ab ca. ${abText}`;
 }
 
 // „Stand: heute 7:12“, „Stand: gestern 18:05“, „Stand: 11.10. 7:12“
 export function standText(zeit, jetzt = new Date()) {
   const d = new Date(zeit);
-  const uhr = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const uhr = trf`${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   const tag = isoDatum(d);
   const heute = isoDatum(jetzt);
-  const wann = tag === heute ? 'heute' : tag === addTage(heute, -1) ? 'gestern' : `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
-  return `Stand: ${wann} ${uhr}`;
+  const wann = tag === heute ? 'heute' : tag === addTage(heute, -1) ? 'gestern' : trd`${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+  return trf`Stand: ${wann} ${uhr}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -323,10 +324,10 @@ function kachel(t, heute) {
   const ampel = flugwetter({ tmax: Math.round(t.tmax), regen: Math.round((t.regen ?? 0) * 10) / 10, wind: Math.round(t.wind ?? 0) });
   return h('div.kennzahl.wetter-tag', { 'data-flug': ampel },
     h('span.kennzahl-label', t.datum === heute ? 'Heute' : 'Morgen', h('span', { class: `punkt punkt-${ampel}`, 'aria-hidden': 'true' })),
-    h('span.kennzahl-wert', h('span.kennzahl-zahl', `${formatZahl(Math.round(t.tmax), 0)}°`),
-      typeof t.tmin === 'number' ? h('span.kennzahl-einheit', `/ ${formatZahl(Math.round(t.tmin), 0)}°`) : null),
+    h('span.kennzahl-wert', h('span.kennzahl-zahl', trf`${formatZahl(Math.round(t.tmax), 0)}°`),
+      typeof t.tmin === 'number' ? h('span.kennzahl-einheit', trf`/ ${formatZahl(Math.round(t.tmin), 0)}°`) : null),
     h('span.wetter-flug', FLUG_TEXT[ampel]),
-    h('span.kennzahl-zusatz', `${formatZahl(t.regen ?? 0)} mm Regen · Wind ${formatZahl(Math.round(t.wind ?? 0), 0)} km/h`));
+    h('span.kennzahl-zusatz', trf`${formatZahl(t.regen ?? 0)} mm Regen · Wind ${formatZahl(Math.round(t.wind ?? 0), 0)} km/h`));
 }
 
 function bandFuellen(el, c, stand) {
@@ -341,7 +342,7 @@ function bandFuellen(el, c, stand) {
   el.replaceChildren(...[
     h('div.kennzahlen.wetter-tage', tage.map((t) => kachel(t, heute))),
     frost ? h('div.hinweis', icon('info', 20), h('p', frost)) : null,
-    h('p.klein.leise.wetter-fuss', h('span', `${standText(c.zeit)}${veraltet(c) ? ' (veraltet)' : ''} · Vorhersage open-\u2060meteo.com`)),
+    h('p.klein.leise.wetter-fuss', h('span', trf`${standText(c.zeit)}${veraltet(c) ? ' (veraltet)' : ''} · Vorhersage open-\u2060meteo.com`)),
   ].filter(Boolean));
 }
 
@@ -350,7 +351,7 @@ function bandFuellen(el, c, stand) {
 // Ist „Wetter abrufen“ aus, gibt es kein Band (null).
 export function wetterBand(stand, { positionSpeichern } = {}) {
   if (!stand || !wetterAn()) return null;
-  const el = h('div.wetter-band', { 'aria-label': `Wetter am Stand ${stand.name}`, role: 'group' });
+  const el = h('div.wetter-band', { 'aria-label': trf`Wetter am Stand ${stand.name}`, role: 'group' });
   if (!koordinaten(stand.lage)) {
     el.append(h('div.hinweis', icon('info', 20), h('div.wachsen.stapel', { style: { gap: '6px' } },
       h('p', 'Für das Wetter braucht der Stand Koordinaten.'),
@@ -373,8 +374,8 @@ export function wetterKurz(stand) {
   const t = c && !veraltet(c) ? c.tage.find((x) => x.datum === isoDatum()) : null;
   if (!t) return null;
   const ampel = flugwetter({ tmax: Math.round(t.tmax), regen: Math.round((t.regen ?? 0) * 10) / 10, wind: Math.round(t.wind ?? 0) });
-  return h('span.pille.wetter-kurz', { 'data-flug': ampel, title: `Heute ${formatZahl(t.regen ?? 0)} mm Regen, Wind ${formatZahl(Math.round(t.wind ?? 0), 0)} km/h` },
-    h('span', { class: `punkt punkt-${ampel}`, 'aria-hidden': 'true' }), `${formatZahl(Math.round(t.tmax), 0)}° · ${FLUG_TEXT[ampel]}`);
+  return h('span.pille.wetter-kurz', { 'data-flug': ampel, title: trf`Heute ${formatZahl(t.regen ?? 0)} mm Regen, Wind ${formatZahl(Math.round(t.wind ?? 0), 0)} km/h` },
+    h('span', { class: `punkt punkt-${ampel}`, 'aria-hidden': 'true' }), trf`${formatZahl(Math.round(t.tmax), 0)}° · ${FLUG_TEXT[ampel]}`);
 }
 
 // Zeile im Behandlungsformular: Behandlungsfenster für Ameisensäure an den Ständen der gewählten Völker.
@@ -383,7 +384,7 @@ export function wetterKurz(stand) {
 export function behandlungsHinweis({ felder, volkIds, beobachten = [] }) {
   const el = h('div.hinweis.wetter-behandlung', { hidden: true, 'aria-live': 'polite' });
   const aktualisieren = () => {
-    const wirkstoff = `${felder.wirkstoff.value} ${felder.mittel.value}`;
+    const wirkstoff = trf`${felder.wirkstoff.value} ${felder.mittel.value}`;
     const datum = felder.datum.value || isoDatum();
     const heute = isoDatum();
     const zeilen = [];
@@ -405,8 +406,8 @@ export function behandlungsHinweis({ felder, volkIds, beobachten = [] }) {
     const aeltester = zeilen.map(({ s }) => wetterGespeichert(s)).sort((a, b) => a.zeit - b.zeit)[0];
     el.classList.toggle('hinweis-achtung', warn);
     el.replaceChildren(icon(warn ? 'warnung' : 'info', 20), h('div.wachsen.stapel', { style: { gap: '4px' } },
-      zeilen.map(({ f, s }) => h('p', zeilen.length > 1 ? h('strong', `${s.name}: `) : null, f.text)),
-      h('p.klein.leise', `${standText(aeltester.zeit)}${veraltet(aeltester) ? ' – Vorhersage veraltet, mit Netz neu laden' : ''} · Richtwerte, Packungsbeilage beachten`)));
+      zeilen.map(({ f, s }) => h('p', zeilen.length > 1 ? h('strong', trf`${s.name}: `) : null, f.text)),
+      h('p.klein.leise', trf`${standText(aeltester.zeit)}${veraltet(aeltester) ? ' – Vorhersage veraltet, mit Netz neu laden' : ''} · Richtwerte, Packungsbeilage beachten`)));
   };
   // Nach den übrigen Reaktionen rechnen (z. B. füllt eine Vorlage Wirkstoff und Anwendung erst danach)
   const spaeter = () => setTimeout(aktualisieren);

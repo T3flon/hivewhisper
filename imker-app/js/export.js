@@ -2,6 +2,7 @@
 
 import { SAMMLUNGEN, alle, rohdaten, uebernehme, benachrichtigen, loesche, metaLesen, metaSchreiben, datensatzPruefen, zeitstempel, naechsterStempel } from './db.js';
 import { isoDatum } from './logik.js';
+import { KOMMA, tr, trf } from './i18n.js';
 
 export const FORMAT = 'hivewhisper-imker-app';
 
@@ -17,7 +18,7 @@ export function sicherungErstellen() {
 }
 
 export function sicherungsDateiname() {
-  return `imker-sicherung-${isoDatum()}.json`;
+  return trf`imker-sicherung-${isoDatum()}.json`;
 }
 
 function lesen(json) {
@@ -127,8 +128,8 @@ export async function sicherungEinspielen(json, modus = 'zusammenfuehren') {
 
 function zelle(v) {
   if (v === null || v === undefined) return '';
-  let s = Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'ja' : 'nein') : String(v);
-  if (typeof v === 'number') s = s.replace('.', ',');
+  let s = Array.isArray(v) ? v.map((x) => tr(x)).join(', ') : typeof v === 'boolean' ? tr(v ? 'ja' : 'nein') : tr(String(v));
+  if (typeof v === 'number') s = s.replace('.', KOMMA);
   // Formeln in Tabellenprogrammen entschärfen
   if (/^[=+\-@]/.test(s) && typeof v !== 'number') s = `'${s}`;
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -171,9 +172,9 @@ export function ics(aufgaben, volkName = () => '') {
       `DTSTAMP:${stempel}`,
       `DTSTART;VALUE=DATE:${tag}`,
       `DTEND;VALUE=DATE:${naechster}`,
-      falten(`SUMMARY:${icsText(v ? `${a.titel} (${v})` : a.titel)}`),
-      a.notiz ? falten(`DESCRIPTION:${icsText(a.notiz)}`) : null,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT8H', falten(`DESCRIPTION:${icsText(a.titel)}`), 'END:VALARM',
+      falten(trf`SUMMARY:${icsText(v ? `${tr(a.titel)} (${v})` : tr(a.titel))}`),
+      a.notiz ? falten(trf`DESCRIPTION:${icsText(a.notiz)}`) : null,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT8H', falten(trf`DESCRIPTION:${icsText(tr(a.titel))}`), 'END:VALARM',
       'END:VEVENT',
     );
   }

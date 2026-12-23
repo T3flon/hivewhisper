@@ -11,6 +11,7 @@ import { aufgabeBetrifftVolk, sichtbareEmpfehlungen } from './volkaktionen.js';
 import { sprechen } from './sprache.js';
 import { vibrieren } from './haptik.js';
 import { wetterKurz } from './wetter.js';
+import { tr, trf } from './i18n.js';
 
 // ---------------------------------------------------------------------------
 // Reine Logik (getestet in tests/rundgang.test.mjs)
@@ -105,7 +106,7 @@ export function rundgangAktuell(rg, jetzt = Date.now()) {
 
 const FARBE_ADJEKTIV = { natur: 'naturfarbene', blau: 'blaue', gelb: 'gelbe', gruen: 'grüne', weiss: 'weiße', rot: 'rote', tuerkis: 'türkisfarbene', grau: 'graue' };
 export function beutenText(volk) {
-  return volk && FARBE_ADJEKTIV[volk.farbe] ? `${FARBE_ADJEKTIV[volk.farbe]} Beute` : '';
+  return volk && FARBE_ADJEKTIV[volk.farbe] ? trf`${FARBE_ADJEKTIV[volk.farbe]} Beute` : '';
 }
 
 const ZELLEN_TEXT = { bestiftet: 'Schwarmzellen bestiftet', offen: 'Schwarmzellen mit Larve', verdeckelt: 'Schwarmzellen verdeckelt' };
@@ -116,10 +117,10 @@ export function vorgeschichte(ds, t) {
   const befunde = [];
   if (ds.weiselrichtig === false) befunde.push('weisellos');
   if (ds.weiselzellen && ds.weiselzellen !== 'keine') befunde.push(ZELLEN_TEXT[ds.weiselzellen] || WEISELZELLEN[ds.weiselzellen] || ds.weiselzellen);
-  if (ds.brutbild && ds.brutbild !== 'geschlossen') befunde.push(`Brutbild ${BRUTBILD[ds.brutbild] || ds.brutbild}`);
+  if (ds.brutbild && ds.brutbild !== 'geschlossen') befunde.push(trf`Brutbild ${BRUTBILD[ds.brutbild] || ds.brutbild}`);
   for (const k of Array.isArray(ds.krankheit) ? ds.krankheit : []) befunde.push(KRANKHEITSZEICHEN[k] || k);
-  if (ds.futter) befunde.push(`Futter ${ds.futter}`);
-  return { wann: /^\d/.test(rel) ? `am ${rel}` : rel, befunde };
+  if (ds.futter) befunde.push(trf`Futter ${ds.futter}`);
+  return { wann: /^\d/.test(rel) ? trf`am ${rel}` : rel, befunde };
 }
 
 // „Volk 4, blaue Beute, letzte Durchsicht vor 9 Tagen, damals Schwarmzellen bestiftet“
@@ -127,12 +128,12 @@ export function vorgeschichte(ds, t) {
 export function rundgangAnsage(volk, ds, t, { offeneAufgaben = 0 } = {}) {
   const v = vorgeschichte(ds, t);
   const n = ds ? tageZwischen(ds.datum, t) : null;
-  const wann = n > 1 ? `vor ${n} Tagen` : v.wann;
-  const teile = [`Volk ${volk.nummer}${volk.name ? ` ${volk.name}` : ''}`, beutenText(volk),
-    wann ? `letzte Durchsicht ${wann}` : 'noch keine Durchsicht erfasst',
-    v.befunde.length ? `damals ${v.befunde.join(', ')}` : '',
-    offeneAufgaben ? `${offeneAufgaben} offene Aufgabe${offeneAufgaben > 1 ? 'n' : ''}` : ''];
-  return `${teile.filter(Boolean).join(', ')}.`;
+  const wann = n > 1 ? trf`vor ${n} Tagen` : v.wann;
+  const teile = [trf`Volk ${volk.nummer}${volk.name ? trf` ${volk.name}` : ''}`, beutenText(volk),
+    wann ? trf`letzte Durchsicht ${wann}` : 'noch keine Durchsicht erfasst',
+    v.befunde.length ? trf`damals ${v.befunde.map((x) => tr(x)).join(', ')}` : '',
+    offeneAufgaben ? trf`${offeneAufgaben} offene Aufgabe${offeneAufgaben > 1 ? 'n' : ''}` : ''];
+  return trf`${teile.filter(Boolean).map((x) => tr(x)).join(', ')}.`;
 }
 
 // Zusammenfassung: Status je Volk, Handlungsbedarf der gespeicherten Völker, im Rundgang angelegte Erinnerungen
@@ -244,7 +245,7 @@ function entwurfMerken({ melden = true, bleiben = false } = {}) {
   const werte = o.f.ungespeichert() ? o.f.werte() : null;
   if (!werte && !(rg.entwuerfe && rg.entwuerfe[o.volkId])) return;
   sichern(rundgangEntwurf(rg, o.volkId, werte));
-  if (werte && melden) toast(`Eingaben zu Volk ${o.nummer} gemerkt – beim Fortsetzen des Rundgangs sind sie wieder da.`);
+  if (werte && melden) toast(trf`Eingaben zu Volk ${o.nummer} gemerkt – beim Fortsetzen des Rundgangs sind sie wieder da.`);
 }
 
 // Verwirft Chrome den Tab im Hintergrund (Anruf, Kamera, wenig Speicher), lädt die Seite beim Zurückkommen neu.
@@ -307,13 +308,13 @@ export function rundgangKnoepfe(stand) {
     const i = offen.beendet ? null : fortsetzenIndex(offen);
     const v = i === null ? null : hole('voelker', offen.ids[i]);
     return h('div.knopfreihe.rundgang-start',
-      knopf(v ? `Rundgang fortsetzen · bei Volk ${v.nummer}` : 'Rundgang fortsetzen', () => rundgangFortsetzen(offen), { art: 'btn-primaer', icon: 'durchsicht' }),
-      knopf('Neu beginnen', () => rundgangStarten(stand.id, { freihaendig: offen.freihaendig }), { art: 'btn-leise', label: `Rundgang ${stand.name} neu beginnen` }));
+      knopf(v ? trf`Rundgang fortsetzen · bei Volk ${v.nummer}` : 'Rundgang fortsetzen', () => rundgangFortsetzen(offen), { art: 'btn-primaer', icon: 'durchsicht' }),
+      knopf('Neu beginnen', () => rundgangStarten(stand.id, { freihaendig: offen.freihaendig }), { art: 'btn-leise', label: trf`Rundgang ${stand.name} neu beginnen` }));
   }
   return h('div.knopfreihe.rundgang-start',
-    knopf('Rundgang starten', () => rundgangStarten(stand.id), { art: 'btn-primaer', icon: 'durchsicht', label: `Rundgang ${stand.name} starten` }),
+    knopf('Rundgang starten', () => rundgangStarten(stand.id), { art: 'btn-primaer', icon: 'durchsicht', label: trf`Rundgang ${stand.name} starten` }),
     // Kompakter Nebenknopf: Symbol über dem Wort, damit beide auch bei 320 px in eine Zeile passen
-    knopf('Freihändig', () => rundgangStarten(stand.id, { freihaendig: true }), { icon: 'mikro', art: 'rundgang-freihand', label: `Rundgang ${stand.name} freihändig starten (Diktat startet bei jedem Volk)` }));
+    knopf('Freihändig', () => rundgangStarten(stand.id, { freihaendig: true }), { icon: 'mikro', art: 'rundgang-freihand', label: trf`Rundgang ${stand.name} freihändig starten (Diktat startet bei jedem Volk)` }));
 }
 
 // Einstieg von „Heute“: ein Stand → direkt los; mehrere → erst die Standwahl
@@ -332,7 +333,7 @@ export async function rundgangWaehlen() {
     inhalt: h('label.haken-zeile', frei, h('span', h('strong', 'Freihändig: '), 'Diktat startet bei jedem Volk von selbst')),
     knoepfe: [...liste.map(({ stand, anzahl }) => {
       const offen = offenerRundgang(stand.id);
-      return { text: `${stand.name} · ${offen ? 'fortsetzen' : `${anzahl} ${anzahl === 1 ? 'Volk' : 'Völker'}`}`, wert: () => ({ stand, offen, frei: frei.checked }) };
+      return { text: trf`${stand.name} · ${offen ? 'fortsetzen' : trf`${anzahl} ${anzahl === 1 ? 'Volk' : 'Völker'}`}`, wert: () => ({ stand, offen, frei: frei.checked }) };
     }), { text: 'Abbrechen', wert: null }],
   });
   if (!wahl) return;
@@ -373,7 +374,7 @@ export function ansichtRundgang(standId, schritt, { freihand = false } = {}) {
   if (!rg.ids.length) {
     sichern(rg);
     rundgangVerlassen();
-    return { titel: `Rundgang ${stand.name}`, zurueck: '/staende', inhalt: leer('Keine aktiven Völker', `Am Stand ${stand.name} steht gerade kein aktives Volk.`, knopf('Zu den Ständen', () => gehe('/staende'))) };
+    return { titel: trf`Rundgang ${stand.name}`, zurueck: '/staende', inhalt: leer('Keine aktiven Völker', trf`Am Stand ${stand.name} steht gerade kein aktives Volk.`, knopf('Zu den Ständen', () => gehe('/staende'))) };
   }
   if (schritt === 'ende') return zusammenfassung(stand, { ...rg, beendet: true });
 
@@ -438,9 +439,9 @@ function volkImRundgang(stand, rg) {
     // Das offene Volk oder eines von einem anderen Stand: hierbleiben, sonst wären die Eingaben weg
     zurueckZu(id) {
       const i = aktuell().ids.indexOf(id);
-      if (i === rg.index) return { bleiben: `Volk ${volk.nummer} ist schon offen.` };
+      if (i === rg.index) return { bleiben: trf`Volk ${volk.nummer} ist schon offen.` };
       if (i >= 0) return route(rg.standId, i);
-      return { bleiben: id && hole('voelker', id) ? `${volkBezeichnung(hole('voelker', id))} gehört nicht zu diesem Rundgang.` : 'Dieses Volk gehört nicht zu diesem Rundgang.' };
+      return { bleiben: id && hole('voelker', id) ? trf`${volkBezeichnung(hole('voelker', id))} gehört nicht zu diesem Rundgang.` : 'Dieses Volk gehört nicht zu diesem Rundgang.' };
     },
   };
 
@@ -449,7 +450,7 @@ function volkImRundgang(stand, rg) {
   const per = async (ziel, { frage, speichernText }) => {
     if (f.ungespeichert && f.ungespeichert()) {
       const wahl = await dialog({
-        titel: `Eingaben zu Volk ${volk.nummer} nicht gespeichert`,
+        titel: trf`Eingaben zu Volk ${volk.nummer} nicht gespeichert`,
         text: frage,
         knoepfe: [{ text: 'Abbrechen', wert: null }, { text: 'Verwerfen', wert: 'verwerfen', gefahr: true }, { text: speichernText, wert: 'speichern', primaer: true }],
       });
@@ -468,43 +469,43 @@ function volkImRundgang(stand, rg) {
     const statusText = hier ? 'jetzt' : { gespeichert: 'gespeichert', uebersprungen: 'übersprungen', offen: 'noch offen' }[st];
     return h('li', h('button.rundgang-volk', {
       type: 'button', 'data-status': st, 'aria-current': hier ? 'step' : null, disabled: hier,
-      'aria-label': `${volkBezeichnung(v)}: ${statusText}`,
-      onclick: () => per(() => route(rg.standId, i), { frage: `Vor dem Wechsel zu Volk ${v.nummer} speichern?`, speichernText: 'Speichern' }),
+      'aria-label': trf`${volkBezeichnung(v)}: ${statusText}`,
+      onclick: () => per(() => route(rg.standId, i), { frage: trf`Vor dem Wechsel zu Volk ${v.nummer} speichern?`, speichernText: 'Speichern' }),
     }, beuteKachel(v, 'mini'), st !== 'offen' ? h('span.rundgang-marke', { 'aria-hidden': 'true' }, icon(st === 'gespeichert' ? 'haken' : 'weiter', 14)) : null));
   }));
   const vg = vorgeschichte(ds, t);
-  const name = [volk.name, beutenText(volk) || (BEUTENFARBEN[volk.farbe] || {}).name].filter(Boolean).join(', ');
+  const name = [volk.name, beutenText(volk) || (BEUTENFARBEN[volk.farbe] || {}).name].filter(Boolean).map((x) => tr(x)).join(', ');
   // Datum nicht zwischen Tag und Monat umbrechen („10. Sep.“)
   const wann = vg.wann ? vg.wann.replace(/(\d\.) /g, '$1\u00a0') : null;
-  const aufgabenText = offeneAuf.length ? `${offeneAuf.length} offene Aufgabe${offeneAuf.length > 1 ? 'n' : ''}` : '';
+  const aufgabenText = offeneAuf.length ? trf`${offeneAuf.length} offene Aufgabe${offeneAuf.length > 1 ? 'n' : ''}` : '';
   // Kompakt, damit am Stock gleich das Formular sichtbar ist: eine Titelzeile, Vorgeschichte und Aufgaben zum Aufklappen
   const mehr = vg.befunde.length || offeneAuf.length
     ? h('details.rundgang-mehr',
       h('summary.rundgang-mehr-kopf',
-        h('span.wachsen', wann ? `Letzte Durchsicht ${wann}` : 'Noch keine Durchsicht erfasst', aufgabenText ? h('span.rundgang-mehr-zahl', ` · ${aufgabenText}`) : null),
+        h('span.wachsen', wann ? trf`Letzte Durchsicht ${wann}` : 'Noch keine Durchsicht erfasst', aufgabenText ? h('span.rundgang-mehr-zahl', trf` · ${aufgabenText}`) : null),
         h('span.aufklapp-pfeil', icon('weiter', 20))),
       h('div.rundgang-mehr-inhalt',
-        vg.befunde.length ? h('p.rundgang-vorher', `Damals: ${vg.befunde.join(', ')}`) : null,
+        vg.befunde.length ? h('p.rundgang-vorher', trf`Damals: ${vg.befunde.map((x) => tr(x)).join(', ')}`) : null,
         offeneAuf.length ? h('ul.rundgang-aufgaben', { 'aria-label': 'Offene Aufgaben dieses Volkes' }, offeneAuf.slice(0, 3).map((a) => h('li',
-          icon('aufgaben', 18), h('span', a.titel, a.faellig ? h('span.leise', ` · ${relativesDatum(a.faellig, t)}`) : null))),
-        offeneAuf.length > 3 ? h('li.leise', `+${offeneAuf.length - 3} weitere`) : null) : null))
-    : h('p.rundgang-vorher', wann ? `Letzte Durchsicht ${wann}` : 'Noch keine Durchsicht erfasst');
-  folge.kopf = h('section.rundgang-kopf', { 'aria-label': `Rundgang ${stand.name}` },
-    h('span.rundgang-stand', icon('stand', 18), h('span', `Rundgang ${stand.name}`)),
+          icon('aufgaben', 18), h('span', a.titel, a.faellig ? h('span.leise', trf` · ${relativesDatum(a.faellig, t)}`) : null))),
+        offeneAuf.length > 3 ? h('li.leise', trf`+${offeneAuf.length - 3} weitere`) : null) : null))
+    : h('p.rundgang-vorher', wann ? trf`Letzte Durchsicht ${wann}` : 'Noch keine Durchsicht erfasst');
+  folge.kopf = h('section.rundgang-kopf', { 'aria-label': trf`Rundgang ${stand.name}` },
+    h('span.rundgang-stand', icon('stand', 18), h('span', trf`Rundgang ${stand.name}`)),
     // Fortschritt und Wetter teilen sich eine Zeile, solange der Platz reicht
     h('div.rundgang-kopf-zeile', fortschritt,
       h('span.rundgang-kopf-pillen', wetterKurz(stand), rg.freihaendig ? h('span.pille.pille-honig', icon('mikro', 15), 'freihändig') : null)),
     // Groß die Volknummer (wie bei „zurück zu Volk n“), die Position klein daneben, Name und Beute darunter
-    h('h2.rundgang-titel', `Volk ${volk.nummer}`,
-      h('span.rundgang-position', ` · ${rg.index + 1} von ${rg.ids.length}`),
+    h('h2.rundgang-titel', trf`Volk ${volk.nummer}`,
+      h('span.rundgang-position', trf` · ${rg.index + 1} von ${rg.ids.length}`),
       name ? h('span.nur-sr', ' · ') : null, name ? h('span.rundgang-name', name) : null),
     gespeichert ? h('p.rundgang-vorher', 'Schon gespeichert – Änderungen werden übernommen.') : null,
     faulbrut ? h('div.hinweis.hinweis-gefahr', { role: 'note' }, icon('warnung', 20),
-      h('p', h('strong', `Faulbrut-Verdacht seit ${formatDatum(faulbrut.datum, { jahr: faulbrut.datum.slice(0, 4) !== t.slice(0, 4) })}. `), 'Danach Handschuhe wechseln, Stockmeißel und Geräte reinigen; keine Waben in andere Völker.')) : null,
+      h('p', h('strong', trf`Faulbrut-Verdacht seit ${formatDatum(faulbrut.datum, { jahr: faulbrut.datum.slice(0, 4) !== t.slice(0, 4) })}. `), 'Danach Handschuhe wechseln, Stockmeißel und Geräte reinigen; keine Waben in andere Völker.')) : null,
     mehr,
     h('div.knopfreihe.rundgang-knoepfe',
       knopf('Überspringen', () => per(() => folge.ueberspringen(), { frage: 'Beim Überspringen gehen sie verloren.', speichernText: 'Speichern · weiter' }),
-        { icon: 'weiter', label: `Volk ${volk.nummer} überspringen` }),
+        { icon: 'weiter', label: trf`Volk ${volk.nummer} überspringen` }),
       knopf('Beenden', () => per(() => folge.beenden(), { frage: 'Vor dem Beenden speichern?', speichernText: 'Speichern · Ende' }), { art: 'btn-leise', label: 'Rundgang beenden' })));
 
   // Das Formular liest zustand.folge (Kopf, Weiter-Logik) beim Aufbau; das Diktat startet der Rundgang selbst
@@ -520,20 +521,20 @@ function volkImRundgang(stand, rg) {
     const box = h('div.hinweis.rundgang-entwurf', { role: 'status' }, icon('info', 20),
       h('div.stapel.wachsen',
         h('p', h('strong', 'Eingaben von vorhin wiederhergestellt. '), 'Noch nicht gespeichert – bitte prüfen und speichern.'),
-        knopf('Verwerfen', () => { verwerfen(); neuZeichnen(); }, { art: 'btn-leise', label: `Verwerfen: wiederhergestellte Eingaben zu Volk ${volk.nummer}` })));
+        knopf('Verwerfen', () => { verwerfen(); neuZeichnen(); }, { art: 'btn-leise', label: trf`Verwerfen: wiederhergestellte Eingaben zu Volk ${volk.nummer}` })));
     if (f.inhalt && folge.kopf.parentNode === f.inhalt) folge.kopf.after(box);
   }
   offenesVolk = { standId: stand.id, volkId, nummer: volk.nummer, pfad: route(rg.standId, rg.index), f };
   const umschalten = zustand.diktatUmschalten;
   const knopfText = f.leiste && f.leiste.querySelector('.btn-primaer > span');
-  if (knopfText) knopfText.textContent = letzterOffener ? 'Speichern · Ende' : 'Speichern · weiter';
+  if (knopfText) knopfText.textContent = tr(letzterOffener ? 'Speichern · Ende' : 'Speichern · weiter');
 
   // Nach dem Zeichnen: Bildschirm wach halten, Volk ansagen, dann (freihändig) das Diktat starten
   const pfad = route(rg.standId, rg.index);
   // Wechsel von einem anderen Volk des Rundgangs (nicht der erste Aufbau): Screenreader sagen das neue Volk an
   const volkGewechselt = angesagt !== null && angesagt !== pfad && angesagt.startsWith(`/rundgang/${rg.standId}/`);
   const ansage = geraet().sprachausgabe && angesagt !== pfad
-    ? `${rg.index === 0 && !Object.keys(rg.status).length ? `Rundgang ${stand.name}${rg.ids.length > 1 ? `, ${rg.ids.length} Völker` : ''}. ` : ''}${rundgangAnsage(volk, ds, t, { offeneAufgaben: offeneAuf.length })}` : null;
+    ? trf`${rg.index === 0 && !Object.keys(rg.status).length ? trf`Rundgang ${stand.name}${rg.ids.length > 1 ? trf`, ${rg.ids.length} Völker` : ''}. ` : ''}${rundgangAnsage(volk, ds, t, { offeneAufgaben: offeneAuf.length })}` : null;
   angesagt = pfad;
   clearTimeout(nachlauf);
   const hierNoch = () => zustand.route === pfad && zustand.diktatUmschalten === umschalten && Boolean(umschalten);
@@ -559,7 +560,7 @@ function volkImRundgang(stand, rg) {
     }, 0);
   }
 
-  return { ...f, titel: `Rundgang ${stand.name}`, zurueck: rg.herkunft || '/staende', rundgang: true };
+  return { ...f, titel: trf`Rundgang ${stand.name}`, zurueck: rg.herkunft || '/staende', rundgang: true };
 }
 
 function zusammenfassung(stand, rg) {
@@ -571,33 +572,33 @@ function zusammenfassung(stand, rg) {
   const z = rundgangZusammenfassung(rg, { voelker: alle('voelker'), eintraege: alle('eintraege'), aufgaben: alle('aufgaben'), heute: t, einstellungen: betrieb(), sichtbar: (l) => sichtbareEmpfehlungen(l, t) });
   const pfad = endeRoute(rg.standId);
   if (geraet().sprachausgabe && schonAngesagt !== pfad) {
-    const teile = [`${z.gespeichert} gespeichert`, z.uebersprungen ? `${z.uebersprungen} übersprungen` : '', z.offen ? `${z.offen} nicht durchgesehen` : '',
-      z.handlungsbedarf.length ? `${z.handlungsbedarf.length} mit Handlungsbedarf` : ''];
-    sprechen(`Rundgang ${stand.name} beendet: ${teile.filter(Boolean).join(', ')}.`);
+    const teile = [trf`${z.gespeichert} gespeichert`, z.uebersprungen ? trf`${z.uebersprungen} übersprungen` : '', z.offen ? trf`${z.offen} nicht durchgesehen` : '',
+      z.handlungsbedarf.length ? trf`${z.handlungsbedarf.length} mit Handlungsbedarf` : ''];
+    sprechen(trf`Rundgang ${stand.name} beendet: ${teile.filter(Boolean).map((x) => tr(x)).join(', ')}.`);
   }
   angesagt = pfad;
 
   const STATUS = { gespeichert: ['gespeichert', 'pille-gut'], uebersprungen: ['übersprungen', 'pille-achtung'], offen: ['nicht durchgesehen', ''] };
   const nachholen = naechsterIndex(rg, -1);
   const fertig = () => { loeschen(); zurueck(rg.herkunft || '/staende'); };
-  const zahlen = [`${z.gespeichert} gespeichert`, z.uebersprungen ? `${z.uebersprungen} übersprungen` : null, z.offen ? `${z.offen} nicht durchgesehen` : null].filter(Boolean);
+  const zahlen = [trf`${z.gespeichert} gespeichert`, z.uebersprungen ? trf`${z.uebersprungen} übersprungen` : null, z.offen ? trf`${z.offen} nicht durchgesehen` : null].filter(Boolean);
 
   const inhalt = h('div.stapel.rundgang-ende',
     h('div.karte.rundgang-ende-kopf',
       h('span.fokus-icon', icon('haken', 24)),
-      h('div.wachsen', h('h1.rundgang-ende-titel', `Rundgang ${stand.name} beendet`), h('p.leise.teile', zahlen.map((x) => h('span', x))))),
+      h('div.wachsen', h('h1.rundgang-ende-titel', trf`Rundgang ${stand.name} beendet`), h('p.leise.teile', zahlen.map((x) => h('span', x))))),
     h('section.abschnitt', h('div.abschnitt-kopf', h('h2.abschnitt-titel', 'Völker')),
       h('div.liste-gruppiert', z.liste.map((x) => h('button.rundgang-zeile', { type: 'button', onclick: () => gehe(`/volk/${x.volkId}`) },
         beuteKachel(x.volk, 'klein'),
-        h('span.wachsen.rundgang-zeile-name', h('span.teile', [`Volk\u00a0${x.volk ? x.volk.nummer : '?'}`, x.volk && x.volk.name].filter(Boolean).map((y) => h('span', y)))),
+        h('span.wachsen.rundgang-zeile-name', h('span.teile', [trf`Volk\u00a0${x.volk ? x.volk.nummer : '?'}`, x.volk && x.volk.name].filter(Boolean).map((y) => h('span', y)))),
         h('span', { class: `pille ${STATUS[x.status][1]}`.trim() }, STATUS[x.status][0]),
         icon('weiter', 18))))),
-    z.handlungsbedarf.length ? h('section.abschnitt', h('div.abschnitt-kopf', h('h2.abschnitt-titel', `Handlungsbedarf · ${z.handlungsbedarf.length}`)),
+    z.handlungsbedarf.length ? h('section.abschnitt', h('div.abschnitt-kopf', h('h2.abschnitt-titel', trf`Handlungsbedarf · ${z.handlungsbedarf.length}`)),
       h('div.stapel', z.handlungsbedarf.flatMap((x) => x.empfehlungen.map((e) => h('div.todo', { 'data-stufe': e.stufe },
-        h('button.beute-knopf', { type: 'button', 'aria-label': `Stockkarte ${volkBezeichnung(hole('voelker', x.volkId))}`, onclick: () => gehe(`/volk/${x.volkId}`) }, beuteKachel(hole('voelker', x.volkId), 'klein')),
-        h('span.todo-titel', `${volkBezeichnung(hole('voelker', x.volkId))} – ${e.titel}`),
+        h('button.beute-knopf', { type: 'button', 'aria-label': trf`Stockkarte ${volkBezeichnung(hole('voelker', x.volkId))}`, onclick: () => gehe(`/volk/${x.volkId}`) }, beuteKachel(hole('voelker', x.volkId), 'klein')),
+        h('span.todo-titel', trf`${volkBezeichnung(hole('voelker', x.volkId))} – ${e.titel}`),
         h('span.todo-text', e.text)))))) : null,
-    h('section.abschnitt', h('div.abschnitt-kopf', h('h2.abschnitt-titel', z.erinnerungen.length ? `Angelegte Erinnerungen · ${z.erinnerungen.length}` : 'Angelegte Erinnerungen')),
+    h('section.abschnitt', h('div.abschnitt-kopf', h('h2.abschnitt-titel', z.erinnerungen.length ? trf`Angelegte Erinnerungen · ${z.erinnerungen.length}` : 'Angelegte Erinnerungen')),
       z.erinnerungen.length ? h('div.liste-gruppiert', z.erinnerungen.map((a) => h('div.rundgang-erinnerung',
         icon('aufgaben', 20),
         h('span.wachsen', h('strong', a.titel), h('span.leise.teile', a.faellig ? h('span', relativesDatum(a.faellig, t)) : h('span', 'ohne Termin'),
@@ -609,7 +610,7 @@ function zusammenfassung(stand, rg) {
         gehe(route(rg.standId, nachholen), { ersetzen: true });
       }, { icon: 'durchsicht' }) : null,
       knopf('Fertig', fertig, { art: 'btn-primaer', icon: 'haken' })));
-  return { titel: `Rundgang ${stand.name}`, zurueck: rg.herkunft || '/staende', inhalt };
+  return { titel: trf`Rundgang ${stand.name}`, zurueck: rg.herkunft || '/staende', inhalt };
 }
 
 function standwahl() {
@@ -620,7 +621,7 @@ function standwahl() {
     inhalt: liste.length ? h('div.stapel',
       h('p.leise.ohne-rand', 'Welchen Stand möchtest du durchgehen? Die Völker kommen nacheinander, nach dem Speichern geht es direkt zum nächsten.'),
       liste.map(({ stand, anzahl }) => h('div.karte.stapel',
-        h('div.zeile-fest', h('span.menue-icon', icon('stand', 22)), h('div.wachsen', h('strong', stand.name), h('div.leise.klein', `${anzahl} ${anzahl === 1 ? 'aktives Volk' : 'aktive Völker'}`))),
+        h('div.zeile-fest', h('span.menue-icon', icon('stand', 22)), h('div.wachsen', h('strong', stand.name), h('div.leise.klein', trf`${anzahl} ${anzahl === 1 ? 'aktives Volk' : 'aktive Völker'}`))),
         rundgangKnoepfe(stand))))
       : leer('Kein Stand mit Völkern', 'Für einen Rundgang braucht ein Stand mindestens ein aktives Volk.', knopf('Zu den Ständen', () => gehe('/staende'))),
   };
@@ -634,14 +635,14 @@ export async function reihenfolgeDialog(stand) {
   const voelker = alle('voelker');
   const start = rundgangReihenfolge(voelker, stand);
   let ids = start.slice();
-  const liste = h('ol.reihenfolge-liste', { 'aria-label': `Aufstellung am Stand ${stand.name}` });
+  const liste = h('ol.reihenfolge-liste', { 'aria-label': trf`Aufstellung am Stand ${stand.name}` });
   const ansage = h('p.nur-sr', { 'aria-live': 'polite' });
   const zeichnen = (fokus = null) => {
     liste.replaceChildren(...ids.map((id, i) => {
       const v = hole('voelker', id);
       const pfeil = (richtung, text) => h('button.btn.btn-leise.reihenfolge-knopf', {
         type: 'button', 'data-id': id, 'data-richtung': richtung, disabled: richtung === 'hoch' ? i === 0 : i === ids.length - 1,
-        'aria-label': `Volk ${v.nummer} ${text}`, onclick: () => schieben(id, richtung),
+        'aria-label': trf`Volk ${v.nummer} ${text}`, onclick: () => schieben(id, richtung),
       }, icon(richtung, 22));
       return h('li.reihenfolge-zeile', beuteKachel(v, 'klein'), h('span.wachsen', volkBezeichnung(v)), pfeil('hoch', 'nach oben'), pfeil('runter', 'nach unten'));
     }));
@@ -655,17 +656,17 @@ export async function reihenfolgeDialog(stand) {
     zurueckgesetzt = false;
     ids = reihenfolgeVerschieben(ids, id, richtung === 'hoch' ? -1 : 1);
     zeichnen({ id, richtung });
-    ansage.textContent = `Volk ${hole('voelker', id).nummer} jetzt an Stelle ${ids.indexOf(id) + 1} von ${ids.length}`;
+    ansage.textContent = tr(trf`Volk ${hole('voelker', id).nummer} jetzt an Stelle ${ids.indexOf(id) + 1} von ${ids.length}`);
   };
   zeichnen();
   const nachNummer = h('button.text-link', { type: 'button', onclick: () => {
     ids = rundgangReihenfolge(voelker, { id: stand.id });
     zurueckgesetzt = true;
     zeichnen();
-    ansage.textContent = 'Nach Nummer sortiert';
+    ansage.textContent = tr('Nach Nummer sortiert');
   } }, 'Nach Nummer');
   const r = await dialog({
-    titel: `Reihenfolge · ${stand.name}`,
+    titel: trf`Reihenfolge · ${stand.name}`,
     inhalt: h('div.stapel',
       h('p.dialog-text', 'So stehen die Völker am Stand. In dieser Reihenfolge führt der Standrundgang von Volk zu Volk.'),
       liste, ansage, h('div', nachNummer)),

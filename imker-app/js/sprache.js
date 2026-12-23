@@ -8,6 +8,7 @@ import { syncEinstellungen, adressePruefen, piStatus } from './sync.js';
 import { geraet, geraetSpeichern } from './kern.js';
 import { endeAbtrennen } from './nachricht.js';
 import { androidApp, androidSpracheKlasse } from './android.js';
+import { ORT, SPRACHE, tr, trf } from './i18n.js';
 
 // In der Android-App die Erkennung des Handys (android.js) – die WebView hat keine eigene, die funktioniert
 const SR = typeof window !== 'undefined' ? androidSpracheKlasse() || window.SpeechRecognition || window.webkitSpeechRecognition : null;
@@ -171,7 +172,7 @@ export function zuhoeren({ quelle = 'auto', dauerhaft = false, lang = false, onZ
   if (q === 'browser') return browserZuhoeren({ dauerhaft: dauerhaft || lang, lang, onZwischen, onSatz, onEnde, onFehler });
   if (q === 'server' && lang) return serverLangZuhoeren({ onSatz, onEnde, onFehler, onPegel, onStatus, onRest, onAufnahme });
   if (q === 'server') return serverZuhoeren({ dauerhaft, onSatz, onEnde, onFehler, onPegel, onStatus });
-  onFehler && onFehler(`Dieser Browser hat keine Spracherkennung. ${erkennungTipp()}`);
+  onFehler && onFehler(trf`Dieser Browser hat keine Spracherkennung. ${erkennungTipp()}`);
   onEnde && onEnde();
   return { stopp() {} };
 }
@@ -239,7 +240,7 @@ function browserZuhoeren({ dauerhaft, lang = false, onZwischen, onSatz, onEnde, 
       if (ev.error === 'no-speech' && dauerhaft) return; // Stille im Diktat ist normal
       aktiv = false;
       const text = ev.error === 'service-not-allowed' && istIosApp() ? IOS_APP : FEHLER[ev.error];
-      if (onFehler) onFehler(text || `Spracherkennung: ${ev.error}`, ev.error);
+      if (onFehler) onFehler(text || trf`Spracherkennung: ${ev.error}`, ev.error);
     };
     // Chrome beendet die Erkennung nach einer Sprechpause von selbst: solange zugehört werden soll, neu starten
     // (klappt das mit derselben Instanz nicht, mit einer neuen)
@@ -523,8 +524,8 @@ export async function anPiAuftrag(id, blob, { signal = null, bisMs = PI_ERKENNEN
   const pruefen = (res) => {
     if (res.status === 501) { const e = new Error('Auf dem Server ist noch keine Spracherkennung (Whisper) eingerichtet.'); e.dauerhaft = true; throw e; }
     if (res.status === 503) throw new Error(PI_BESCHAEFTIGT);
-    if ([400, 413, 415, 422].includes(res.status)) { const e = new Error(`Server lehnt die Aufnahme ab (${res.status}).`); e.dauerhaft = true; throw e; }
-    if (!res.ok) throw new Error(`Spracherkennung auf dem Server fehlgeschlagen (${res.status}).`);
+    if ([400, 413, 415, 422].includes(res.status)) { const e = new Error(trf`Server lehnt die Aufnahme ab (${res.status}).`); e.dauerhaft = true; throw e; }
+    if (!res.ok) throw new Error(trf`Spracherkennung auf dem Server fehlgeschlagen (${res.status}).`);
   };
   let res = await anfrage(basis, { method: 'POST', headers: { ...kopf, 'Content-Type': blob.type || 'application/octet-stream' }, body: blob }, 60000);
   if (res.status === 404) return anPiSenden(blob, bisMs, signal);
@@ -542,7 +543,7 @@ export async function anPiAuftrag(id, blob, { signal = null, bisMs = PI_ERKENNEN
   }
   // Abgeholt: der Server darf den Auftrag löschen (klappt es nicht, räumt er nach einer Woche selbst auf)
   anfrage(`${basis}/fertig`, { method: 'POST', headers: kopf }, 10000).catch(() => {});
-  if (st && st.zustand === 'fehler') { const e = new Error(`Spracherkennung auf dem Server fehlgeschlagen: ${st.fehler || 'unbekannt'}`); e.dauerhaft = true; throw e; }
+  if (st && st.zustand === 'fehler') { const e = new Error(trf`Spracherkennung auf dem Server fehlgeschlagen: ${st.fehler || 'unbekannt'}`); e.dauerhaft = true; throw e; }
   return String((st && st.text) || '').trim();
 }
 
@@ -575,7 +576,7 @@ export async function anPiSenden(blob, ms = 60000, aussen = null) {
     if (res.status === 501) throw new Error('Auf dem Server ist noch keine Spracherkennung (Whisper) eingerichtet.');
     // Ein Lauf zur Zeit (Semaphor auf dem Server): kein Fehler, nur später nochmal
     if (res.status === 503) throw new Error(PI_BESCHAEFTIGT);
-    if (!res.ok) throw new Error(`Spracherkennung auf dem Server fehlgeschlagen (${res.status}).`);
+    if (!res.ok) throw new Error(trf`Spracherkennung auf dem Server fehlgeschlagen (${res.status}).`);
     const json = await res.json().catch((err) => { throw new Error(err && err.name === 'AbortError' ? zuLange : 'Antwort des Servers ist unlesbar.'); });
     return String((json && json.text) || '').trim();
   } finally {
@@ -591,7 +592,7 @@ let stimme = null;
 function deutscheStimme() {
   if (stimme || typeof speechSynthesis === 'undefined') return stimme;
   const stimmen = speechSynthesis.getVoices();
-  stimme = stimmen.find((v) => v.lang === 'de-DE' && v.localService) || stimmen.find((v) => v.lang && v.lang.startsWith('de')) || null;
+  stimme = stimmen.find((v) => v.lang === ORT && v.localService) || stimmen.find((v) => v.lang && v.lang.startsWith(SPRACHE)) || null;
   return stimme;
 }
 
@@ -599,8 +600,8 @@ export function sprechen(text) {
   try {
     if (typeof speechSynthesis === 'undefined' || !text) return;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'de-DE';
+    const u = new SpeechSynthesisUtterance(tr(text));
+    u.lang = ORT;
     const v = deutscheStimme();
     if (v) u.voice = v;
     u.rate = 1.05;

@@ -5,6 +5,7 @@
 // allen Datensätzen, die sich seitdem auf dem Server geändert haben.
 
 import { SAMMLUNGEN, offeneAenderungen, alsSynchronisiertMarkieren, alleAlsOffenMarkieren, uebernehme, benachrichtigen, metaLesen, metaSchreiben, beobachten, datensatzPruefen, TAG_MS } from './db.js';
+import { trf } from './i18n.js';
 
 // hinweis: Auffälligkeit des letzten Abgleichs (übersprungene Datensätze, Uhr des Geräts), sonst null
 const STANDARD = { url: '', token: '', auto: true, seq: 0, zuletzt: null, fehler: null, fehlerSeit: null, hinweis: null };
@@ -20,7 +21,7 @@ export function syncEinstellungen() {
 export function adressePruefen(url) {
   const roh = String(url || '').trim();
   if (!roh) return { ok: false, url: '', text: 'Bitte die Adresse des Servers eingeben.' };
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(roh)) return { ok: false, url: roh, text: `Adresse muss mit https:// beginnen, z. B. https://${roh.replace(/^\/+/, '')}` };
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(roh)) return { ok: false, url: roh, text: trf`Adresse muss mit https:// beginnen, z. B. https://${roh.replace(/^\/+/, '')}` };
   let u;
   try {
     u = new URL(roh);
@@ -29,7 +30,7 @@ export function adressePruefen(url) {
   }
   const lokal = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
   if (u.protocol !== 'https:' && !(lokal && u.protocol === 'http:')) return { ok: false, url: roh, text: 'Adresse muss mit https:// beginnen' };
-  return { ok: true, url: `${u.origin}${u.pathname}`.replace(/\/+$/, ''), text: '' };
+  return { ok: true, url: trf`${u.origin}${u.pathname}`.replace(/\/+$/, ''), text: '' };
 }
 
 // Speichert die Einstellungen. Eine ungültige Adresse wird nicht gespeichert, dann kommt { ok: false, text } zurück.
@@ -62,7 +63,7 @@ export function syncStatus() {
   const offen = offeneAenderungen().length;
   if (s.fehler) return { zustand: 'fehler', text: s.fehler, offen };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { zustand: 'offline', text: 'Offline – Abgleich folgt', offen };
-  if (offen) return { zustand: 'offen', text: `${offen} Änderung${offen === 1 ? '' : 'en'} noch nicht abgeglichen`, offen };
+  if (offen) return { zustand: 'offen', text: trf`${offen} Änderung${offen === 1 ? '' : 'en'} noch nicht abgeglichen`, offen };
   return { zustand: 'ok', text: s.zuletzt ? 'Abgeglichen' : 'Bereit', offen };
 }
 
@@ -132,7 +133,7 @@ function serverZeit(res) {
 function fehlertext(err, res) {
   if (res && (res.status === 401 || res.status === 403)) return 'Zugangsschlüssel falsch – bitte in den Einstellungen prüfen.';
   if (res && [404, 405, 501].includes(res.status)) return 'Unter dieser Adresse läuft kein Imker-Server.';
-  if (res) return `Server antwortet mit Fehler ${res.status}.`;
+  if (res) return trf`Server antwortet mit Fehler ${res.status}.`;
   // Speichern auf dem Gerät fehlgeschlagen – der Server war erreichbar
   if (err && (err.name === 'SpeicherFehler' || err.name === 'AntwortFehler')) return err.message;
   if (err && err.name === 'AbortError') return 'Server antwortet nicht (Zeitüberschreitung).';
@@ -153,7 +154,7 @@ export async function verbindungTesten(url, token) {
     const info = await res.json();
     if (!info.angemeldet) return { ok: false, text: 'Server erreichbar, aber der Zugangsschlüssel passt nicht.' };
     kiStatusMerken(info);
-    return { ok: true, text: `Verbunden mit ${info.name || 'Imker-Server'} (Version ${info.version}, ${info.datensaetze} Datensätze).`, info };
+    return { ok: true, text: trf`Verbunden mit ${info.name || 'Imker-Server'} (Version ${info.version}, ${info.datensaetze} Datensätze).`, info };
   } catch (err) {
     return { ok: false, text: fehlertext(err) };
   }
@@ -209,7 +210,7 @@ export async function wiederverbinden(k, passwort = null) {
   const g = await syncEinstellungenSpeichern({ url: k.basis, token: d.token, auto: true, fehler: null });
   if (g.ok === false) return { ok: false, fehler: 'adresse', text: g.text };
   await metaSchreiben('kopplungAus', false);
-  return { ok: true, text: `Wieder verbunden mit ${d.name || k.name || 'Imker-Server'}.` };
+  return { ok: true, text: trf`Wieder verbunden mit ${d.name || k.name || 'Imker-Server'}.` };
 }
 
 // Wer die Verbindung selbst trennt, wird beim nächsten Start nicht wieder verbunden
@@ -340,12 +341,12 @@ export async function synchronisieren({ still = false } = {}) {
       }
       // Bleibt stehen, bis ein von Hand gestarteter Abgleich ohne Auffälligkeiten läuft
       const hinweise = [
-        uebersprungen ? `${uebersprungen} ${uebersprungen === 1 ? 'Datensatz' : 'Datensätze'} vom Server ${uebersprungen === 1 ? 'war' : 'waren'} ungültig und nicht übernommen (falsche Feldtypen oder Zeitstempel in der Zukunft).` : '',
+        uebersprungen ? trf`${uebersprungen} ${uebersprungen === 1 ? 'Datensatz' : 'Datensätze'} vom Server ${uebersprungen === 1 ? 'war' : 'waren'} ungültig und nicht übernommen (falsche Feldtypen oder Zeitstempel in der Zukunft).` : '',
         Math.abs(uhrAbweichung) > TAG_MS ? 'Die Uhr dieses Geräts weicht um mehr als einen Tag von der des Servers ab – bitte Datum und Uhrzeit prüfen.' : '',
       ].filter(Boolean);
       const hinweis = hinweise.length ? hinweise.join(' ') : still ? syncEinstellungen().hinweis || null : null;
       await metaSchreiben('sync', { ...syncEinstellungen(), zuletzt: new Date().toISOString(), fehler: null, fehlerSeit: null, hinweis });
-      return { ok: true, gesendet: gesendet.size, empfangen, uebersprungen, text: `${gesendet.size} gesendet, ${empfangen} empfangen.${hinweise.length ? ` ${hinweise.join(' ')}` : ''}` };
+      return { ok: true, gesendet: gesendet.size, empfangen, uebersprungen, text: trf`${gesendet.size} gesendet, ${empfangen} empfangen.${hinweise.length ? trf` ${hinweise.join(' ')}` : ''}` };
     } catch (err) {
       const text = fehlertext(err.message === 'http' ? null : err, err.message === 'http' ? res : null);
       // fehlerSeit merkt auch stille Fehlschläge – nach einem Tag erscheint ein Hinweis auf Heute.

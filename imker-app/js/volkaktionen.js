@@ -11,6 +11,7 @@ import { heute, neuZeichnen, aktiveVoelker, faulbrutWarnung } from './kern.js';
 import { vibrieren } from './haptik.js';
 import { wanderungDialog } from './wanderung.js';
 import { ablegerDialog } from './ableger.js';
+import { tr, trf } from './i18n.js';
 
 // ---------------------------------------------------------------------------
 // Reine Logik (getestet in tests/volkaktionen.test.mjs)
@@ -104,7 +105,7 @@ const hatAngaben = (k) => Boolean(k) && ['jahr', 'rasse', 'herkunft', 'linie', '
 
 function koeniginKurz(k) {
   const f = koeniginFarbe(k && k.jahr);
-  return k && k.jahr ? `${k.jahr}${f ? ` (${f.name})` : ''}` : 'unbekannt';
+  return k && k.jahr ? trf`${k.jahr}${f ? trf` (${f.name})` : ''}` : 'unbekannt';
 }
 
 // Beginn der aktuellen Königin: ihr „von“, sonst das Ende der zuletzt archivierten
@@ -118,7 +119,7 @@ export function koeniginBeginn(volk) {
 // Ein Datum vor dem Beginn der aktuellen Königin würde die Zeiträume verdrehen: RangeError.
 export function koeniginWechselAnwenden(volk, { datum, grund, neu = {} }) {
   const beginn = koeniginBeginn(volk);
-  if (beginn && datum < beginn) throw new RangeError(`Datum ${datum} liegt vor dem letzten Wechsel am ${beginn}`);
+  if (beginn && datum < beginn) throw new RangeError(trf`Datum ${datum} liegt vor dem letzten Wechsel am ${beginn}`);
   const alt = volk.koenigin || {};
   const archiv = Array.isArray(volk.koeniginnen) ? volk.koeniginnen.slice() : [];
   // Nach einem Verlust ohne neue Königin gibt es nichts zu archivieren (sonst eine leere „Königin unbekannt“)
@@ -129,12 +130,12 @@ export function koeniginWechselAnwenden(volk, { datum, grund, neu = {} }) {
   const vorher = hatAngaben(alt) ? koeniginKurz(alt) : null;
   // Nur der Verlust erfasst: keine „neue Königin“ in der Notiz
   if (grund === 'verloren' && !hatAngaben(sauber)) {
-    return { volk: { ...volk, koenigin, koeniginnen: archiv }, notiz: `Königin ${vorher ? `${vorher} ` : ''}verloren, noch keine neue Königin` };
+    return { volk: { ...volk, koenigin, koeniginnen: archiv }, notiz: trf`Königin ${vorher ? trf`${vorher} ` : ''}verloren, noch keine neue Königin` };
   }
-  const teile = [`neue Königin ${koeniginKurz(koenigin)}`, sauber.rasse, sauber.herkunft, sauber.linie,
+  const teile = [trf`neue Königin ${koeniginKurz(koenigin)}`, sauber.rasse, sauber.herkunft, sauber.linie,
     sauber.gezeichnet === true ? 'gezeichnet' : sauber.gezeichnet === false ? 'nicht gezeichnet' : null,
     sauber.beschnitten ? 'Flügel beschnitten' : null].filter(Boolean);
-  const notiz = `Königinwechsel${grund && WECHSEL_GRUENDE[grund] ? ` (${WECHSEL_GRUENDE[grund]})` : ''}: ${teile.join(', ')}${vorher ? `; vorher ${vorher}` : ''}`;
+  const notiz = trf`Königinwechsel${grund && WECHSEL_GRUENDE[grund] ? trf` (${WECHSEL_GRUENDE[grund]})` : ''}: ${teile.map((x) => tr(x)).join(', ')}${vorher ? trf`; vorher ${vorher}` : ''}`;
   return { volk: { ...volk, koenigin, koeniginnen: archiv }, notiz };
 }
 
@@ -253,7 +254,7 @@ export async function empfehlungSpaeter(gruppe, tage = 3) {
   const schluessel = gruppe.map(empfehlungSchluessel);
   await rueckstellungenSetzen(Object.fromEntries(gruppe.map((e) => [empfehlungSchluessel(e), { bis, stufe: e.stufe || 'hinweis' }])));
   vibrieren('kurz');
-  toast(`Ausgeblendet, wieder ab ${formatDatum(bis, { jahr: false, wochentag: true })}`, {
+  toast(trf`Ausgeblendet, wieder ab ${formatDatum(bis, { jahr: false, wochentag: true })}`, {
     aktion: 'Rückgängig',
     nurHier: true,
     beiAktion: () => rueckstellungenSetzen(Object.fromEntries(schluessel.map((k) => [k, alt[k] ?? null]))).then(neuZeichnen),
@@ -263,7 +264,7 @@ export async function empfehlungSpaeter(gruppe, tage = 3) {
 
 export async function empfehlungAlsAufgabe(gruppe, volkText = (id) => id) {
   const e = gruppe[0];
-  const titel = gruppe.length > 1 ? `${e.titel}: ${gruppe.map((x) => volkText(x.volkId)).join(', ')}` : e.titel;
+  const titel = gruppe.length > 1 ? trf`${e.titel}: ${gruppe.map((x) => volkText(x.volkId)).map((x) => tr(x)).join(', ')}` : e.titel;
   // An Beispielvölkern: als Beispiel markieren, damit „Beispieldaten entfernen“ sie mitnimmt
   const beispiel = gruppe.every((x) => { const v = hole('voelker', x.volkId); return Boolean(v && v.beispiel); });
   const a = await speichere('aufgaben', {
@@ -324,7 +325,7 @@ export function volkAktionenAufteilen(v, liste = VOLK_AKTIONEN) {
 
 export async function weitereAktionen(v, weitere = volkAktionenAufteilen(v).weitere) {
   const id = await dialog({
-    titel: `Weitere Aktionen · Volk ${v.nummer}`,
+    titel: trf`Weitere Aktionen · Volk ${v.nummer}`,
     knoepfe: [
       ...weitere.filter((a) => !a.gefahr).map((a) => ({ text: a.titel, wert: a.id, icon: a.icon })),
       { text: 'Abbrechen', wert: null },
@@ -373,7 +374,7 @@ export async function koeniginWechseln(v) {
   const gez = jaNeinFeld('kwGezeichnet', null);
   const farbeZeichnen = () => {
     const f = koeniginFarbe(jahr.wert);
-    farbe.replaceChildren(...(f ? [h('span.koenigin-punkt', { style: { background: f.hex } }), `Zeichenfarbe ${f.name}`] : [grund.wert === 'verloren' ? 'Schlupfjahr offen' : 'Jahr eingeben']));
+    farbe.replaceChildren(...(f ? [h('span.koenigin-punkt', { style: { background: f.hex } }), trf`Zeichenfarbe ${f.name}`] : [grund.wert === 'verloren' ? 'Schlupfjahr offen' : 'Jahr eingeben']));
   };
   jahr.addEventListener('input', () => { jahrVonHand = true; farbeZeichnen(); });
   // Schlupfjahr folgt dem Datum, bis es von Hand geändert wurde
@@ -389,7 +390,7 @@ export async function koeniginWechseln(v) {
   const neuHinweis = h('p.dialog-text', { hidden: true }, 'Angaben zur neuen Königin nur, wenn schon eine da ist – sonst leer lassen.');
   const inhalt = h('div.stapel',
     fehler,
-    alt.jahr ? h('p.dialog-text', `Bisher: Königin ${koeniginKurz(alt)}${alt.rasse ? `, ${alt.rasse}` : ''}. Sie wird in die Königinnen-Chronik übernommen.`) : null,
+    alt.jahr ? h('p.dialog-text', trf`Bisher: Königin ${koeniginKurz(alt)}${alt.rasse ? trf`, ${alt.rasse}` : ''}. Sie wird in die Königinnen-Chronik übernommen.`) : null,
     feld('Datum des Wechsels', datum),
     feld('Grund', grund),
     neuHinweis,
@@ -400,14 +401,14 @@ export async function koeniginWechseln(v) {
     jaNeinZeile('Gezeichnet', gez),
     jaNeinZeile('Flügel beschnitten', clip));
   for (;;) {
-    const r = await dialog({ titel: `Königin wechseln · Volk ${v.nummer}`, inhalt, knoepfe: [{ text: 'Abbrechen', wert: null }, { text: 'Speichern', primaer: true, wert: 'speichern' }] });
+    const r = await dialog({ titel: trf`Königin wechseln · Volk ${v.nummer}`, inhalt, knoepfe: [{ text: 'Abbrechen', wert: null }, { text: 'Speichern', primaer: true, wert: 'speichern' }] });
     if (r !== 'speichern') return null;
     const j = jahr.wert;
     const maxJahr = Number((datum.value || t).slice(0, 4)) + 1;
     const seit = koeniginBeginn(hole('voelker', v.id) || v);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum.value) || datum.value > addTage(t, 1)) fehlerText.textContent = 'Bitte ein gültiges Datum wählen.';
-    else if (seit && datum.value < seit) fehlerText.textContent = `Das Datum liegt vor dem letzten Wechsel am ${formatDatum(seit, { jahr: true })}. Bitte ein späteres Datum wählen.`;
-    else if (j !== null && !(Number.isInteger(j) && j >= 2000 && j <= maxJahr)) fehlerText.textContent = `Schlupfjahr bitte zwischen 2000 und ${maxJahr} angeben, z. B. ${maxJahr - 1}.`;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum.value) || datum.value > addTage(t, 1)) fehlerText.textContent = tr('Bitte ein gültiges Datum wählen.');
+    else if (seit && datum.value < seit) fehlerText.textContent = tr(trf`Das Datum liegt vor dem letzten Wechsel am ${formatDatum(seit, { jahr: true })}. Bitte ein späteres Datum wählen.`);
+    else if (j !== null && !(Number.isInteger(j) && j >= 2000 && j <= maxJahr)) fehlerText.textContent = tr(trf`Schlupfjahr bitte zwischen 2000 und ${maxJahr} angeben, z. B. ${maxJahr - 1}.`);
     else break;
     fehler.hidden = false;
     vibrieren('lang');
@@ -455,15 +456,15 @@ export function koeniginnenListe(v, eintraegeVolk) {
     const k = z.koenigin || {};
     const f = koeniginFarbe(k.jahr);
     const von = z.von ? (z.vonJahr ? String(k.jahr) : datum(z.von)) : null;
-    const zeitraum = z.aktuell ? (von ? `seit ${von}` : 'aktuell') : `${von ? `${von} – ` : 'bis '}${datum(z.bis)}`;
+    const zeitraum = z.aktuell ? (von ? trf`seit ${von}` : 'aktuell') : trf`${von ? trf`${von} – ` : 'bis '}${datum(z.bis)}`;
     const bew = Object.entries(z.bewertung).filter(([, w]) => w);
     return h('div.koenigin-zeile', { 'data-aktuell': String(z.aktuell) },
       // Ohne Zeichenfarbe (keine oder unbekannte Königin): gestrichelter Ring, nicht mit Weiß zu verwechseln
-      h('span.koenigin-punkt', { style: { background: f ? f.hex : null }, 'data-leer': f ? null : 'true', title: f ? `Zeichenfarbe ${f.name}` : null }),
-      h('span.koenigin-zeile-titel', z.aktuell && !hatAngaben(k) && verloren ? 'Noch keine neue Königin' : `Königin ${k.jahr || 'unbekannt'}${f ? ` · ${f.name}` : ''}${z.aktuell ? ' · aktuell' : ''}`),
+      h('span.koenigin-punkt', { style: { background: f ? f.hex : null }, 'data-leer': f ? null : 'true', title: f ? trf`Zeichenfarbe ${f.name}` : null }),
+      h('span.koenigin-zeile-titel', z.aktuell && !hatAngaben(k) && verloren ? 'Noch keine neue Königin' : trf`Königin ${k.jahr || 'unbekannt'}${f ? trf` · ${f.name}` : ''}${z.aktuell ? ' · aktuell' : ''}`),
       h('span.koenigin-zeile-text.teile', [zeitraum, z.koenigin.grund ? WECHSEL_GRUENDE[z.koenigin.grund] || z.koenigin.grund : null, k.rasse, k.herkunft]
         .filter(Boolean).map((x) => h('span', x))),
-      h('span.koenigin-zeile-text', bew.length ? `Ø ${bew.map(([feldName, w]) => `${BEWERTUNGEN[feldName].titel} ${formatZahl(w)}`).join(' · ')}` : 'noch keine Beurteilung'));
+      h('span.koenigin-zeile-text', bew.length ? trf`Ø ${bew.map(([feldName, w]) => trf`${BEWERTUNGEN[feldName].titel} ${formatZahl(w)}`).map((x) => tr(x)).join(' · ')}` : 'noch keine Beurteilung'));
   }));
 }
 
@@ -489,8 +490,8 @@ const MIT_URSACHE = ['eingegangen', 'aufgeloest', 'vereinigt'];
 export function abgangText(e) {
   const ziel = e.zielVolkId ? hole('voelker', e.zielVolkId) : null;
   return [
-    e.status === 'vereinigt' && ziel ? `vereinigt mit Volk ${ziel.nummer}` : null,
-    e.ursache ? `Ursache: ${ABGANG_URSACHEN[e.ursache] || e.ursache}` : null,
+    e.status === 'vereinigt' && ziel ? trf`vereinigt mit Volk ${ziel.nummer}` : null,
+    e.ursache ? trf`Ursache: ${ABGANG_URSACHEN[e.ursache] || e.ursache}` : null,
     ...(e.befunde || []).map((b) => ABGANG_BEFUNDE[b] || b),
   ].filter(Boolean);
 }
@@ -521,12 +522,12 @@ export async function volkAufloesen(v, { eintrag = null, status = null } = {}) {
   // tragen die Sporen weiter und brauchen eine Bestätigung. Der Alarm bleibt nach dem Abgang stehen (logik.faulbrutMeldungOffen).
   const inaktiv = Boolean(volk.status && volk.status !== 'aktiv');
   const verdacht = faulbrutVerdacht(eintraegeVon(alle('eintraege'), volk.id), t, inaktiv ? Infinity : 60);
-  const verdachtHinweis = verdacht ? faulbrutWarnung(`Faulbrut-Verdacht seit ${formatDatum(verdacht.datum, { jahr: verdacht.datum.slice(0, 4) !== t.slice(0, 4) })} – anzeigepflichtig. `,
+  const verdachtHinweis = verdacht ? faulbrutWarnung(trf`Faulbrut-Verdacht seit ${formatDatum(verdacht.datum, { jahr: verdacht.datum.slice(0, 4) !== t.slice(0, 4) })} – anzeigepflichtig. `,
     'Veterinäramt informieren. Bis zur Klärung keine Bienen, Waben, Futter oder Geräte weitergeben – beim Vereinigen gelangen die Sporen in das andere Volk. Der Alarm bleibt nach dem Speichern, bis die Meldung vermerkt ist.') : null;
   // Vereinigen ist bei offenem Verdacht gesperrt (nur ein schon so gespeicherter Abgang bleibt bearbeitbar);
   // Verkaufen braucht eine Bestätigung
   const vereinigtGesperrt = Boolean(verdacht) && !(eintrag && eintrag.status === 'vereinigt');
-  const sperrGrund = vereinigtGesperrt ? h('p.feld-hinweis.segment-sperre', { id: feldId('vereinigtGesperrt') }, icon('schloss', 18), h('span', `${VEREINIGEN_GESPERRT}.`)) : null;
+  const sperrGrund = vereinigtGesperrt ? h('p.feld-hinweis.segment-sperre', { id: feldId('vereinigtGesperrt') }, icon('schloss', 18), h('span', trf`${VEREINIGEN_GESPERRT}.`)) : null;
   const statusFeld = feld('Was ist passiert?', statusWahl);
   if (vereinigtGesperrt) {
     statusFeld.append(sperrGrund);
@@ -552,22 +553,22 @@ export async function volkAufloesen(v, { eintrag = null, status = null } = {}) {
     let f = null;
     if (!statusWahl.wert) f = { text: 'Bitte wählen, was passiert ist.', feld: statusWahl.querySelector('button') };
     else if (!/^\d{4}-\d{2}-\d{2}$/.test(datum.value) || datum.value > t) f = { text: 'Bitte ein gültiges Datum wählen (nicht in der Zukunft).', feld: datum };
-    else if (datum.min && datum.value < datum.min) f = { text: `Das Volk wurde erst am ${formatDatum(datum.min)} gegründet.`, feld: datum };
-    else if (statusWahl.wert === 'vereinigt' && vereinigtGesperrt) f = { text: `${VEREINIGEN_GESPERRT}. Volk ${volk.nummer} hat einen offenen Faulbrut-Verdacht.`, feld: statusWahl.querySelector('button:not(:disabled)') };
+    else if (datum.min && datum.value < datum.min) f = { text: trf`Das Volk wurde erst am ${formatDatum(datum.min)} gegründet.`, feld: datum };
+    else if (statusWahl.wert === 'vereinigt' && vereinigtGesperrt) f = { text: trf`${VEREINIGEN_GESPERRT}. Volk ${volk.nummer} hat einen offenen Faulbrut-Verdacht.`, feld: statusWahl.querySelector('button:not(:disabled)') };
     else if (statusWahl.wert === 'vereinigt' && !ziel.value) f = { text: 'Bitte das Volk wählen, mit dem vereinigt wurde.', feld: ziel };
     else if (statusWahl.wert === 'vereinigt' && ziel.value !== e0.zielVolkId && vereinigenGesperrt(hole('voelker', ziel.value), alle('eintraege'), t)) {
-      f = { text: `${VEREINIGEN_GESPERRT}. Volk ${hole('voelker', ziel.value).nummer} hat einen offenen Faulbrut-Verdacht.`, feld: ziel };
+      f = { text: trf`${VEREINIGEN_GESPERRT}. Volk ${hole('voelker', ziel.value).nummer} hat einen offenen Faulbrut-Verdacht.`, feld: ziel };
     }
     else if (verdacht && BESTAETIGEN.includes(statusWahl.wert) && bestaetigt !== statusWahl.wert && !(eintrag && eintrag.status === statusWahl.wert)) {
       bestaetigt = statusWahl.wert;
       dialogPrimaerText('Trotzdem speichern');
-      f = { text: `Volk ${volk.nummer} hat einen offenen Faulbrut-Verdacht. Abgeben nur, wenn das Veterinäramt es erlaubt hat – dann „Trotzdem speichern“ tippen.` };
+      f = { text: trf`Volk ${volk.nummer} hat einen offenen Faulbrut-Verdacht. Abgeben nur, wenn das Veterinäramt es erlaubt hat – dann „Trotzdem speichern“ tippen.` };
     }
     if (f) vibrieren('lang');
     return f;
   };
   const r = await dialog({
-    titel: `${eintrag ? 'Abgang bearbeiten' : 'Volk auflösen'} · Volk ${volk.nummer}`,
+    titel: trf`${eintrag ? 'Abgang bearbeiten' : 'Volk auflösen'} · Volk ${volk.nummer}`,
     text: eintrag ? null : 'Das Volk bleibt mit seiner Stockkarte erhalten und erscheint unter den inaktiven Völkern.',
     inhalt: h('div.stapel', verdachtHinweis, statusFeld, feld('Datum', datum, 'Wird ein Totenfall erst später entdeckt: ungefähres Datum des Verlusts.'), ursacheFeld, seuchenHinweis, befundeFeld, raeubereiHinweis, zielFeld, feld('Bemerkung', notiz)),
     pruefen,
@@ -604,7 +605,7 @@ export async function volkAufloesen(v, { eintrag = null, status = null } = {}) {
   if (geaendert.length) {
     const n = geaendert.length;
     const ja = await dialog({
-      titel: n === 1 ? '1 offene Aufgabe schließen?' : `${n} offene Aufgaben schließen?`,
+      titel: n === 1 ? '1 offene Aufgabe schließen?' : trf`${n} offene Aufgaben schließen?`,
       inhalt: h('ul.liste-punkte', geaendert.map((a) => h('li', (hole('aufgaben', a.id) || a).titel))),
       knoepfe: [{ text: 'Offen lassen', wert: false }, { text: 'Schließen', primaer: true, wert: true }],
     });
@@ -613,7 +614,7 @@ export async function volkAufloesen(v, { eintrag = null, status = null } = {}) {
       neuZeichnen();
     }
   }
-  toast(`Volk ${volk.nummer}: ${VOLK_STATUS[s]} gespeichert`, {
+  toast(trf`Volk ${volk.nummer}: ${VOLK_STATUS[s]} gespeichert`, {
     aktion: 'Rückgängig',
     dauer: 8000,
     nurHier: true,
@@ -640,13 +641,13 @@ export async function volkReaktivieren(v) {
   const doppelt = aktiveVoelker().find((x) => x.id !== volk.id && String(x.nummer).toLowerCase() === String(volk.nummer).toLowerCase());
   if (doppelt) {
     vibrieren('lang');
-    await dialog({ titel: `Nummer ${volk.nummer} ist vergeben`, text: `Ein aktives Volk trägt schon die Nummer ${volk.nummer}. Bitte zuerst die Nummer dieses Volkes unter „Volk bearbeiten“ ändern.` });
+    await dialog({ titel: trf`Nummer ${volk.nummer} ist vergeben`, text: trf`Ein aktives Volk trägt schon die Nummer ${volk.nummer}. Bitte zuerst die Nummer dieses Volkes unter „Volk bearbeiten“ ändern.` });
     return null;
   }
   const abgang = letzterAbgang(volk.id);
   const ok = await dialog({
-    titel: `Volk ${volk.nummer} wieder aktivieren?`,
-    text: abgang ? `Der Abgang vom ${formatDatum(abgang.datum)} wird aus der Stockkarte entfernt.` : 'Das Volk erscheint wieder unter den aktiven Völkern.',
+    titel: trf`Volk ${volk.nummer} wieder aktivieren?`,
+    text: abgang ? trf`Der Abgang vom ${formatDatum(abgang.datum)} wird aus der Stockkarte entfernt.` : 'Das Volk erscheint wieder unter den aktiven Völkern.',
     knoepfe: [{ text: 'Abbrechen', wert: false }, { text: 'Wieder aktivieren', primaer: true, wert: true }],
   });
   if (!ok) return null;
@@ -655,7 +656,7 @@ export async function volkReaktivieren(v) {
   await speichere('voelker', { ...rest, status: 'aktiv' });
   if (abgang) await loesche('eintraege', abgang.id);
   vibrieren('doppelt');
-  toast(`Volk ${volk.nummer} ist wieder aktiv`, {
+  toast(trf`Volk ${volk.nummer} ist wieder aktiv`, {
     aktion: 'Rückgängig',
     dauer: 8000,
     nurHier: true,

@@ -7,6 +7,7 @@ import { hole, alle, speichere, loesche, wiederherstellen } from './db.js';
 import { addTage, formatDatum, standAm, voelkerNachStand, volkBezeichnung, wanderungenVon, faulbrutVerdacht, eintraegeVon, TRACHTEN } from './logik.js';
 import { heute, neuZeichnen, aktiveVoelker, faulbrutWarnung } from './kern.js';
 import { vibrieren } from './haptik.js';
+import { tr, trf } from './i18n.js';
 
 export const WANDER_ANLAESSE = [...TRACHTEN, 'Bestäubung', 'Rückwanderung', 'Überwinterung'];
 export const ZEUGNIS_AUFGABE = 'Gesundheitsbescheinigung erneuern';
@@ -45,7 +46,7 @@ export function aktuellerStand(volk, eintraege, t) {
 export function zeugnisFehler(bis, datum) {
   if (!bis) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(bis)) return 'Bitte ein gültiges Datum für die Gesundheitsbescheinigung wählen.';
-  if (bis < datum) return `Die Gesundheitsbescheinigung wäre am Wanderungstag (${formatDatum(datum)}) schon abgelaufen – bitte das Datum prüfen.`;
+  if (bis < datum) return trf`Die Gesundheitsbescheinigung wäre am Wanderungstag (${formatDatum(datum)}) schon abgelaufen – bitte das Datum prüfen.`;
   return null;
 }
 
@@ -57,7 +58,7 @@ export function standText(id, gemerkt = '') {
 }
 
 export function wanderungTitel(e) {
-  return `Wanderung ${standText(e.vonStandId, e.vonStandName)} → ${standText(e.nachStandId, e.nachStandName)}${e.anlass ? ` (${e.anlass})` : ''}`;
+  return trf`Wanderung ${standText(e.vonStandId, e.vonStandName)} → ${standText(e.nachStandId, e.nachStandName)}${e.anlass ? trf` (${e.anlass})` : ''}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -87,7 +88,7 @@ function voelkerChips(voelker, startIds, onchange = null) {
         wahl.setze([...neu]);
       };
       return h('div.chips-gruppe', { role: 'group', 'aria-label': g.name },
-        h('button.abschnitt-link.chips-gruppe-link', { type: 'button', onclick: umschalten }, icon('stand', 18), h('span', g.standId ? `alle am Stand ${g.name}` : 'alle ohne Stand')),
+        h('button.abschnitt-link.chips-gruppe-link', { type: 'button', onclick: umschalten }, icon('stand', 18), h('span', g.standId ? trf`alle am Stand ${g.name}` : 'alle ohne Stand')),
         h('div.chips', ids.map((id) => knopfVon.get(id))));
     }));
   }
@@ -116,8 +117,8 @@ export async function wanderungDialog({ standId = null, volkIds = null, eingaben
     const liste = verdachtGewaehlt(ids);
     const neu = verdachtBox.hidden && liste.length > 0;
     verdachtBox.hidden = !liste.length;
-    verdachtBox.replaceChildren(...(liste.length ? [faulbrutWarnung(`Faulbrut-Verdacht: ${liste.map((v) => `Volk ${v.nummer} (seit ${formatDatum(verdachtVon.get(v.id).datum, { jahr: false })})`).join(', ')}. `,
-      `${liste.length === 1 ? 'Dieses Volk' : 'Diese Völker'} bis zur Klärung durch das Veterinäramt nicht verstellen – sonst wandern die Sporen mit an den neuen Stand.`)] : []));
+    verdachtBox.replaceChildren(...(liste.length ? [faulbrutWarnung(trf`Faulbrut-Verdacht: ${liste.map((v) => trf`Volk ${v.nummer} (seit ${formatDatum(verdachtVon.get(v.id).datum, { jahr: false })})`).map((x) => tr(x)).join(', ')}. `,
+      trf`${liste.length === 1 ? 'Dieses Volk' : 'Diese Völker'} bis zur Klärung durch das Veterinäramt nicht verstellen – sonst wandern die Sporen mit an den neuen Stand.`)] : []));
     if (bestaetigt && bestaetigt !== liste.map((v) => v.id).join()) { bestaetigt = ''; dialogPrimaerText('Umstellen'); }
     // Warnung steht oben im Dialog; kommt sie durch einen Tipp weiter unten dazu, wird sie sichtbar gemacht
     if (neu && verdachtBox.isConnected) verdachtBox.scrollIntoView({ block: 'nearest' });
@@ -143,14 +144,14 @@ export async function wanderungDialog({ standId = null, volkIds = null, eingaben
         voelker: [...wahl.werte].map((id) => hole('voelker', id)).filter(Boolean), eintraege: alle('eintraege'), datum: datum.value,
         nachStandId: ziel.value, staende: alle('staende'), anlass: anlass.value, gesundheitszeugnisBis: zeugnis.value,
       });
-      if (!plan.eintraege.length) f = { text: `${plan.ueberspringen.length === 1 ? 'Das Volk steht' : 'Die Völker stehen'} an diesem Tag schon dort.`, feld: ziel };
+      if (!plan.eintraege.length) f = { text: trf`${plan.ueberspringen.length === 1 ? 'Das Volk steht' : 'Die Völker stehen'} an diesem Tag schon dort.`, feld: ziel };
       else {
         const liste = verdachtGewaehlt(plan.eintraege.map((e) => e.volkId));
         const sig = liste.map((v) => v.id).join();
         if (liste.length && bestaetigt !== sig) {
           bestaetigt = sig;
           dialogPrimaerText('Trotzdem umstellen');
-          f = { text: `Faulbrut-Verdacht bei ${liste.map((v) => `Volk ${v.nummer}`).join(', ')}. Nur umstellen, wenn das Veterinäramt es erlaubt hat – dann „Trotzdem umstellen“ tippen.` };
+          f = { text: trf`Faulbrut-Verdacht bei ${liste.map((v) => trf`Volk ${v.nummer}`).map((x) => tr(x)).join(', ')}. Nur umstellen, wenn das Veterinäramt es erlaubt hat – dann „Trotzdem umstellen“ tippen.` };
         }
       }
     }
@@ -208,7 +209,7 @@ async function wanderungSpeichern(plan, { zeugnisBis = '' } = {}) {
       if (!alle('aufgaben').some((a) => !a.erledigt && a.titel === ZEUGNIS_AUFGABE && a.faellig === faellig)) {
         aufgabe = await speichere('aufgaben', {
           titel: ZEUGNIS_AUFGABE, faellig, volkId: null, erledigt: false, quelle: 'wanderung',
-          notiz: `Amtstierärztliche Gesundheitsbescheinigung gültig bis ${formatDatum(zeugnisBis)}.`,
+          notiz: trf`Amtstierärztliche Gesundheitsbescheinigung gültig bis ${formatDatum(zeugnisBis)}.`,
           ...(plan.eintraege.every((e) => e.beispiel) ? { beispiel: true } : {}),
         });
       }
@@ -222,7 +223,7 @@ async function wanderungSpeichern(plan, { zeugnisBis = '' } = {}) {
   const nummern = plan.eintraege.map((e) => (hole('voelker', e.volkId) || {}).nummer).filter(Boolean);
   const ziel = standText(plan.eintraege[0].nachStandId, plan.eintraege[0].nachStandName);
   vibrieren('doppelt');
-  toast(`Wanderung gespeichert: ${nummern.length === 1 ? 'Volk' : 'Völker'} ${nummern.join(', ')} → ${ziel}`, {
+  toast(trf`Wanderung gespeichert: ${nummern.length === 1 ? 'Volk' : 'Völker'} ${nummern.map((x) => tr(x)).join(', ')} → ${ziel}`, {
     aktion: 'Rückgängig',
     dauer: 8000,
     nurHier: true,
@@ -256,8 +257,8 @@ export async function wanderungBearbeiten(e) {
     return f;
   };
   const r = await dialog({
-    titel: `${standText(e.vonStandId, e.vonStandName)} → ${standText(e.nachStandId, e.nachStandName)}`,
-    text: `Wanderung von ${volkBezeichnung(hole('voelker', e.volkId)) || 'Volk'}`,
+    titel: trf`${standText(e.vonStandId, e.vonStandName)} → ${standText(e.nachStandId, e.nachStandName)}`,
+    text: trf`Wanderung von ${volkBezeichnung(hole('voelker', e.volkId)) || 'Volk'}`,
     inhalt: h('div.stapel', feld('Datum', datum), feld('Anlass', anlass), feld('Gesundheitsbescheinigung gültig bis', zeugnis)),
     pruefen,
     knoepfe: [{ text: 'Abbrechen', wert: null }, { text: 'Speichern', primaer: true, wert: 'speichern' }, { text: 'Eintrag löschen', wert: 'loeschen', neben: true, icon: 'muell' }],

@@ -23,6 +23,7 @@ import { scannerOeffnen } from './scanner.js';
 import { eintragSpeichern } from './sprachspeichern.js';
 import { volkVorlage, volkNeuSatz, aktivMitNummer } from './volkneu.js';
 import { volkDatenLabel, volkMitDaten } from './volkdaten.js';
+import { ENGLISCH, ORT, tr, trf } from './i18n.js';
 
 let offen = null;
 
@@ -33,7 +34,7 @@ const PFLICHT = {
   // Die Charge darf fehlen: Eine Aufgabe fragt später danach (Bestandsbuch)
   behandlung: (f) => (f.art === 'biotechnisch' ? null : !f.mittel ? 'das Arzneimittel' : null),
   notiz: (f) => (!f.text ? 'der Notiztext' : null),
-  gewicht: (f) => (gewichtPlausibel(f.kg) ? null : f.kg ? `ein Gewicht zwischen ${GEWICHT_MIN} und ${GEWICHT_MAX}\u00a0kg` : 'das Gewicht'),
+  gewicht: (f) => (gewichtPlausibel(f.kg) ? null : f.kg ? trf`ein Gewicht zwischen ${GEWICHT_MIN} und ${GEWICHT_MAX}\u00a0kg` : 'das Gewicht'),
 };
 
 const tageFehlen = (f) => !f.tage && (f.methode === 'gemuell' || f.methode === 'nachbehandlung');
@@ -48,15 +49,15 @@ function behandlungVorbelegen(r) {
   const erkannt = [...(r.erkannt || [])];
   if (!f.mittel && f.wirkstoff) {
     const z = alle('eintraege').filter((e) => e.typ === 'behandlung' && e.mittel && e.wirkstoff === f.wirkstoff).sort((a, b) => (a.datum < b.datum ? 1 : -1))[0];
-    if (z) { f.mittel = z.mittel; erkannt.push(`${z.mittel} (zuletzt verwendet)`); }
+    if (z) { f.mittel = z.mittel; erkannt.push(trf`${z.mittel} (zuletzt verwendet)`); }
   }
   const vorher = f.mittel ? letzteBehandlungMit(f.mittel) : null;
   if (vorher) {
     const uebernommen = [];
     for (const k of ['charge', 'bezugsquelle', 'beleg', 'anwendung', 'anwender']) if (!f[k] && vorher[k]) { f[k] = vorher[k]; uebernommen.push(k); }
     // Übernommenes für das Bestandsbuch sichtbar (und im Freihand-Modus hörbar) machen
-    if (uebernommen.includes('anwendung')) erkannt.push(`${f.anwendung} (von letzter Behandlung)`);
-    if (uebernommen.includes('charge')) erkannt.push(`Charge ${f.charge} (von letzter Behandlung)`);
+    if (uebernommen.includes('anwendung')) erkannt.push(trf`${f.anwendung} (von letzter Behandlung)`);
+    if (uebernommen.includes('charge')) erkannt.push(trf`Charge ${f.charge} (von letzter Behandlung)`);
   }
   return { ...r, felder: f, erkannt, vorbelegt: true };
 }
@@ -81,11 +82,11 @@ const TYP_WORT = { durchsicht: 'Durchsicht', varroa: 'Varroa', ernte: 'Ernte', n
 const NEIN = /^(?:nein|abbrechen|falsch|stopp|stop|verwerfen)\b/;
 
 // Vorlesen: bei einer Notiz nicht „Notiz für …: Notiz: …“, sondern gleich den Inhalt
-const vorleseListe = (r) => (r.erkannt || []).map((e) => (r.typ === 'notiz' ? e.replace(/^Notiz: /, '') : e)).join(', ') || 'keine Angaben';
+const vorleseListe = (r) => (r.erkannt || []).map((e) => (r.typ === 'notiz' ? e.replace(/^Notiz: /, '') : e)).map((x) => tr(x)).join(', ') || 'keine Angaben';
 
 const volkListe = (ids) => {
   const vs = ids.map((id) => hole('voelker', id)).filter(Boolean).sort((a, b) => String(a.nummer).localeCompare(String(b.nummer), 'de', { numeric: true }));
-  return vs.length > 1 ? `Völker ${vs.map((v) => v.nummer).join(', ')}` : volkBezeichnung(vs[0]);
+  return vs.length > 1 ? trf`Völker ${vs.map((v) => v.nummer).map((x) => tr(x)).join(', ')}` : volkBezeichnung(vs[0]);
 };
 
 // Rückfrage im Ergebnis: Achtung-Hinweis im Design-System, optional mit Auswahl-Chips darunter
@@ -123,7 +124,7 @@ function alarmFuer(id, felder, datum) {
   const [kurz, tun] = ohneVereinigen ? ALARM_WEISELLOS_FAULBRUT : ALARM_SATZ[treffer[0].id];
   return { kurz, tun };
 }
-const alarmEl = ({ kurz, tun }, wer = '') => h('div.sprach-alarm', { role: 'alert' }, icon('warnung', 22), h('span', h('strong', `${wer}${kurz}`), ` – ${tun}`));
+const alarmEl = ({ kurz, tun }, wer = '') => h('div.sprach-alarm', { role: 'alert' }, icon('warnung', 22), h('span', h('strong', trf`${wer}${kurz}`), trf` – ${tun}`));
 
 // Varroa-Ampel wie im Formular (ohne Tagesangabe keine Bewertung) → Bewertung oder null
 function ampelFuer(felder, datum) {
@@ -136,9 +137,9 @@ const ampelEl = (b) => h('div.ergebnis.ergebnis-kompakt', { 'data-stufe': b.stuf
   h('div.ergebnis-kopf',
     h('span.ergebnis-ampel', { 'aria-hidden': 'true' }, h('i.ampel-rot'), h('i.ampel-gelb'), h('i.ampel-gruen')),
     h('div.ergebnis-zahl', h('span.ergebnis-wert', formatZahl(b.wert, 2)), h('span.ergebnis-einheit', b.einheit))),
-  b.stufe ? h('strong.ergebnis-stufe', icon(b.stufe === 'gruen' ? 'haken' : 'warnung', 20), h('span', `Ampel: ${AMPEL_TEXT[b.stufe]}`)) : null,
+  b.stufe ? h('strong.ergebnis-stufe', icon(b.stufe === 'gruen' ? 'haken' : 'warnung', 20), h('span', trf`Ampel: ${AMPEL_TEXT[b.stufe]}`)) : null,
   b.stufe === 'rot' && b.empfehlung ? h('span.ergebnis-empfehlung', b.empfehlung) : null);
-const ampelWorte = (b) => `${formatZahl(b.wert, 2)} ${b.einheit.replace('/', ' pro ')}${b.stufe ? `, ${AMPEL_TEXT[b.stufe]}` : ''}`;
+const ampelWorte = (b) => trf`${formatZahl(b.wert, 2)} ${b.einheit.replace('/', ' pro ')}${b.stufe ? trf`, ${AMPEL_TEXT[b.stufe]}` : ''}`;
 
 // „Behandlung nötig“ (im Mehrfach-Pfad eine eigene Notiz neben der Varroa-Diagnose) → Erinnerung vorschlagen
 const behandlungGeplant = (text) => { const t = vorbereiten(text || ''); return BEHANDLUNGS_WORT.test(t) && GEPLANT_WORT.test(t) && !BEHANDELT_WORT.test(t); };
@@ -198,8 +199,8 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   const status = h('span.sprach-status', { 'data-zustand': 'bereit' }, 'Tippen zum Sprechen');
   const statusSetzen = (z) => {
     status.dataset.zustand = z;
-    status.textContent = { bereit: 'Tippen zum Sprechen', hoert: 'Ich höre zu …', verarbeitet: 'Verarbeite …', fertig: 'Nochmal sprechen: Mikrofon tippen' }[z];
-    mikro.setAttribute('aria-label', z === 'hoert' ? 'Zuhören beenden' : z === 'verarbeitet' ? 'Wird verarbeitet' : 'Zuhören starten');
+    status.textContent = tr({ bereit: 'Tippen zum Sprechen', hoert: 'Ich höre zu …', verarbeitet: 'Verarbeite …', fertig: 'Nochmal sprechen: Mikrofon tippen' }[z]);
+    mikro.setAttribute('aria-label', tr(z === 'hoert' ? 'Zuhören beenden' : z === 'verarbeitet' ? 'Wird verarbeitet' : 'Zuhören starten'));
     mikro.setAttribute('aria-disabled', String(z === 'verarbeitet'));
   };
   const live = h('div.sprach-live', { 'aria-live': 'polite' });
@@ -214,7 +215,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   const tipp = h('p.sprach-tipp');
   // Server: nach „fertig“ Gesagtes wird nicht gedeutet, bleibt aber sichtbar
   const abgeschnitten = h('p.sprach-tipp', { hidden: true });
-  const abgeschnittenZeigen = (x) => { abgeschnitten.hidden = !x; abgeschnitten.textContent = x ? `Nach „${x.wort}“ nicht ausgewertet: „${x.rest}“` : ''; };
+  const abgeschnittenZeigen = (x) => { abgeschnitten.hidden = !x; abgeschnitten.textContent = tr(x ? trf`Nach „${x.wort}“ nicht ausgewertet: „${x.rest}“` : ''); };
   const ergebnis = h('div.sprach-ergebnis', { 'aria-live': 'polite' });
   for (const art of ['input', 'change', 'click']) ergebnis.addEventListener(art, () => { beruehrt = true; });
   for (const art of ['input', 'change']) ergebnis.addEventListener(art, () => { bearbeitet = true; });
@@ -231,9 +232,9 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     eingabeEl, knopf('', null, { typ: 'submit', icon: 'weiter', label: 'Befehl ausführen' }));
   const beispiele = h('details.sprach-beispiele',
     h('summary.abschnitt-link', 'Beispiele für Sprachbefehle'),
-    h('div.stapel', { style: { marginTop: '10px' } }, BEISPIELE.map((b) => h('div.stapel',
+    h('div.stapel', { style: { marginTop: '10px' } }, ENGLISCH ? h('p.klein', 'Voice commands work in German only for now.') : null, BEISPIELE.map((b) => h('div.stapel',
       h('span.abschnitt-titel', b.gruppe),
-      h('ul.beispiel-liste', b.saetze.map((s) => h('li', h('button', { type: 'button', onclick: () => { eingabeEl.value = s; verarbeiten(s); } }, `„${s}“`))))))));
+      h('ul.beispiel-liste', b.saetze.map((s) => h('li', h('button', { type: 'button', onclick: () => { eingabeEl.value = s; verarbeiten(s); } }, trf`„${s}“`))))))));
 
   // Aufbau: Kopf, scrollbarer Mittelteil (Mikrofon, Ergebnis, Beispiele), Eingabezeile immer sichtbar unten
   const blatt = h('div.sprach-blatt', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Sprachbefehl' },
@@ -298,7 +299,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     const alleN = sprachNachrichten();
     if (alleN.some((n) => n.zustand === 'wartet')) { jetztSenden(); schliessen(); toast(ABGESCHICKT, { dauer: 5000 }); return; }
     if (alleN.length) { schliessen(); toast('Schon erkannt – steht unter Aufgaben zum Bearbeiten.', { dauer: 5000 }); return; }
-    tipp.textContent = 'Befehl eintippen oder aufs Mikrofon tippen.';
+    tipp.textContent = tr('Befehl eintippen oder aufs Mikrofon tippen.');
     eingabeEl.focus();
   }
   let nachSendenZu = false;
@@ -310,11 +311,11 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     warteEl.hidden = !alleN.length;
     if (!alleN.length) { warteEl.replaceChildren(); return; }
     const wartend = alleN.filter((n) => n.zustand === 'wartet');
-    const uhrzeit = (n) => new Date(n.zeit).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const uhrzeit = (n) => new Date(n.zeit).toLocaleString(ORT, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
     const zustandText = (n) => ({ wartet: n.phase === 'pruefen' ? 'Verbindet …' : n.phase === 'senden' ? 'Wird erkannt …' : n.phase === 'android' ? 'Wird im Hintergrund gesendet' : 'Wartet auf den Server', erkannt: 'Erkannt', leer: 'Nichts erkannt', fehler: 'Abgelehnt' }[n.zustand]);
-    const volkText = (n) => { const v = n.volkId && hole('voelker', n.volkId); return v ? ` · Volk ${v.nummer}` : ''; };
+    const volkText = (n) => { const v = n.volkId && hole('voelker', n.volkId); return v ? trf` · Volk ${v.nummer}` : ''; };
     const loeschen = async (n) => {
-      if (n.zustand !== 'leer' && !(await bestaetigen('Sprachnachricht löschen?', n.text ? `„${n.text.slice(0, 120)}“ wird nicht übernommen.` : 'Die Aufnahme wird nicht mehr erkannt.'))) return;
+      if (n.zustand !== 'leer' && !(await bestaetigen('Sprachnachricht löschen?', n.text ? trf`„${n.text.slice(0, 120)}“ wird nicht übernommen.` : 'Die Aufnahme wird nicht mehr erkannt.'))) return;
       await sprachNachrichtLoeschen(n.id);
     };
     const knoepfe = (n) => [
@@ -323,11 +324,11 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       h('button.chip', { type: 'button', onclick: () => loeschen(n) }, icon('muell', 18), 'Löschen'),
     ].filter(Boolean);
     warteEl.replaceChildren(
-      h('div.sprach-warte-kopf', h('h3.abschnitt-titel.wachsen', `Sprachnachrichten · ${alleN.length}`),
+      h('div.sprach-warte-kopf', h('h3.abschnitt-titel.wachsen', trf`Sprachnachrichten · ${alleN.length}`),
         wartend.length ? h('button.chip', { type: 'button', onclick: () => jetztSenden() }, icon('sync', 18), 'Jetzt senden') : null),
       h('ul.sprach-warte-liste', alleN.map((n) => h('li.sprach-warte-eintrag', { 'data-zustand': n.zustand },
-        h('div.sprach-warte-zeile', h('strong.sprach-warte-zustand', zustandText(n)), h('span.sprach-warte-zeit', `${uhrzeit(n)}${volkText(n)}`)),
-        n.text ? h('p.sprach-warte-text', `„${n.text.length > 220 ? `${n.text.slice(0, 220)} …` : n.text}“`) : null,
+        h('div.sprach-warte-zeile', h('strong.sprach-warte-zustand', zustandText(n)), h('span.sprach-warte-zeit', trf`${uhrzeit(n)}${volkText(n)}`)),
+        n.text ? h('p.sprach-warte-text', trf`„${n.text.length > 220 ? trf`${n.text.slice(0, 220)} …` : n.text}“`) : null,
         n.fehler && n.zustand !== 'erkannt' ? h('p.feld-hinweis', n.fehler) : null,
         h('div.knopfreihe', ...knoepfe(n))))));
   }
@@ -337,13 +338,13 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   function aufnahmeWeg(n, blob) {
     n.abgeschlossen = true;
     aufnahmeAblegen({ blob, volkId: kontext ? kontext.volkId : volkId })
-      .catch(() => { if (offen === ich) tipp.textContent = 'Die Aufnahme konnte auf diesem Gerät nicht gespeichert werden.'; });
+      .catch(() => { if (offen === ich) tipp.textContent = tr('Die Aufnahme konnte auf diesem Gerät nicht gespeichert werden.'); });
     if (nachricht !== n || offen !== ich) return;
     if (nachSendenZu) { nachSendenZu = false; schliessen(); toast(ABGESCHICKT, { dauer: 5000 }); return; }
     mikroSymbol(false);
     statusSetzen('bereit');
     mitschrift.replaceChildren();
-    tipp.textContent = 'Abgeschickt – wird im Hintergrund erkannt, danach unter Aufgaben. Du kannst gleich weitersprechen.';
+    tipp.textContent = tr('Abgeschickt – wird im Hintergrund erkannt, danach unter Aufgaben. Du kannst gleich weitersprechen.');
     vibrieren('kurz');
   }
 
@@ -383,7 +384,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   // sonst ginge sie verloren und der neue Hörer liefe verwaist weiter
   function mikroTippen() {
     if (nachricht && nachricht.wartet && !nachricht.abgeschlossen) {
-      tipp.textContent = 'Einen Moment – das Gesagte wird noch erkannt. Abbrechen: Fenster schließen.';
+      tipp.textContent = tr('Einen Moment – das Gesagte wird noch erkannt. Abbrechen: Fenster schließen.');
       return;
     }
     if (hoerer) stopp(); else hoeren();
@@ -403,7 +404,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     // Im Hintergrund (Bildschirm aus) nie das Mikrofon einschalten, auch nicht nach dem Vorlesen
     if (document.visibilityState === 'hidden') return;
     if (!quelle) {
-      tipp.textContent = 'Dieser Browser hat keine Spracherkennung. Tippe den Befehl unten ein – oder nutze das Mikrofon deiner Tastatur.';
+      tipp.textContent = tr('Dieser Browser hat keine Spracherkennung. Tippe den Befehl unten ein – oder nutze das Mikrofon deiner Tastatur.');
       eingabeEl.focus();
       return;
     }
@@ -415,17 +416,17 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     if (beiSatz === verarbeiten) { ergebnis.replaceChildren(); mitschrift.replaceChildren(); }
     mikroSymbol(true);
     statusSetzen('hoert');
-    live.textContent = '';
-    tipp.textContent = 'Zum Beispiel: „Durchsicht Volk 2, Königin gesehen, acht Waben“';
+    live.textContent = tr('');
+    tipp.textContent = tr('Zum Beispiel: „Durchsicht Volk 2, Königin gesehen, acht Waben“');
     // Kein Vibrieren beim Start: „kurz“ heißt „erkannt“, den Start meldet der Signalton
     if (g.signalton) signal(true);
     const meiner = neueSitzung();
     hoererStarten(meiner, {
       quelle: g.sprachquelle,
-      onZwischen: (t) => { if (letzte === meiner && t) live.textContent = t; },
-      onStatus: (z) => { if (letzte === meiner) live.textContent = z === 'erkennt' ? 'Wird erkannt …' : ''; },
-      onSatz: (t) => { if (letzte !== meiner) return; live.textContent = `„${t}“`; stopp(); if (beiSatz === verarbeiten) verarbeiten(t, { gesprochen: true }); else beiSatz(t); },
-      onFehler: (m, code) => { if (letzte !== meiner) return; tipp.textContent = m; if (code !== 'pi-ersatz' && code !== 'antippen') vibrieren('lang'); },
+      onZwischen: (t) => { if (letzte === meiner && t) live.textContent = tr(t); },
+      onStatus: (z) => { if (letzte === meiner) live.textContent = tr(z === 'erkennt' ? 'Wird erkannt …' : ''); },
+      onSatz: (t) => { if (letzte !== meiner) return; live.textContent = tr(trf`„${t}“`); stopp(); if (beiSatz === verarbeiten) verarbeiten(t, { gesprochen: true }); else beiSatz(t); },
+      onFehler: (m, code) => { if (letzte !== meiner) return; tipp.textContent = tr(m); if (code !== 'pi-ersatz' && code !== 'antippen') vibrieren('lang'); },
       onEnde: () => { if (letzte !== meiner || hoerer) return; mikroSymbol(false); if (status.dataset.zustand === 'hoert') statusSetzen(ergebnis.childElementCount ? 'fertig' : 'bereit'); },
     });
   }
@@ -441,13 +442,13 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     mitschrift.classList.remove('sprach-mitschrift-fertig');
     mikroSymbol(true);
     statusSetzen('hoert');
-    live.textContent = '';
+    live.textContent = tr('');
     mitschrift.replaceChildren();
     const hinweis = 'Sprich in Ruhe, Pausen sind kein Problem. Zum Schluss „fertig“ sagen oder Stopp tippen.';
-    tipp.textContent = hinweis;
+    tipp.textContent = tr(hinweis);
     if (g.signalton) signal(true);
     const zeigen = () => {
-      mitschrift.replaceChildren(...n.teile.map((x) => h('span', `${x} `)), ...(n.zwischen ? [h('span.sprach-mitschrift-zwischen', n.zwischen)] : []));
+      mitschrift.replaceChildren(...n.teile.map((x) => h('span', trf`${x} `)), ...(n.zwischen ? [h('span.sprach-mitschrift-zwischen', n.zwischen)] : []));
       mitschrift.scrollTop = mitschrift.scrollHeight;
     };
     const hinten = imHintergrund();
@@ -456,10 +457,10 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       lang: true,
       ...(hinten ? { onAufnahme: (blob) => aufnahmeWeg(n, blob) } : {}),
       onZwischen: (t) => { if (nachricht !== n || n.abgeschlossen) return; n.zwischen = t; zeigen(); },
-      onStatus: (z) => { if (nachricht === n && z === 'erkennt') { n.wartet = true; tipp.textContent = 'Wird erkannt (Server) …'; statusSetzen('verarbeitet'); } },
+      onStatus: (z) => { if (nachricht === n && z === 'erkennt') { n.wartet = true; tipp.textContent = tr('Wird erkannt (Server) …'); statusSetzen('verarbeitet'); } },
       onRest: (sek) => {
         if (nachricht !== n || n.abgeschlossen) return;
-        tipp.textContent = `Aufnahme läuft (Server) · noch ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')} · ${hinten ? 'Stopp oder blauen Pfeil tippen zum Abschicken.' : 'Stopp tippen, wenn du fertig bist.'}`;
+        tipp.textContent = tr(trf`Aufnahme läuft (Server) · noch ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')} · ${hinten ? 'Stopp oder blauen Pfeil tippen zum Abschicken.' : 'Stopp tippen, wenn du fertig bist.'}`);
       },
       onSatz: (t) => {
         if (nachricht !== n || n.abgeschlossen) return;
@@ -472,7 +473,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
         if (ende || (n.teile.length === 1 && sofortBefehl(text))) abschliessen(n);
       },
       onFehler: (m, code, extra) => {
-        if (nachricht === n) tipp.textContent = m;
+        if (nachricht === n) tipp.textContent = tr(m);
         if (code !== 'pi-ersatz' && code !== 'antippen') vibrieren('lang');
         // Erkennung auf dem Server fehlgeschlagen: die Aufnahme ist noch da und lässt sich erneut senden
         if (code === 'pi-fehler' && extra && extra.nochmal && nachricht === n) nochmalSenden(n, m, extra.nochmal);
@@ -485,7 +486,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
           // Mitten im Satz gestoppt: das zuletzt Gehörte zählt mit
           if (n.zwischen) { n.teile.push(endeAbtrennen(n.zwischen).text); n.zwischen = ''; }
           if (n.teile.some(Boolean)) { abschliessen(n); return; }
-          if (tipp.textContent === hinweis) tipp.textContent = '';
+          if (tipp.textContent === hinweis) tipp.textContent = tr('');
         }
         if (hoerer) return;
         mikroSymbol(false);
@@ -499,16 +500,16 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       ergebnis.replaceChildren();
       n.wartet = true;
       statusSetzen('verarbeitet');
-      tipp.textContent = 'Wird erkannt (Server) …';
+      tipp.textContent = tr('Wird erkannt (Server) …');
       nochmal().finally(() => { n.wartet = false; }).then((text) => {
         if (nachricht !== n) return;
         const e = endeImText(text);
         if (e.rest) n.abgeschnitten = { wort: e.wort, rest: e.rest };
-        if (e.text || e.rest) { n.teile.push(e.text); abschliessen(n); } else { tipp.textContent = 'Auf der Aufnahme wurde nichts erkannt.'; statusSetzen('bereit'); }
+        if (e.text || e.rest) { n.teile.push(e.text); abschliessen(n); } else { tipp.textContent = tr('Auf der Aufnahme wurde nichts erkannt.'); statusSetzen('bereit'); }
       }).catch((err) => { if (nachricht === n) nochmalSenden(n, err.message, nochmal); });
     };
     statusSetzen('bereit');
-    ergebnis.replaceChildren(frageHinweis(`${meldung} Die Aufnahme ist noch da.`, [h('button.chip', { type: 'button', onclick: senden }, icon('sync', 18), 'Erneut senden')]));
+    ergebnis.replaceChildren(frageHinweis(trf`${meldung} Die Aufnahme ist noch da.`, [h('button.chip', { type: 'button', onclick: senden }, icon('sync', 18), 'Erneut senden')]));
   }
 
   // Nur mit ausdrücklichem Befehlswort – „Volk 1“ oder „Heute“ vor einer Pause sind der Anfang einer Nachricht
@@ -524,8 +525,8 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     mikroSymbol(false);
     // Jede Sprechpause als Satzende, damit die Teilsätze getrennt bleiben
     const teile = n.teile.map((x) => x.trim().replace(/[\s,;:–-]+$/, '')).filter(Boolean);
-    const text = teile.map((x, i) => (i < teile.length - 1 && !/[.!?…]$/.test(x) ? `${x}.` : x)).join(' ');
-    if (!text) { statusSetzen('bereit'); tipp.textContent = ''; } else verarbeiten(text, { gesprochen: true });
+    const text = teile.map((x, i) => (i < teile.length - 1 && !/[.!?…]$/.test(x) ? trf`${x}.` : x)).join(' ');
+    if (!text) { statusSetzen('bereit'); tipp.textContent = tr(''); } else verarbeiten(text, { gesprochen: true });
     if (n.abgeschnitten) abgeschnittenZeigen(n.abgeschnitten);
   }
 
@@ -550,11 +551,11 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     volkDatenHaken = null;
     // Kurzes steht groß da, eine lange Nachricht in der Mitschrift
     const kurz = text.length <= 90;
-    live.textContent = kurz ? `„${text}“` : '';
+    live.textContent = tr(kurz ? trf`„${text}“` : '');
     mitschrift.classList.toggle('sprach-mitschrift-fertig', !kurz);
     if (kurz) mitschrift.replaceChildren();
-    else mitschrift.replaceChildren(h('span', `„${text}“`));
-    tipp.textContent = '';
+    else mitschrift.replaceChildren(h('span', trf`„${text}“`));
+    tipp.textContent = tr('');
     eingabeEl.value = '';
     queueMicrotask(() => { if (status.dataset.zustand === 'verarbeitet') statusSetzen('fertig'); });
     // „Charge 4711“ ohne weiteren Inhalt: die offene Frage nach der Charge beantworten
@@ -588,7 +589,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     if (r.aktion === 'ableger' && !(r.unbekannteVoelker && r.unbekannteVoelker.length)) {
       const mutter = r.volkId ? hole('voelker', r.volkId) : null;
       if (!mutter || (mutter.status && mutter.status !== 'aktiv')) {
-        const satz = mutter ? `${volkBezeichnung(mutter)} ist nicht mehr aktiv – aus welchem Volk soll der Ableger kommen?`
+        const satz = mutter ? trf`${volkBezeichnung(mutter)} ist nicht mehr aktiv – aus welchem Volk soll der Ableger kommen?`
           : r.volkIds.length > 1 ? 'Bitte nur ein Muttervolk nennen, z. B. „Ableger aus Volk 2“.' : 'Aus welchem Volk? Zum Beispiel „Ableger aus Volk 2, drei Brutwaben“.';
         ergebnis.replaceChildren(h('div.hinweis.hinweis-achtung', icon('warnung', 20), h('p', satz)));
         vibrieren('lang');
@@ -612,17 +613,17 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   // Ein Volk wieder entfernen – nur, solange noch nichts für es gespeichert ist
   async function volkZuruecknehmen(v) {
     const belegt = alle('eintraege').some((e) => e.volkId === v.id) || alle('aufgaben').some((a) => a.volkId === v.id);
-    if (belegt) { toast(`Volk ${v.nummer} hat schon Einträge – bitte auf der Stockkarte löschen`); vibrieren('lang'); return false; }
+    if (belegt) { toast(trf`Volk ${v.nummer} hat schon Einträge – bitte auf der Stockkarte löschen`); vibrieren('lang'); return false; }
     await loesche('voelker', v.id);
     vibrieren('kurz');
-    toast(`Volk ${v.nummer} wieder entfernt`);
+    toast(trf`Volk ${v.nummer} wieder entfernt`);
     return true;
   }
 
   async function volkNeuAnlegen(r) {
     const vergeben = r.vorhanden || aktivMitNummer(alle('voelker'), r.volk.nummer);
     if (vergeben) {
-      const satz = `Volk ${r.volk.nummer} gibt es schon. Nenne eine andere Nummer, zum Beispiel „Neues Volk ${volkVorlage(null, { voelker: alle('voelker'), heute: heute() }).nummer}“.`;
+      const satz = trf`Volk ${r.volk.nummer} gibt es schon. Nenne eine andere Nummer, zum Beispiel „Neues Volk ${volkVorlage(null, { voelker: alle('voelker'), heute: heute() }).nummer}“.`;
       ergebnis.replaceChildren(h('div.hinweis.hinweis-achtung', icon('warnung', 20), h('p', satz)));
       vibrieren('lang');
       if (g.sprachausgabe) sprechen(satz);
@@ -639,13 +640,13 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     }
     vibrieren('doppelt');
     const satz = volkNeuSatz(r, alle('staende'));
-    const zuruecknehmen = () => volkZuruecknehmen(v).then((ok) => { if (ok) { ergebnis.replaceChildren(); live.textContent = `Volk ${v.nummer} entfernt.`; } })
+    const zuruecknehmen = () => volkZuruecknehmen(v).then((ok) => { if (ok) { ergebnis.replaceChildren(); live.textContent = tr(trf`Volk ${v.nummer} entfernt.`); } })
       .catch(() => toast('Rückgängig ging nicht – bitte das Volk auf der Stockkarte löschen'));
     ergebnis.replaceChildren(h('div.karte.stapel',
-      h('div.zeile-fest', beuteKachel(v), h('strong.wachsen', `Volk ${v.nummer} angelegt`)),
+      h('div.zeile-fest', beuteKachel(v), h('strong.wachsen', trf`Volk ${v.nummer} angelegt`)),
       r.erkannt.length ? h('div.erkannt-liste', r.erkannt.map((e) => h('span.pille.pille-honig', e))) : null,
-      r.vermutet.length ? h('p.leise.klein', `Nicht genannt, übernommen: ${r.vermutet.join(' · ')}`) : null,
-      v.notiz ? h('p.klein', `Notiz: ${v.notiz}`) : null,
+      r.vermutet.length ? h('p.leise.klein', trf`Nicht genannt, übernommen: ${r.vermutet.map((x) => tr(x)).join(' · ')}`) : null,
+      v.notiz ? h('p.klein', trf`Notiz: ${v.notiz}`) : null,
       h('div.knopfreihe',
         knopf('Stockkarte', () => { schliessen(); gehe(`/volk/${v.id}`); }, { icon: 'weiter' }),
         knopf('Bearbeiten', () => { schliessen(); gehe(`/volk/${v.id}/bearbeiten`); }, { icon: 'stift' }),
@@ -653,7 +654,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     if (g.sprachausgabe) sprechen(satz);
   }
 
-  const volkDatenText = () => volkDatenOffen.map((d) => `${volkListe(d.volkIds)}: ${volkDatenLabel(d.felder)}`).join(' · ');
+  const volkDatenText = () => volkDatenOffen.map((d) => trf`${volkListe(d.volkIds)}: ${volkDatenLabel(d.felder)}`).map((x) => tr(x)).join(' · ');
   function volkDatenZeile() {
     if (!volkDatenOffen) return null;
     if (!volkDatenHaken) volkDatenHaken = h('input', { type: 'checkbox', checked: true });
@@ -680,7 +681,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   }
   // Nur Volkdaten, keine Einträge („Volk 3 ist ein Kunstschwarm“)
   function volkDatenZeigen() {
-    const satz = `${volkDatenText()}. Übernehmen?`;
+    const satz = trf`${volkDatenText()}. Übernehmen?`;
     const uebernehmen = async () => {
       if (speichertGerade) return;
       speichertGerade = true;
@@ -688,7 +689,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       try {
         const n = await volkDatenUebernehmen(protokoll);
         vibrieren('doppelt');
-        toast(`${n === 1 ? 'Volkdaten' : `Daten von ${n} Völkern`} gespeichert`, { aktion: 'Rückgängig', dauer: 8000,
+        toast(trf`${n === 1 ? 'Volkdaten' : trf`Daten von ${n} Völkern`} gespeichert`, { aktion: 'Rückgängig', dauer: 8000,
           beiAktion: () => volkDatenZuruecknehmen(protokoll).then(() => toast('Rückgängig: Volkdaten wie vorher')).catch(() => toast('Rückgängig ging nicht')) });
         if (g.sprachausgabe) sprechen('Gespeichert.');
         schliessen();
@@ -724,7 +725,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     }
     vibrieren('doppelt');
     if (neu.length) {
-      toast(`${neu.map((v) => `Volk ${v.nummer}`).join(', ')} angelegt – Königin und Herkunft auf der Stockkarte ergänzen`, {
+      toast(trf`${neu.map((v) => trf`Volk ${v.nummer}`).map((x) => tr(x)).join(', ')} angelegt – Königin und Herkunft auf der Stockkarte ergänzen`, {
         aktion: 'Rückgängig', dauer: 8000,
         beiAktion: async () => { for (const v of neu) await volkZuruecknehmen(v); },
       });
@@ -737,7 +738,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     erfassenZeigen({ ...r, volkIds: [...ids, ...neu.map((v) => v.id)], unbekannteVoelker: [] });
   }
   const anlegenChip = (r, ids) => h('button.chip', { type: 'button', onclick: () => unbekannteAnlegen(r, ids) }, icon('plus', 18),
-    `${r.unbekannteVoelker.map((n) => `Volk ${n}`).join(', ')} anlegen`);
+    trf`${r.unbekannteVoelker.map((n) => trf`Volk ${n}`).map((x) => tr(x)).join(', ')} anlegen`);
 
   // Ergebnis der Regeln zeigen (auch beim Umschalten von „KI“ zurück auf „Regeln“)
   function regelnZeigen(r) {
@@ -746,7 +747,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     if (r.aktion === 'erfassen') return erfassenZeigen(r);
     if (r.hinweis === 'volk-ohne-art' && r.volkIds && r.volkIds.length) return ohneArtZeigen(r);
     if (r.unbekannteVoelker && r.unbekannteVoelker.length) {
-      const satz = `${unbekanntText(r.unbekannteVoelker)} Nenne ein vorhandenes Volk und die Art – oder sieh dir die Beispiele an.`;
+      const satz = trf`${unbekanntText(r.unbekannteVoelker)} Nenne ein vorhandenes Volk und die Art – oder sieh dir die Beispiele an.`;
       ergebnis.replaceChildren(h('div.hinweis.hinweis-achtung', icon('warnung', 20), h('p', satz)));
       vibrieren('lang');
       if (g.sprachausgabe) sprechen(satz);
@@ -799,7 +800,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     const lauf = kiStarten(text, optionen, { regeln: r });
     kiLauf = lauf;
     const zeit = h('span', 'KI prüft …');
-    const ticken = () => { zeit.textContent = `KI prüft … ${Math.round((Date.now() - lauf.start) / 1000)} s`; };
+    const ticken = () => { zeit.textContent = tr(trf`KI prüft … ${Math.round((Date.now() - lauf.start) / 1000)} s`); };
     ticken();
     kiUhr = setInterval(ticken, 1000);
     kiZeigen('laeuft', [h('div.ki-laeuft', h('span.ki-punkt', { 'aria-hidden': 'true' }), zeit),
@@ -810,7 +811,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const n = x.vergleich.unterschiede.length;
       if (!n) {
         kiBestaetigt = true;
-        kiZeigen('bestaetigt', [h('p.ki-marke', { role: 'status' }, icon('haken', 16), h('span', 'KI bestätigt'), x.modell ? h('span.leise', ` · ${x.modell}`) : null)]);
+        kiZeigen('bestaetigt', [h('p.ki-marke', { role: 'status' }, icon('haken', 16), h('span', 'KI bestätigt'), x.modell ? h('span.leise', trf` · ${x.modell}`) : null)]);
         return;
       }
       // Von selbst nur gleich nach dem Ergebnis der Regeln und solange nichts berührt wurde, sonst nur anbieten
@@ -819,8 +820,8 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       if (g.sprachausgabe) {
         vorleseNr += 1;
         if (hoerer) stopp();
-        tipp.textContent = 'Nicht gespeichert – bitte am Bildschirm prüfen.';
-        sprechen(`Die KI sieht ${n === 1 ? 'einen Unterschied' : `${n} Unterschiede`} – bitte auf dem Bildschirm prüfen.`);
+        tipp.textContent = tr('Nicht gespeichert – bitte am Bildschirm prüfen.');
+        sprechen(trf`Die KI sieht ${n === 1 ? 'einen Unterschied' : trf`${n} Unterschiede`} – bitte auf dem Bildschirm prüfen.`);
       }
     }, (err) => {
       if (kiLauf !== lauf) return;
@@ -839,23 +840,23 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       jetzt = w;
       if (w === 'ki') stumm(() => mehrereZeigen(x.ansicht));
       else stumm(() => regelnZeigen(r));
-      angezeigt.textContent = w === 'ki' ? 'Angezeigt: Deutung der KI – Abweichungen stehen an den Karten.' : 'Angezeigt: Deutung der Regeln.';
+      angezeigt.textContent = tr(w === 'ki' ? 'Angezeigt: Deutung der KI – Abweichungen stehen an den Karten.' : 'Angezeigt: Deutung der Regeln.');
     };
     const wahl = segmente('ki-ansicht', [['regeln', 'Regeln'], ['ki', 'KI']], ansicht, { spalten: 2, art: 'segmente-haken', label: 'Welche Deutung anzeigen',
       onchange: (w) => { if (!w) wahl.setze(jetzt); else if (w !== jetzt) zeigen(w); } });
     kiZeigen('unterschiede', [h('div.hinweis.ki-unterschiede', { role: 'status' }, icon('info', 20),
-      h('div.stapel.wachsen', h('p', h('strong', `KI hat ${n === 1 ? 'einen Unterschied' : `${n} Unterschiede`} gefunden`)), wahl, angezeigt))]);
+      h('div.stapel.wachsen', h('p', h('strong', trf`KI hat ${n === 1 ? 'einen Unterschied' : trf`${n} Unterschiede`} gefunden`)), wahl, angezeigt))]);
     if (ansicht === 'ki') zeigen('ki');
-    else angezeigt.textContent = 'Angezeigt: Deutung der Regeln.';
+    else angezeigt.textContent = tr('Angezeigt: Deutung der Regeln.');
   }
 
-  const unbekanntText = (nummern) => `${nummern.map((n) => `Volk ${n}`).join(', ')} gibt es nicht.`;
+  const unbekanntText = (nummern) => trf`${nummern.map((n) => trf`Volk ${n}`).map((x) => tr(x)).join(', ')} gibt es nicht.`;
 
   // Volk erkannt, aber keine Art („Volk 3 tot“)
   function ohneArtZeigen(r) {
     const ids = nachNummerIds(r.volkIds);
     const name = volkListe(ids);
-    const satz = `Zu ${name} habe ich keine Art erkannt. Als Notiz speichern, Durchsicht oder Stockkarte öffnen?`;
+    const satz = trf`Zu ${name} habe ich keine Art erkannt. Als Notiz speichern, Durchsicht oder Stockkarte öffnen?`;
     const alsNotiz = () => erfassenZeigen({ aktion: 'erfassen', typ: 'notiz', volkIds: ids, datum: heute(), felder: { text: r.text }, erkannt: [notizLabel(r.text)], text: r.text });
     const durchsicht = () => insFormular({ typ: 'durchsicht', felder: {}, datum: heute(), erkannt: [] }, ids.slice(0, 1));
     const varroa = () => insFormular({ typ: 'varroa', felder: {}, datum: heute(), erkannt: [] }, ids.slice(0, 1));
@@ -900,7 +901,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     ergebnis.replaceChildren();
     warteschlange = [];
     kontext = null;
-    live.textContent = 'Verworfen.';
+    live.textContent = tr('Verworfen.');
     statusSetzen('bereit');
     sprechen('Verworfen.');
   }
@@ -912,22 +913,22 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     const restText = volkListe(rest);
     const nurErstes = () => { warteschlange = rest.slice(); erfassenZeigen({ ...r, volkIds: [erstes], alle: false }); };
     const fuerAlle = r.typ === 'notiz' ? () => erfassenZeigen({ ...r, volkIds: ids, jeVolk: true }) : null;
-    const frage = `${def.titel} gilt je Volk. Erst ${erstText} erfassen und ${restText} danach einzeln sprechen?`;
+    const frage = trf`${def.titel} gilt je Volk. Erst ${erstText} erfassen und ${restText} danach einzeln sprechen?`;
     const chips = [
-      h('button.chip', { type: 'button', onclick: nurErstes }, `Erst ${erstText}`),
-      fuerAlle ? h('button.chip', { type: 'button', onclick: fuerAlle }, `Gleiche Notiz für alle ${ids.length}`) : null,
+      h('button.chip', { type: 'button', onclick: nurErstes }, trf`Erst ${erstText}`),
+      fuerAlle ? h('button.chip', { type: 'button', onclick: fuerAlle }, trf`Gleiche Notiz für alle ${ids.length}`) : null,
     ].filter(Boolean);
     const speichernKnopf = knopf('Speichern', null, { art: 'btn-primaer', icon: 'haken' });
     speichernKnopf.disabled = true;
     ergebnis.replaceChildren(h('div.karte.stapel',
       h('div.zeile-fest', icon(def.icon, 28),
-        h('div.wachsen', h('strong', def.titel), h('div.leise.klein', `${volkListe(ids)} · ${relativesDatum(r.datum, heute())}`))),
+        h('div.wachsen', h('strong', def.titel), h('div.leise.klein', trf`${volkListe(ids)} · ${relativesDatum(r.datum, heute())}`))),
       (r.erkannt || []).length ? h('div.erkannt-liste', r.erkannt.map((e) => h('span.pille.pille-honig', e))) : null,
       frageHinweis(frage, chips),
       h('div.sprach-aktionen', speichernKnopf,
         h('div.knopf-paar', knopf('Prüfen', () => insFormular(r, [erstes]), { icon: 'stift' }), knopf('Nochmal', () => hoeren(), { icon: 'mikro' })))));
     if (g.sprachausgabe) {
-      const satz = `${def.titel} für ${volkListe(ids)}: ${vorleseListe(r)}. ${frage}${fuerAlle ? ' Oder für alle?' : ''}`;
+      const satz = trf`${def.titel} für ${volkListe(ids)}: ${vorleseListe(r)}. ${frage}${fuerAlle ? ' Oder für alle?' : ''}`;
       nachVorlesen(satz, (antwort) => {
         const a = antwort.toLowerCase();
         if (fuerAlle && /\balle\b|jede/.test(a)) fuerAlle();
@@ -949,7 +950,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   }
 
   function restHinweis(text) {
-    return h('div.sprach-rest', icon('notiz', 18), h('p', h('span.sprach-rest-titel', 'Wird als Notiz gespeichert: '), `„${text}“`));
+    return h('div.sprach-rest', icon('notiz', 18), h('p', h('span.sprach-rest-titel', 'Wird als Notiz gespeichert: '), trf`„${text}“`));
   }
 
   // Diktat für die Deutung im Hintergrund: Wortlaut, Tag, Volk, bei dem das Fenster offen war, und was gespeichert wurde.
@@ -1000,14 +1001,14 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
         ...voelker.map((v) => h('button.chip', { type: 'button', onclick: () => erfassenZeigen({ ...r, volkIds: [v.id], unbekannteVoelker: [] }) }, volkBezeichnung(v))),
         def.mehrere ? h('button.chip', { type: 'button', onclick: () => erfassenZeigen({ ...r, volkIds: voelker.map((v) => v.id), alle: true, unbekannteVoelker: [] }) }, 'Alle Völker') : null,
       ].filter(Boolean);
-      const frage = unbekannt ? `${unbekannt} Anlegen oder welches Volk meintest du?` : `${def.titel} – für welches Volk?`;
+      const frage = unbekannt ? trf`${unbekannt} Anlegen oder welches Volk meintest du?` : trf`${def.titel} – für welches Volk?`;
       ergebnis.replaceChildren(h('div.karte.stapel',
         h('div.zeile-fest', icon(def.icon, 28), h('strong.wachsen', def.titel)),
         (r.erkannt || []).length ? h('div.erkannt-liste', r.erkannt.map((e) => h('span.pille.pille-honig', e))) : null,
         unbekannt ? frageHinweis(frage, wahl) : h('div.stapel', h('p', frage), h('div.chips', wahl))));
       if (g.sprachausgabe) {
         // Freihand: auf „Volk 2“, „zwei“ oder einen Namen hören
-        nachVorlesen(`${unbekannt ? `${unbekannt} ` : ''}${def.titel}. ${unbekannt ? 'Anlegen oder welches Volk?' : 'Für welches Volk?'}`, (antwort) => {
+        nachVorlesen(trf`${unbekannt ? trf`${unbekannt} ` : ''}${def.titel}. ${unbekannt ? 'Anlegen oder welches Volk?' : 'Für welches Volk?'}`, (antwort) => {
           const a = antwort.toLowerCase();
           const v = volkAusAntwort(antwort, voelker);
           if (NEIN.test(a)) verwerfen();
@@ -1026,34 +1027,34 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     const volkText = volkListe(ids);
     // Aufgelöste oder abgegebene Völker wie im Mehrfach-Pfad nur nach ausdrücklicher Bestätigung
     const inaktiv = ids.map((id) => hole('voelker', id)).filter((v) => v && v.status && v.status !== 'aktiv');
-    const inaktivText = inaktiv.map((x) => `${volkBezeichnung(x)} ist ${VOLK_STATUS[x.status] || 'nicht aktiv'}`).join(', ');
+    const inaktivText = inaktiv.map((x) => trf`${volkBezeichnung(x)} ist ${VOLK_STATUS[x.status] || 'nicht aktiv'}`).map((x) => tr(x)).join(', ');
     // Befunde nach Schwere: Alarm zuerst, rot mit Warnsymbol; Achtung orange; alles andere neutral
     // Übrig Gebliebenes steht nicht als Pille, sondern ausdrücklich als „Wird als Notiz gespeichert“
     const mitRest = Boolean(r.rest && r.rest.length);
     const pillen = befundPillen(mitRest ? (r.erkannt || []).filter((e) => !/^Notiz/.test(e)) : r.erkannt, r.felder);
     const alarmA = r.typ === 'durchsicht' && ids.length === 1 ? alarmFuer(ids[0], r.felder, r.datum) : null;
     const alarm = alarmA ? alarmEl(alarmA) : null;
-    const alarmSatz = alarmA ? ` Achtung: ${alarmA.kurz}.` : '';
+    const alarmSatz = alarmA ? trf` Achtung: ${alarmA.kurz}.` : '';
     const ampel = r.typ === 'varroa' ? ampelFuer(r.felder, r.datum) : null;
     const zusatz = ampel ? ampelEl(ampel) : null;
-    const ampelSatz = ampel ? ` Ergebnis: ${ampelWorte(ampel)}.` : '';
+    const ampelSatz = ampel ? trf` Ergebnis: ${ampelWorte(ampel)}.` : '';
     // Varroa ohne Tagesangabe: nachfragen statt 1 Tag anzunehmen
-    const mitTagen = (tage) => erfassenZeigen({ ...r, felder: { ...r.felder, tage }, erkannt: [...(r.erkannt || []), `${tage} ${tage === 1 ? 'Tag' : 'Tage'}`] });
+    const mitTagen = (tage) => erfassenZeigen({ ...r, felder: { ...r.felder, tage }, erkannt: [...(r.erkannt || []), trf`${tage} ${tage === 1 ? 'Tag' : 'Tage'}`] });
     const tageWahl = r.typ === 'varroa' && r.felder.milben !== undefined && tageFehlen(r.felder)
-      ? frageHinweis('Tage auf der Windel?', [1, 3, 7].map((n) => h('button.chip', { type: 'button', onclick: () => mitTagen(n) }, `${n} ${n === 1 ? 'Tag' : 'Tage'}`)))
+      ? frageHinweis('Tage auf der Windel?', [1, 3, 7].map((n) => h('button.chip', { type: 'button', onclick: () => mitTagen(n) }, trf`${n} ${n === 1 ? 'Tag' : 'Tage'}`)))
       : null;
     // Ein Teil der genannten Völker fehlt: erst nach Bestätigung speichern
     const ohneUnbekannte = () => erfassenZeigen({ ...r, volkIds: ids, unbekannteVoelker: [] });
     const unbekanntWahl = unbekannt
-      ? frageHinweis(`${unbekannt} Nur für ${volkText} weiter?`,
-        [anlegenChip(r, ids), h('button.chip', { type: 'button', onclick: ohneUnbekannte }, `Ohne ${r.unbekannteVoelker.map((n) => `Volk ${n}`).join(', ')} weiter`)])
+      ? frageHinweis(trf`${unbekannt} Nur für ${volkText} weiter?`,
+        [anlegenChip(r, ids), h('button.chip', { type: 'button', onclick: ohneUnbekannte }, trf`Ohne ${r.unbekannteVoelker.map((n) => trf`Volk ${n}`).map((x) => tr(x)).join(', ')} weiter`)])
       : null;
     // „…, Behandlung nötig“: Erinnerung zur Behandlungsplanung vorschlagen (abwählbar)
     planenEl = r.behandlungPlanen ? h('input', { type: 'checkbox', checked: true }) : null;
     const planenZeile = planenEl ? h('label.haken-zeile.sprach-planen', planenEl, h('span', h('strong', 'Erinnerung: '), 'Varroa-Behandlung planen (heute)')) : null;
     const inaktivHaken = inaktiv.length ? h('input', { type: 'checkbox', onchange: () => { speichernKnopf.disabled = gesperrt || !inaktivHaken.checked; } }) : null;
     const inaktivZeile = inaktivHaken ? h('div.hinweis.hinweis-achtung.sprach-frage', icon('warnung', 20),
-      h('div.stapel', h('p', `${inaktivText}. Nur speichern, wenn das so gemeint ist.`), h('label.haken-zeile', inaktivHaken, h('span', 'Trotzdem speichern')))) : null;
+      h('div.stapel', h('p', trf`${inaktivText}. Nur speichern, wenn das so gemeint ist.`), h('label.haken-zeile', inaktivHaken, h('span', 'Trotzdem speichern')))) : null;
     const speichernKnopf = knopf('Speichern', () => direktSpeichern(inaktivHaken && inaktivHaken.checked ? { ...r, inaktivOk: true } : r, ids, speichernKnopf), { art: 'btn-primaer', icon: 'haken' });
     const gesperrt = Boolean(fehlt || unbekannt || nurFormular);
     if (gesperrt || inaktivHaken) speichernKnopf.disabled = true;
@@ -1062,10 +1063,10 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     const einVolk = ids.length === 1 ? hole('voelker', ids[0]) : null;
     const kopf = einVolk
       ? h('div.sprach-volk', beuteKachel(einVolk),
-        h('div.wachsen', h('span.sprach-volk-nummer', `Volk\u00a0${einVolk.nummer}`),
-          h('span.sprach-volk-zusatz', [def.titel, einVolk.name, relativesDatum(r.datum, heute())].filter(Boolean).join(' · '))))
+        h('div.wachsen', h('span.sprach-volk-nummer', trf`Volk\u00a0${einVolk.nummer}`),
+          h('span.sprach-volk-zusatz', [def.titel, einVolk.name, relativesDatum(r.datum, heute())].filter(Boolean).map((x) => tr(x)).join(' · '))))
       : h('div.zeile-fest', icon(def.icon, 28),
-        h('div.wachsen', h('strong', def.titel), h('div.leise.klein', `${volkText} · ${relativesDatum(r.datum, heute())}`)));
+        h('div.wachsen', h('strong', def.titel), h('div.leise.klein', trf`${volkText} · ${relativesDatum(r.datum, heute())}`)));
     ergebnis.replaceChildren(h('div.karte.stapel',
       kopf,
       inaktivZeile,
@@ -1078,25 +1079,25 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       planenZeile,
       volkDatenZeile(),
       ohneCharge(r.typ, r.felder) && !fehlt ? chargeHinweis() : null,
-      fehlt && !tageWahl ? frageHinweis(`Es fehlt noch ${fehlt} – bitte im Formular ergänzen.`) : null,
+      fehlt && !tageWahl ? frageHinweis(trf`Es fehlt noch ${fehlt} – bitte im Formular ergänzen.`) : null,
       nurFormular ? h('div.hinweis.hinweis-gefahr.sprach-frage', { role: 'alert' }, icon('warnung', 20), h('p', nurFormular)) : null,
       h('div.sprach-aktionen', speichernKnopf,
         h('div.knopf-paar', knopf('Prüfen', () => insFormular(r, ids), { icon: 'stift' }), knopf('Nochmal', () => hoeren(), { icon: 'mikro' })))));
 
     if (g.sprachausgabe && inaktivHaken && !gesperrt && !tageWahl) {
-      rueckfrage(`${def.titel} für ${volkText}: ${vorleseListe(r)}.${ampelSatz}${alarmSatz} ${inaktivText}. Trotzdem speichern?`,
+      rueckfrage(trf`${def.titel} für ${volkText}: ${vorleseListe(r)}.${ampelSatz}${alarmSatz} ${inaktivText}. Trotzdem speichern?`,
         () => direktSpeichern({ ...r, inaktivOk: true }, ids, speichernKnopf), () => insFormular(r, ids));
       return;
     }
     if (g.sprachausgabe) {
       const planenSatz = planenEl ? ' Eine Erinnerung zur Behandlung wird angelegt.' : '';
       const chargeSatz = ohneCharge(r.typ, r.felder) && !fehlt ? ' Charge fehlt – wird als Aufgabe gemerkt.' : '';
-      const satz = `${def.titel} für ${volkText}: ${vorleseListe(r)}.${ampelSatz}${alarmSatz}${planenSatz}${chargeSatz}`;
-      if (unbekannt) rueckfrage(`${unbekannt} ${satz} Nur für ${volkText} weiter?`, ohneUnbekannte, () => insFormular(r, ids));
+      const satz = trf`${def.titel} für ${volkText}: ${vorleseListe(r)}.${ampelSatz}${alarmSatz}${planenSatz}${chargeSatz}`;
+      if (unbekannt) rueckfrage(trf`${unbekannt} ${satz} Nur für ${volkText} weiter?`, ohneUnbekannte, () => insFormular(r, ids));
       else if (tageWahl) tageFragen(satz, mitTagen, () => insFormular(r, ids));
-      else if (nurFormular) rueckfrage(`${satz} ${nurFormular.replace(/ – .*$/, '.')} Ins Formular?`, () => insFormular(r, ids), () => insFormular(r, ids));
-      else if (fehlt) rueckfrage(`${satz} ${fehlt.replace(/^(?:die|das|der) /, '')} fehlt. Ins Formular?`, () => insFormular(r, ids), () => insFormular(r, ids));
-      else rueckfrage(`${satz} Speichern?`, () => direktSpeichern(r, ids, speichernKnopf), () => insFormular(r, ids));
+      else if (nurFormular) rueckfrage(trf`${satz} ${nurFormular.replace(/ – .*$/, '.')} Ins Formular?`, () => insFormular(r, ids), () => insFormular(r, ids));
+      else if (fehlt) rueckfrage(trf`${satz} ${fehlt.replace(/^(?:die|das|der) /, '')} fehlt. Ins Formular?`, () => insFormular(r, ids), () => insFormular(r, ids));
+      else rueckfrage(trf`${satz} Speichern?`, () => direktSpeichern(r, ids, speichernKnopf), () => insFormular(r, ids));
     }
   }
 
@@ -1124,23 +1125,23 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     };
     const kopf = h('div.zeile-fest', icon('behandlung', 28), h('strong.wachsen', 'Charge nachtragen'));
     if (offen.length === 1) {
-      const frage = `Charge ${wert} für ${bezug(offen[0])} eintragen?`;
+      const frage = trf`Charge ${wert} für ${bezug(offen[0])} eintragen?`;
       ergebnis.replaceChildren(h('div.karte.stapel', kopf, h('p', frage),
         h('div.sprach-aktionen', knopf('Eintragen', () => eintragen(offen[0]), { art: 'btn-primaer', icon: 'haken' }),
           h('div.knopf-paar', knopf('Prüfen', () => pruefen(offen[0]), { icon: 'stift' }), knopf('Nochmal', () => hoeren(), { icon: 'mikro' })))));
       if (g.sprachausgabe) rueckfrage(frage, () => eintragen(offen[0]), () => pruefen(offen[0]));
       return;
     }
-    const frage = `Charge ${wert} – für welche Behandlung?`;
+    const frage = trf`Charge ${wert} – für welche Behandlung?`;
     ergebnis.replaceChildren(h('div.karte.stapel', kopf,
       frageHinweis(frage, offen.map((x) => h('button.chip', { type: 'button', onclick: () => eintragen(x) }, bezug(x)))),
       h('div.sprach-aktionen', h('div.knopf-paar', knopf('Nochmal', () => hoeren(), { icon: 'mikro' }), knopf('Verwerfen', () => verwerfen(), { icon: 'x' })))));
-    if (g.sprachausgabe) sprechen(`${offen.length} Chargen fehlen noch. Für welche Behandlung ist Charge ${wert}? Bitte am Bildschirm wählen.`);
+    if (g.sprachausgabe) sprechen(trf`${offen.length} Chargen fehlen noch. Für welche Behandlung ist Charge ${wert}? Bitte am Bildschirm wählen.`);
   }
 
   // Freihand: „Wie viele Tage lag die Windel?“
   function tageFragen(satz, mitTagen, beiAendern) {
-    nachVorlesen(`${satz} Wie viele Tage lag die Windel?`, (antwort) => {
+    nachVorlesen(trf`${satz} Wie viele Tage lag die Windel?`, (antwort) => {
       const a = antwort.toLowerCase();
       const nur = zahlenNormalisieren(a).match(/^\s*(\d+)\s*(?:tage?n?)?\s*$/);
       const tage = nur ? Number(nur[1]) : parseBefehl(antwort, { formular: 'varroa' }).felder?.tage;
@@ -1162,9 +1163,9 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       else if (art === 'aendern') beiAendern();
       else if (art === 'nein') verwerfen();
       else if (art === 'neu') verarbeiten(antwort, { gesprochen: true });
-      else if (nachfragen.nochmal) rueckfrage(`Bitte ja, nein oder ändern sagen. ${nachfragen.nochmal()}`, beiJa, beiAendern, { nochmal: null });
+      else if (nachfragen.nochmal) rueckfrage(trf`Bitte ja, nein oder ändern sagen. ${nachfragen.nochmal()}`, beiJa, beiAendern, { nochmal: null });
       else {
-        live.textContent = 'Nicht gespeichert – bitte am Bildschirm prüfen.';
+        live.textContent = tr('Nicht gespeichert – bitte am Bildschirm prüfen.');
         sprechen('Nicht gespeichert. Die Einträge bleiben zum Prüfen am Bildschirm.');
       }
     });
@@ -1183,7 +1184,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const ergebnisS = await eintragSpeichern({ typ: r.typ, felder, datum: r.datum, sprachtext: r.sprachtext, deutung: kiBestaetigt ? 'ki' : 'regeln' }, ids, protokoll);
       let { aufgaben } = ergebnisS;
       const { erinnerungen, erledigt } = ergebnisS;
-      const chargeText = (await chargeAufgabenAnlegen(ergebnisS.eintraege, protokoll)) ? ` · ${CHARGE_GEMERKT}` : '';
+      const chargeText = (await chargeAufgabenAnlegen(ergebnisS.eintraege, protokoll)) ? trf` · ${CHARGE_GEMERKT}` : '';
       if (r.behandlungPlanen && planenEl && planenEl.checked) {
         for (const id of ids) {
           await ergebnisS.aufgabe({ titel: 'Varroa-Behandlung planen', notiz: r.behandlungPlanen, faellig: r.datum, volkId: id, erledigt: false, quelle: 'sprache' });
@@ -1194,11 +1195,11 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const volkDatenN = await volkDatenUebernehmen(protokoll);
       await diktatMerken(r.diktatText !== undefined ? r.diktatText : r.sprachtext, protokoll);
       const def = TYPEN[r.typ];
-      const text = `${def.titel} für ${volkListe(ids)} gespeichert`;
-      const erledigtText = erledigt ? `${erledigt} frühere Erinnerung${erledigt > 1 ? 'en' : ''} erledigt` : '';
-      toast((aufgaben === 1 && erinnerungen.length === 1 ? `${text} · Erinnerung: ${erinnerungen[0]}` : aufgaben ? `${text} · ${aufgaben} Erinnerung${aufgaben > 1 ? 'en' : ''}` : text)
-        + chargeText + (erledigtText ? ` · ${erledigtText}` : '') + (volkDatenN ? ' · Volkdaten ergänzt' : ''));
-      const ansage = (erinnerungen.length ? `${text}. Erinnerung: ${erinnerungen.join(', ')}` : text) + (chargeText ? `. ${CHARGE_GEMERKT}` : '') + (erledigtText ? `. ${erledigtText}` : '');
+      const text = trf`${def.titel} für ${volkListe(ids)} gespeichert`;
+      const erledigtText = erledigt ? trf`${erledigt} frühere Erinnerung${erledigt > 1 ? 'en' : ''} erledigt` : '';
+      toast((aufgaben === 1 && erinnerungen.length === 1 ? trf`${text} · Erinnerung: ${erinnerungen[0]}` : aufgaben ? trf`${text} · ${aufgaben} Erinnerung${aufgaben > 1 ? 'en' : ''}` : text)
+        + chargeText + (erledigtText ? trf` · ${erledigtText}` : '') + (volkDatenN ? ' · Volkdaten ergänzt' : ''));
+      const ansage = (erinnerungen.length ? trf`${text}. Erinnerung: ${erinnerungen.map((x) => tr(x)).join(', ')}` : text) + (chargeText ? trf`. ${CHARGE_GEMERKT}` : '') + (erledigtText ? trf`. ${erledigtText}` : '');
       vibrieren('doppelt');
       if (warteschlange.length) { naechstesInReihe(r, ansage); return; }
       kontext = null;
@@ -1220,14 +1221,14 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     kontext = { volkId: id, typ: r.typ };
     const volk = hole('voelker', id);
     const vtext = volkListe([id]);
-    const offenText = warteschlange.length ? ` Danach noch ${volkListe(warteschlange)}.` : '';
-    const satz = `${text}. Jetzt ${vtext}: bitte die Werte sprechen.${offenText}`;
+    const offenText = warteschlange.length ? trf` Danach noch ${volkListe(warteschlange)}.` : '';
+    const satz = trf`${text}. Jetzt ${vtext}: bitte die Werte sprechen.${offenText}`;
     statusSetzen('fertig');
-    live.textContent = '';
+    live.textContent = tr('');
     ergebnis.replaceChildren(h('div.karte.stapel',
-      h('div.hinweis', icon('haken', 20), h('p', h('strong', `${text}.`), ` Jetzt ${vtext}: Werte sprechen oder tippen.${offenText}`)),
-      volk ? h('div.sprach-volk', beuteKachel(volk), h('div.wachsen', h('span.sprach-volk-nummer', `Volk\u00a0${volk.nummer}`),
-        h('span.sprach-volk-zusatz', [TYPEN[r.typ].titel, volk.name].filter(Boolean).join(' · ')))) : null,
+      h('div.hinweis', icon('haken', 20), h('p', h('strong', trf`${text}.`), trf` Jetzt ${vtext}: Werte sprechen oder tippen.${offenText}`)),
+      volk ? h('div.sprach-volk', beuteKachel(volk), h('div.wachsen', h('span.sprach-volk-nummer', trf`Volk\u00a0${volk.nummer}`),
+        h('span.sprach-volk-zusatz', [TYPEN[r.typ].titel, volk.name].filter(Boolean).map((x) => tr(x)).join(' · ')))) : null,
       h('div.sprach-aktionen', knopf('Werte sprechen', () => hoeren(verarbeiten), { art: 'btn-primaer', icon: 'mikro' }),
         h('div.knopf-paar',
           knopf('Formular', () => insFormular({ typ: r.typ, felder: {}, datum: r.datum, erkannt: [] }, [id]), { icon: 'stift' }),
@@ -1250,7 +1251,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
         || (k.deutung === 'ki' && [k.felder.text, k.felder.notiz].some(faulbrutImText) ? 'Faulbrut-Hinweis im Text – bitte im Formular prüfen und speichern.' : null);
       if (nurFormular) return { art: 'formular', text: nurFormular };
       const fehlt = pflichtFehlt(k);
-      return fehlt ? { art: 'fehlt', text: k.hinweis || `Es fehlt noch ${fehlt}.`, fehlt } : null;
+      return fehlt ? { art: 'fehlt', text: k.hinweis || trf`Es fehlt noch ${fehlt}.`, fehlt } : null;
     };
     const gruppen = r.abschnitte.map((a) => {
       const vs = a.volkIds.map((id) => hole('voelker', id)).filter(Boolean);
@@ -1276,20 +1277,20 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     const iconVon = (k) => (k.typ === 'aufgabe' ? 'aufgaben' : TYPEN[k.typ].icon);
     const offen = () => gruppen.filter((gr) => gr.karten.some((k) => !k.gespeichert));
     const gewaehlte = (ausser = null) => gruppen.flatMap((gr) => gr.karten.filter((k) => k !== ausser && !k.gespeichert && k.gewaehlt && !kartenProblem(gr, k)).map((k) => [gr, k]));
-    const anzahl = (n, eins, mehr) => `${n} ${n === 1 ? eins : mehr}`;
+    const anzahl = (n, eins, mehr) => trf`${n} ${n === 1 ? eins : mehr}`;
     const zusammenText = () => {
       const og = offen();
       const voelkerZahl = new Set(og.flatMap((gr) => (gr.ids.length ? gr.ids : [gr]))).size;
-      return `${anzahl(voelkerZahl, 'Volk', 'Völker')}, ${anzahl(og.reduce((n, gr) => n + gr.karten.filter((k) => !k.gespeichert).length, 0), 'Eintrag', 'Einträge')}`;
+      return trf`${anzahl(voelkerZahl, 'Volk', 'Völker')}, ${anzahl(og.reduce((n, gr) => n + gr.karten.filter((k) => !k.gespeichert).length, 0), 'Eintrag', 'Einträge')}`;
     };
     // Nach einer Änderung in der Karte: die Werte als Pillen neu zusammenstellen
     const labelsAus = (k) => {
       const f = k.felder;
       const zahl = (x) => formatZahl(x, 2);
-      if (k.typ === 'gewicht') return f.kg ? [`${zahl(f.kg)} kg`] : [];
-      if (k.typ === 'fuetterung' || k.typ === 'ernte') return [f.menge ? `${zahl(f.menge)} kg` : null, f.futterart, f.sorte, f.zweck].filter(Boolean);
+      if (k.typ === 'gewicht') return f.kg ? [trf`${zahl(f.kg)} kg`] : [];
+      if (k.typ === 'fuetterung' || k.typ === 'ernte') return [f.menge ? trf`${zahl(f.menge)} kg` : null, f.futterart, f.sorte, f.zweck].filter(Boolean);
       if (k.typ === 'varroa') return [f.milben !== undefined ? `${f.milben} Milben` : null, f.tage ? anzahl(f.tage, 'Tag', 'Tage') : null].filter(Boolean);
-      if (k.typ === 'behandlung') return [f.mittel || f.wirkstoff, f.anwendung, f.menge ? `${zahl(f.menge)} ${f.einheit || ''}`.trim() : null, f.charge ? `Charge ${f.charge}` : null].filter(Boolean);
+      if (k.typ === 'behandlung') return [f.mittel || f.wirkstoff, f.anwendung, f.menge ? trf`${zahl(f.menge)} ${f.einheit || ''}`.trim() : null, f.charge ? trf`Charge ${f.charge}` : null].filter(Boolean);
       return k.erkannt.filter((e) => !/^Notiz/.test(e));
     };
     const kartenPillen = (k) => {
@@ -1299,7 +1300,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     };
     const KI_MARKE = { gleich: ['haken', 'KI bestätigt'], neu: ['info', 'Nur KI erkannt'], nurRegeln: ['info', 'Nur Regeln erkannt – zum Speichern Haken setzen'] };
     const kiMarke = (k) => {
-      const tag = k.datum && k.datum !== datum ? h('p.ki-marke', icon('kalender', 16), h('span', `Datum: ${relativesDatum(k.datum, heute())}`)) : null;
+      const tag = k.datum && k.datum !== datum ? h('p.ki-marke', icon('kalender', 16), h('span', trf`Datum: ${relativesDatum(k.datum, heute())}`)) : null;
       if (k.kiStand === 'anders') return [h('p.ki-anders', icon('info', 16), h('span', h('strong', 'Anders als Regeln: '), k.kiHinweis || '')), tag];
       const m = KI_MARKE[k.kiStand];
       return [m ? h('p.ki-marke', icon(m[0], 16), h('span', m[1])) : null, tag];
@@ -1313,7 +1314,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const planen = k.planen ? h('label.haken-zeile.sprach-planen', h('input', { type: 'checkbox', checked: k.planenAn, onchange: (e) => { k.planenAn = e.target.checked; } }),
         h('span', h('strong', 'Erinnerung: '), 'Varroa-Behandlung planen (heute)')) : null;
       const charge = ohneCharge(k.typ, k.felder) && !pflichtFehlt(k);
-      const els = [ampel ? ampelEl(ampel) : null, ...alarme.map(([id, a]) => alarmEl(a, gr.ids.length > 1 ? `${volkListe([id])}: ` : '')), planen, charge ? chargeHinweis() : null].filter(Boolean);
+      const els = [ampel ? ampelEl(ampel) : null, ...alarme.map(([id, a]) => alarmEl(a, gr.ids.length > 1 ? trf`${volkListe([id])}: ` : '')), planen, charge ? chargeHinweis() : null].filter(Boolean);
       return { els, schluessel: JSON.stringify([ampel && [ampel.wert, ampel.stufe], alarme.map(([id, a]) => [id, a.kurz]), Boolean(k.planen), charge]) };
     };
     // Für Vorlesen und Toast, je Volk nur einmal; nurAlarm: grüne und gelbe Ampel weglassen
@@ -1321,8 +1322,8 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const s = new Set();
       for (const [gr, k] of liste) {
         const ampel = k.typ === 'varroa' ? ampelFuer(k.felder, datum) : null;
-        if (ampel && (!nurAlarm || ampel.stufe === 'rot')) s.add(`Varroa ${volkListe(gr.ids)}: ${ampelWorte(ampel)}.`);
-        for (const [id, a] of alarmeVon(gr, k)) s.add(`Achtung, ${volkListe([id])}: ${a.kurz}.`);
+        if (ampel && (!nurAlarm || ampel.stufe === 'rot')) s.add(trf`Varroa ${volkListe(gr.ids)}: ${ampelWorte(ampel)}.`);
+        for (const [id, a] of alarmeVon(gr, k)) s.add(trf`Achtung, ${volkListe([id])}: ${a.kurz}.`);
         if (!nurAlarm && k.planen && k.planenAn) s.add('Eine Erinnerung zur Behandlung wird angelegt.');
         if (!nurAlarm && ohneCharge(k.typ, k.felder) && !pflichtFehlt(k)) s.add('Charge fehlt – wird als Aufgabe gemerkt.');
       }
@@ -1330,12 +1331,12 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     };
 
     const listeId = `sprach-mittel-${Date.now()}`;
-    const mittelListe = h('datalist', { id: listeId }, ARZNEIMITTEL.map((a) => h('option', { value: a.name })));
+    const mittelListe = h('datalist', { id: listeId }, ARZNEIMITTEL.map((a) => h('option', { value: tr(a.name) })));
     const speichernKnopf = knopf('Speichern', () => alleSpeichern(), { art: 'btn-primaer', icon: 'haken' });
     const zaehlen = () => {
       const n = gewaehlte().length;
       speichernKnopf.disabled = !n || speichertGerade;
-      speichernKnopf.querySelector('span').textContent = n ? `${anzahl(n, 'Eintrag', 'Einträge')} speichern` : 'Nichts gewählt';
+      speichernKnopf.querySelector('span').textContent = tr(n ? trf`${anzahl(n, 'Eintrag', 'Einträge')} speichern` : 'Nichts gewählt');
     };
 
     // Felder zum Ändern direkt in der Karte: die Werte des Themas und die Notiz; alles Weitere im Formular
@@ -1359,7 +1360,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       if (k.typ === 'behandlung' && f.art !== 'biotechnisch') {
         const mittel = text('mittel', 'Arzneimittel', { list: listeId });
         mittel.querySelector('input').addEventListener('change', () => { if (f.mittel && wirkstoffZuMittel(f.mittel)) f.wirkstoff = wirkstoffZuMittel(f.mittel); });
-        teile.push(mittel, h('div.feld-paar', text('charge', 'Chargen-Nr.', { autocapitalize: 'characters' }), zahl('menge', `Menge in ${f.einheit || 'ml'}`)));
+        teile.push(mittel, h('div.feld-paar', text('charge', 'Chargen-Nr.', { autocapitalize: 'characters' }), zahl('menge', trf`Menge in ${f.einheit || 'ml'}`)));
       }
       if (k.typ === 'aufgabe') {
         const termin = eingabe('sprach-faellig', k.aufgabe.faellig || '', { type: 'date' });
@@ -1384,7 +1385,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       if (k.typ === 'varroa' && k.felder.milben !== undefined && !k.felder.tage && p.fehlt === 'die Zahl der Tage') {
         return frageHinweis('Tage auf der Windel?', [1, 3, 7].map((n) => h('button.chip', { type: 'button', onclick: () => { k.felder.tage = n; k.geaendert = true; k.gewaehlt = !gr.inaktiv.length; zeichnen(); } }, anzahl(n, 'Tag', 'Tage'))));
       }
-      return frageHinweis(`${p.text} Hier unter „Ändern“ ergänzen oder im Formular – sonst wird dieser Eintrag nicht gespeichert.`);
+      return frageHinweis(trf`${p.text} Hier unter „Ändern“ ergänzen oder im Formular – sonst wird dieser Eintrag nicht gespeichert.`);
     };
 
     const karteEl = (gr, k) => {
@@ -1394,7 +1395,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const problemBox = h('div.sprach-eintrag-problem');
       const folgeBox = h('div.stapel');
       const editor = h('div.sprach-eintrag-bearbeiten.stapel', { hidden: !k.bearbeiten }, editorInhalt(gr, k, () => { aktualisieren(); zaehlen(); }));
-      const aendern = h('button.sprach-eintrag-aendern', { type: 'button', 'aria-label': `${titelVon(k)} ändern`, 'aria-expanded': String(Boolean(k.bearbeiten)), onclick: () => {
+      const aendern = h('button.sprach-eintrag-aendern', { type: 'button', 'aria-label': trf`${titelVon(k)} ändern`, 'aria-expanded': String(Boolean(k.bearbeiten)), onclick: () => {
         k.bearbeiten = !k.bearbeiten;
         editor.hidden = !k.bearbeiten;
         aendern.setAttribute('aria-expanded', String(k.bearbeiten));
@@ -1408,7 +1409,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
         const p = kartenProblem(gr, k);
         cb.disabled = Boolean(p);
         cb.checked = Boolean(k.gewaehlt && !p);
-        cb.setAttribute('aria-label', `${titelVon(k)} speichern`);
+        cb.setAttribute('aria-label', tr(trf`${titelVon(k)} speichern`));
         el.dataset.gewaehlt = String(cb.checked);
         pillenBox.replaceChildren(...kartenPillen(k));
         pillenBox.hidden = !pillenBox.childElementCount;
@@ -1434,14 +1435,14 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
         gr.ids = [...gr.ids, ...neu.map((v) => v.id)];
         gr.unbekannt = [];
         neuBewerten();
-      } }, icon('plus', 18), `${gr.unbekannt.map((x) => `Volk ${x}`).join(', ')} anlegen`) : null;
+      } }, icon('plus', 18), trf`${gr.unbekannt.map((x) => trf`Volk ${x}`).map((x) => tr(x)).join(', ')} anlegen`) : null;
       if (gr.ids.length && gr.unbekannt.length) {
-        return frageHinweis(`${unbekanntText(gr.unbekannt)} Nur für ${volkListe(gr.ids)} speichern?`,
-          [anlegen, h('button.chip', { type: 'button', onclick: () => { gr.unbekannt = []; neuBewerten(); } }, `Ohne ${gr.unbekannt.map((x) => `Volk ${x}`).join(', ')} weiter`)]);
+        return frageHinweis(trf`${unbekanntText(gr.unbekannt)} Nur für ${volkListe(gr.ids)} speichern?`,
+          [anlegen, h('button.chip', { type: 'button', onclick: () => { gr.unbekannt = []; neuBewerten(); } }, trf`Ohne ${gr.unbekannt.map((x) => trf`Volk ${x}`).map((x) => tr(x)).join(', ')} weiter`)]);
       }
       if (gr.ids.length || gr.a.allgemein) return null;
       const wahl = aktiveVoelker().map((v) => h('button.chip', { type: 'button', onclick: () => { gr.ids = [v.id]; gr.unbekannt = []; gr.inaktiv = []; neuBewerten(); } }, volkBezeichnung(v)));
-      return frageHinweis(gr.unbekannt.length ? `${unbekanntText(gr.unbekannt)} Welches Volk meintest du?` : 'Für welches Volk?', anlegen ? [anlegen, ...wahl] : wahl);
+      return frageHinweis(gr.unbekannt.length ? trf`${unbekanntText(gr.unbekannt)} Welches Volk meintest du?` : 'Für welches Volk?', anlegen ? [anlegen, ...wahl] : wahl);
     };
 
     const gruppeEl = (gr) => {
@@ -1449,13 +1450,13 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const v = vs.length === 1 ? vs[0] : null;
       const kopf = v
         ? h('div.sprach-volk.sprach-gruppe-volk', beuteKachel(v),
-          h('div.wachsen', h('span.sprach-volk-nummer', `Volk\u00a0${v.nummer}`),
-            v.name || gr.inaktiv.length ? h('span.sprach-volk-zusatz', [v.name, gr.inaktiv.length ? VOLK_STATUS[v.status] || v.status : null].filter(Boolean).join(' · ')) : null))
+          h('div.wachsen', h('span.sprach-volk-nummer', trf`Volk\u00a0${v.nummer}`),
+            v.name || gr.inaktiv.length ? h('span.sprach-volk-zusatz', [v.name, gr.inaktiv.length ? VOLK_STATUS[v.status] || v.status : null].filter(Boolean).map((x) => tr(x)).join(' · ')) : null))
         : h('div.zeile-fest.sprach-gruppe-kopf', icon('voelker', 26),
-          h('div.wachsen', h('strong', gr.a.alle ? `Alle Völker (${vs.length})` : vs.length ? volkListe(gr.ids) : gr.a.allgemein ? 'Ohne Volk' : 'Volk unbekannt'),
+          h('div.wachsen', h('strong', gr.a.alle ? trf`Alle Völker (${vs.length})` : vs.length ? volkListe(gr.ids) : gr.a.allgemein ? 'Ohne Volk' : 'Volk unbekannt'),
             vs.length > 1 ? h('div.leise.klein', 'Je Volk ein Eintrag') : null));
       const inaktiv = gr.inaktiv.length ? h('div.hinweis.hinweis-achtung.sprach-frage', icon('warnung', 20),
-        h('p', `${gr.inaktiv.map((x) => `${volkBezeichnung(x)} ist ${VOLK_STATUS[x.status] || 'nicht aktiv'}`).join(', ')}. Nur speichern, wenn das so gemeint ist – dann Haken setzen.`)) : null;
+        h('p', trf`${gr.inaktiv.map((x) => trf`${volkBezeichnung(x)} ist ${VOLK_STATUS[x.status] || 'nicht aktiv'}`).map((x) => tr(x)).join(', ')}. Nur speichern, wenn das so gemeint ist – dann Haken setzen.`)) : null;
       return h('section.sprach-gruppe', { 'aria-label': v ? volkBezeichnung(v) : gr.a.alle ? 'Alle Völker' : vs.length ? volkListe(gr.ids) : gr.a.allgemein ? 'Ohne Volk' : 'Volk unbekannt' },
         kopf, volkFrage(gr), inaktiv, gr.karten.filter((k) => !k.gespeichert).map((k) => karteEl(gr, k)));
     };
@@ -1463,9 +1464,9 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     let gespeichertText = '';
     function zeichnen() {
       ergebnis.replaceChildren(h('div.karte.stapel.sprach-mehrere',
-        gespeichertText ? h('div.hinweis', icon('haken', 20), h('p', h('strong', `${gespeichertText}.`), ' Noch offen:')) : null,
+        gespeichertText ? h('div.hinweis', icon('haken', 20), h('p', h('strong', trf`${gespeichertText}.`), ' Noch offen:')) : null,
         h('div.zeile-fest', h('span.sprach-mehrere-icon', icon('mikro', 22)),
-          h('div.wachsen', h('strong', zusammenText()), h('div.leise.klein', `${relativesDatum(datum, heute())} · ohne Haken wird nichts gespeichert`))),
+          h('div.wachsen', h('strong', zusammenText()), h('div.leise.klein', trf`${relativesDatum(datum, heute())} · ohne Haken wird nichts gespeichert`))),
         mittelListe,
         volkDatenZeile(),
         offen().map(gruppeEl),
@@ -1513,26 +1514,26 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       }
       // Je Präparat und Tag eine Aufgabe „Charge nachtragen“ (Rückgängig nimmt sie mit)
       let chargeText = '';
-      try { if (await chargeAufgabenAnlegen(protokoll.eintraege || [], protokoll)) chargeText = ` · ${CHARGE_GEMERKT}`; } catch (err) { /* Einträge sind gespeichert */ }
+      try { if (await chargeAufgabenAnlegen(protokoll.eintraege || [], protokoll)) chargeText = trf` · ${CHARGE_GEMERKT}`; } catch (err) { /* Einträge sind gespeichert */ }
       const volkDatenN = liste.some(([, k]) => k.gespeichert) ? await volkDatenUebernehmen(protokoll).catch(() => 0) : 0;
       if (liste.some(([, k]) => k.gespeichert)) await diktatMerken(r.diktatText !== undefined ? r.diktatText : r.sprachtext, protokoll, { formular: Boolean(ausser) });
       speichertGerade = false;
       const fertig = liste.filter(([, k]) => k.gespeichert);
       if (!fertig.length) { toast('Nicht gespeichert – bitte erneut versuchen'); vibrieren('lang'); zaehlen(); return false; }
       const voelkerZahl = new Set(fertig.flatMap(([gr]) => gr.ids)).size;
-      const text = `${anzahl(fertig.length, 'Eintrag', 'Einträge')} für ${anzahl(voelkerZahl, 'Volk', 'Völker')} gespeichert`;
+      const text = trf`${anzahl(fertig.length, 'Eintrag', 'Einträge')} für ${anzahl(voelkerZahl, 'Volk', 'Völker')} gespeichert`;
       const rueckgaengig = async () => {
         for (const [sammlung, id] of protokoll.neu.slice().reverse()) await loesche(sammlung, id);
         for (const a of protokoll.erledigt) await speichere('aufgaben', { ...(hole('aufgaben', a.id) || a), erledigt: false, erledigtAm: null });
         await volkDatenZuruecknehmen(protokoll);
         vibrieren('kurz');
-        toast(`Rückgängig: ${anzahl(fertig.length, 'Eintrag', 'Einträge')} entfernt`);
+        toast(trf`Rückgängig: ${anzahl(fertig.length, 'Eintrag', 'Einträge')} entfernt`);
       };
       const achtung = folgenSaetze(fertig, { nurAlarm: true });
       vibrieren('doppelt');
-      toast(`${text}${erinnerungen ? ` · ${anzahl(erinnerungen, 'Erinnerung', 'Erinnerungen')}` : ''}${volkDatenN ? ' · Volkdaten ergänzt' : ''}${chargeText}${fehler ? ' · Rest nicht gespeichert' : ''}${achtung.length ? ` · ${achtung.join(' ')}` : ''}`,
+      toast(trf`${text}${erinnerungen ? trf` · ${anzahl(erinnerungen, 'Erinnerung', 'Erinnerungen')}` : ''}${volkDatenN ? ' · Volkdaten ergänzt' : ''}${chargeText}${fehler ? ' · Rest nicht gespeichert' : ''}${achtung.length ? trf` · ${achtung.join(' ')}` : ''}`,
         { aktion: 'Rückgängig', dauer: 8000, beiAktion: () => { rueckgaengig().then(() => { if (!sprachPanelOffen()) neuZeichnen(); }).catch(() => toast('Rückgängig ging nicht – bitte die Einträge einzeln löschen')); } });
-      if (g.sprachausgabe && !danach) sprechen([`${text}.`, ...achtung, chargeText ? `${CHARGE_GEMERKT}.` : ''].join(' ').trim());
+      if (g.sprachausgabe && !danach) sprechen([trf`${text}.`, ...achtung, chargeText ? trf`${CHARGE_GEMERKT}.` : ''].join(' ').trim());
       if (danach) { danach(); return true; }
       // Nicht Gespeichertes mit offener Frage (z. B. Faulbrut-Verdacht, fehlende Charge) bleibt zum Nacharbeiten stehen
       const bleibt = (gr, k) => !k.gespeichert && (fehler || kartenProblem(gr, k));
@@ -1560,13 +1561,13 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const andere = gewaehlte(k);
       if (!andere.length && !restIds.length) { oeffnen(); return; }
       const teile = [
-        andere.length ? `${anzahl(andere.length, 'weiterer Eintrag ist', 'weitere Einträge sind')} noch nicht gespeichert und wird jetzt gespeichert.` : '',
-        restSpeichern ? `${titelVon(k)} für ${volkListe(restIds)} wird wie gesprochen gespeichert, ins Formular kommt ${volkListe(ids)}.` : '',
-        restIds.length && !restSpeichern ? `Ins Formular kommt ${volkListe(ids)} – ${volkListe(restIds)} danach bitte einzeln erfassen.` : '',
+        andere.length ? trf`${anzahl(andere.length, 'weiterer Eintrag ist', 'weitere Einträge sind')} noch nicht gespeichert und wird jetzt gespeichert.` : '',
+        restSpeichern ? trf`${titelVon(k)} für ${volkListe(restIds)} wird wie gesprochen gespeichert, ins Formular kommt ${volkListe(ids)}.` : '',
+        restIds.length && !restSpeichern ? trf`Ins Formular kommt ${volkListe(ids)} – ${volkListe(restIds)} danach bitte einzeln erfassen.` : '',
       ].filter(Boolean);
       const ok = await dialog({
         titel: andere.length || restSpeichern ? 'Erst die anderen speichern?' : 'Ins Formular',
-        text: `${teile.join(' ')} Dann öffnet sich das Formular.`,
+        text: trf`${teile.join(' ')} Dann öffnet sich das Formular.`,
         knoepfe: [{ text: 'Abbrechen', wert: false }, { text: andere.length || restSpeichern ? 'Speichern und öffnen' : 'Öffnen', wert: true, primaer: true }],
       });
       if (!ok) return;
@@ -1577,24 +1578,24 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     zeichnen();
     if (g.sprachausgabe) {
       // Freihand: Zusammenfassung mit allem, was gespeichert wird (auch Notizen), und was offen bleibt
-      const saetze = [`${zusammenText()}.`];
+      const saetze = [trf`${zusammenText()}.`];
       for (const gr of gruppen) {
         const name = gr.ids.length ? (gr.a.alle ? 'Alle Völker' : volkListe(gr.ids)) : unbekanntText(gr.unbekannt);
         const teile = gr.karten.map((k) => {
           const werte = k.typ === 'aufgabe' ? [k.aufgabe.titel, k.aufgabe.faellig ? relativesDatum(k.aufgabe.faellig, heute()) : 'ohne Termin'] : k.typ === 'notiz' ? [] : labelsAus(k);
           const notiz = notizVon(k);
           const p = kartenProblem(gr, k);
-          const satz = k.typ === 'notiz' ? `Notiz: ${notiz}` : `${titelVon(k)}${werte.length ? ` ${werte.join(', ')}` : ''}${notiz ? `, als Notiz: ${notiz}` : ''}`;
-          return `${satz.replace(/ ad us\. vet\./g, '')}${p && p.text ? ` – ${p.text.replace(/ – .*$/, '')}` : ''}`;
+          const satz = k.typ === 'notiz' ? trf`Notiz: ${notiz}` : trf`${titelVon(k)}${werte.length ? trf` ${werte.map((x) => tr(x)).join(', ')}` : ''}${notiz ? trf`, als Notiz: ${notiz}` : ''}`;
+          return trf`${satz.replace(/ ad us\. vet\./g, '')}${p && p.text ? trf` – ${p.text.replace(/ – .*$/, '')}` : ''}`;
         });
-        saetze.push(`${name}: ${teile.join('; ')}.`);
-        if (gr.inaktiv.length) saetze.push(`${volkListe(gr.inaktiv.map((x) => x.id))} ist nicht aktiv und wird nur mit Haken gespeichert.`);
+        saetze.push(trf`${name}: ${teile.map((x) => tr(x)).join('; ')}.`);
+        if (gr.inaktiv.length) saetze.push(trf`${volkListe(gr.inaktiv.map((x) => x.id))} ist nicht aktiv und wird nur mit Haken gespeichert.`);
       }
       saetze.push(...folgenSaetze(gruppen.flatMap((gr) => gr.karten.map((k) => [gr, k]))));
       const n = gewaehlte().length;
-      const frage = () => `${anzahl(gewaehlte().length, 'Eintrag', 'Einträge')} speichern?`;
-      if (n) rueckfrage(`${saetze.join(' ')} ${frage()}`, () => alleSpeichern(), () => {}, { nochmal: frage });
-      else sprechen(`${saetze.join(' ')} Bitte am Bildschirm prüfen.`);
+      const frage = () => trf`${anzahl(gewaehlte().length, 'Eintrag', 'Einträge')} speichern?`;
+      if (n) rueckfrage(trf`${saetze.join(' ')} ${frage()}`, () => alleSpeichern(), () => {}, { nochmal: frage });
+      else sprechen(trf`${saetze.join(' ')} Bitte am Bildschirm prüfen.`);
     }
   }
 
@@ -1625,8 +1626,8 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
           await speichere('aufgaben', { titel: titel.value.trim(), faellig: datum.value || null, volkId: vid, notiz: r.aufgabe.notiz || '', erledigt: false, quelle: 'sprache' });
         }
         gespeichert = true;
-        const wer = ids.length > 1 ? ` für ${volkListe(ids)}` : '';
-        const text = `${ids.length > 1 ? `${ids.length} Erinnerungen` : 'Erinnerung'}${wer} ${datum.value ? `zum ${formatDatum(datum.value, { jahr: false })}` : 'ohne Termin'} gespeichert`;
+        const wer = ids.length > 1 ? trf` für ${volkListe(ids)}` : '';
+        const text = trf`${ids.length > 1 ? trf`${ids.length} Erinnerungen` : 'Erinnerung'}${wer} ${datum.value ? trf`zum ${formatDatum(datum.value, { jahr: false })}` : 'ohne Termin'} gespeichert`;
         vibrieren('doppelt');
         toast(text);
         if (g.sprachausgabe) sprechen(text);
@@ -1650,17 +1651,17 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     });
     ergebnis.replaceChildren(h('div.karte.stapel',
       h('div.zeile-fest', icon('aufgaben', 26), h('strong.wachsen', 'Erinnerung'), volk ? beuteKachel(volk, 'klein') : null),
-      ids.length > 1 || r.alle ? h('p.leise', ids.length > 1 ? `Für ${volkListe(ids)} – je Volk eine Erinnerung` : 'Für alle Völker (allgemeine Erinnerung)') : null,
+      ids.length > 1 || r.alle ? h('p.leise', ids.length > 1 ? trf`Für ${volkListe(ids)} – je Volk eine Erinnerung` : 'Für alle Völker (allgemeine Erinnerung)') : null,
       titel, datum,
       terminHinweis,
       h('div.sprach-aktionen', speichernKnopf, knopf('Nochmal', () => hoeren(), { icon: 'mikro' }))));
     if (g.sprachausgabe) {
       const wann = datum.value ? relativesDatum(datum.value, heute()) : 'ohne Termin';
-      const fuer = ids.length > 1 ? ` für ${volkListe(ids)}` : r.alle ? ' für alle Völker' : '';
+      const fuer = ids.length > 1 ? trf` für ${volkListe(ids)}` : r.alle ? ' für alle Völker' : '';
       if (!titel.value.trim()) {
-        nachVorlesen(`Erinnerung${fuer}: Woran soll ich erinnern?`, (antwort) => { titel.value = antwort.trim().replace(/^./, (c) => c.toUpperCase()); aufgabeZeigen({ ...r, aufgabe: { ...r.aufgabe, titel: titel.value } }); });
+        nachVorlesen(trf`Erinnerung${fuer}: Woran soll ich erinnern?`, (antwort) => { titel.value = antwort.trim().replace(/^./, (c) => c.toUpperCase()); aufgabeZeigen({ ...r, aufgabe: { ...r.aufgabe, titel: titel.value } }); });
       } else {
-        rueckfrage(unsicher ? `Erinnerung${fuer}: ${titel.value}. Kein Termin erkannt – ohne Termin speichern?` : `Erinnerung${fuer} ${wann}: ${titel.value}. Speichern?`, speichern, () => titel.focus());
+        rueckfrage(unsicher ? trf`Erinnerung${fuer}: ${titel.value}. Kein Termin erkannt – ohne Termin speichern?` : trf`Erinnerung${fuer} ${wann}: ${titel.value}. Speichern?`, speichern, () => titel.focus());
       }
     }
   }
@@ -1669,12 +1670,12 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   offen = ich;
   if (quelle) mikro.focus();
   const gleichHoeren = !text && quelle && sofort && zuhoerenErlaubt();
-  if (erkanntEl) erkanntText.textContent = `${volkBezeichnung(erkannt.volk)} erkannt${gleichHoeren ? ' – sprich los' : ''}`;
+  if (erkanntEl) erkanntText.textContent = tr(trf`${volkBezeichnung(erkannt.volk)} erkannt${gleichHoeren ? ' – sprich los' : ''}`);
   if (text) verarbeiten(text, { gesprochen });
   else if (gleichHoeren) hoeren();
   else if (quelle) statusSetzen('bereit');
   else {
-    tipp.textContent = 'Keine Spracherkennung in diesem Browser – Befehl unten eintippen.';
+    tipp.textContent = tr('Keine Spracherkennung in diesem Browser – Befehl unten eintippen.');
     status.hidden = true;
     setTimeout(() => eingabeEl.focus(), 50);
   }

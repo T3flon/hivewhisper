@@ -4,6 +4,7 @@ import { hole, alle, speichere, metaLesen, metaSchreiben } from './db.js';
 import { isoDatum, koeniginFarbe, volkBezeichnung, telefonAus, telefonAnzeige, formatDatum } from './logik.js';
 import { h, icon } from './ui.js';
 import { androidLeistenfarbe } from './android.js';
+import { tr, trf } from './i18n.js';
 
 export const zustand = {
   route: '/heute',
@@ -33,11 +34,11 @@ export function mikroAnzeigen({ modus, hoert } = {}) {
   if (hoert !== undefined) k.dataset.hoert = String(Boolean(hoert));
   const diktat = k.dataset.modus === 'diktat';
   const aktiv = k.dataset.hoert === 'true';
-  k.setAttribute('aria-label', diktat ? (aktiv ? 'Diktat beenden' : 'Diktat starten (Taste M)') : 'Sprachbefehl (Taste M)');
+  k.setAttribute('aria-label', tr(diktat ? (aktiv ? 'Diktat beenden' : 'Diktat starten (Taste M)') : 'Sprachbefehl (Taste M)'));
   if (diktat) k.setAttribute('aria-pressed', String(aktiv));
   else k.removeAttribute('aria-pressed');
   const text = k.querySelector('.tab-mikro-text');
-  if (text) text.textContent = aktiv ? 'Stopp' : diktat ? 'Diktat' : 'Sprechen';
+  if (text) text.textContent = tr(aktiv ? 'Stopp' : diktat ? 'Diktat' : 'Sprechen');
   // Beim Zuhören zeigt der Kreis ein Stopp-Quadrat: eindeutig auch ohne Farbe und ohne Beschriftung
   const kreis = k.querySelector('.tab-mikro-kreis');
   const symbol = aktiv ? 'stopp' : 'mikro';
@@ -54,14 +55,14 @@ export function kopfTitelSetzen(titel, volk = null, zusatz = '', { kompakt = fal
   const el = document.getElementById('kopf-titel');
   if (!el) return;
   el.classList.toggle('kopf-titel-kompakt', Boolean(kompakt && volk));
-  if (!volk && !zusatz) { el.textContent = titel || ''; el.classList.remove('kopf-titel-volk'); return; }
+  if (!volk && !zusatz) { el.textContent = tr(titel || ''); el.classList.remove('kopf-titel-volk'); return; }
   el.classList.add('kopf-titel-volk');
   el.replaceChildren(
     h('span.kopf-titel-text', titel),
     h('span.kopf-volk',
       volk ? beuteKachel(volk, 'mini') : null,
-      h('span.kopf-volk-name', volk ? (volk.name || `Volk ${volk.nummer}`) : zusatz),
-      volk ? h('span.nur-sr', ` (Volk ${volk.nummer})`) : null));
+      h('span.kopf-volk-name', volk ? (volk.name || trf`Volk ${volk.nummer}`) : zusatz),
+      volk ? h('span.nur-sr', trf` (Volk ${volk.nummer})`) : null));
 }
 
 // ---------------------------------------------------------------------------
@@ -164,8 +165,8 @@ export function vetAenderung() {
 
 export function vetGeaendertHinweis() {
   const v = vetAenderung();
-  return v ? h('p.feld-hinweis.nummer-geaendert', { role: 'note' }, h('strong', `Nummer geändert am ${formatDatum(v.am)}`),
-    ` (über Abgleich oder Sicherung, vorher ${v.alt}) – bitte prüfen und unter Einstellungen speichern.`) : null;
+  return v ? h('p.feld-hinweis.nummer-geaendert', { role: 'note' }, h('strong', trf`Nummer geändert am ${formatDatum(v.am)}`),
+    trf` (über Abgleich oder Sicherung, vorher ${v.alt}) – bitte prüfen und unter Einstellungen speichern.`) : null;
 }
 
 // Anruf beim Veterinäramt mit sichtbarer Nummer, sonst der Verweis auf die Einstellungen
@@ -173,7 +174,7 @@ export function vetAnruf() {
   const vet = betrieb().veterinaeramt;
   const nummer = telefonAus(vet);
   if (!nummer) return [h('p', 'Die Nummer des Veterinäramts kannst du unter Mehr → Einstellungen eintragen.')];
-  return [h('a.btn.btn-gefahr', { href: `tel:${nummer}` }, h('span', `Veterinäramt anrufen (${telefonAnzeige(vet)})`)), vetGeaendertHinweis()];
+  return [h('a.btn.btn-gefahr', { href: `tel:${nummer}` }, h('span', trf`Veterinäramt anrufen (${telefonAnzeige(vet)})`)), vetGeaendertHinweis()];
 }
 
 // Faulbrut-Verdacht in Dialogen (Wanderung, Auflösen, Ableger): Warnung mit Anruf beim Veterinäramt
@@ -271,11 +272,11 @@ export function koeniginInfo(volk, { kurz = false } = {}) {
   if (!k.jahr) return h('span.leise', 'Königin unbekannt');
   const f = koeniginFarbe(k.jahr);
   // Ungültiges Jahr (Tippfehler, Sync, Import): ohne Farbpunkt anzeigen statt abzustürzen
-  if (!f) return h('span.koenigin', h('span.koenigin-text', `${kurz ? '' : 'Königin '}${k.jahr} (Jahr prüfen)`));
+  if (!f) return h('span.koenigin', h('span.koenigin-text', trf`${kurz ? '' : 'Königin '}${k.jahr} (Jahr prüfen)`));
   // Einzelteile umbrechen nur als Ganzes; der Trennpunkt am Zeilenanfang wird weggeschnitten (.teile)
-  const teile = kurz ? [`${k.jahr}`] : [`Königin ${k.jahr}`, k.rasse, k.gezeichnet ? `gezeichnet (${f.name})` : null].filter(Boolean);
+  const teile = kurz ? [trf`${k.jahr}`] : [trf`Königin ${k.jahr}`, k.rasse, k.gezeichnet ? trf`gezeichnet (${f.name})` : null].filter(Boolean);
   return h('span.koenigin',
-    h('span.koenigin-punkt', { style: { background: f.hex }, title: `Zeichenfarbe ${f.name}` }),
+    h('span.koenigin-punkt', { style: { background: f.hex }, title: trf`Zeichenfarbe ${f.name}` }),
     h('span.koenigin-text.teile', teile.map((t) => h('span', t))));
 }
 

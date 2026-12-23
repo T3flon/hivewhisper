@@ -16,6 +16,7 @@ import { kiSchemaLaden, kiAntwortPruefen, kiZuErgebnis, kiVergleichen, kiLabels 
 import { eintragSpeichern } from './sprachspeichern.js';
 import { chargeAufgabenAnlegen } from './charge.js';
 import { gehe, neuZeichnen } from './kern.js';
+import { ORT, tr, trf } from './i18n.js';
 
 const lebt = (r) => r && !r.geloescht;
 export const diktate = () => alle('diktate').filter(lebt);
@@ -63,7 +64,7 @@ export function rueckfragenZu(d, schema) {
       const da = fragen.find((q) => q.eintrag === i && q.feld === feld);
       if (da) { da.pflicht = true; continue; }
       const f = schema.typen[e.typ].felder[feld];
-      fragen.push({ frage: `${(e.volkIds || []).map(nr).join(', ')}: ${f.beschreibung}${f.einheit ? ` (${f.einheit})` : ''}?`, eintrag: i, feld, werte: [], pflicht: true });
+      fragen.push({ frage: trf`${(e.volkIds || []).map(nr).map((x) => tr(x)).join(', ')}: ${f.beschreibung}${f.einheit ? trf` (${f.einheit})` : ''}?`, eintrag: i, feld, werte: [], pflicht: true });
     }
   });
   return fragen;
@@ -146,7 +147,7 @@ export async function selbstBerichtigen(schema) {
         continue;
       }
       if (!selbstMoeglich(d, b)) continue;
-      const vorher = [...b.gesp.eintraege.map((e) => gespeichertZeile(e, schema)), ...b.gesp.aufgaben.filter((a) => a.quelle === 'sprache').map((a) => `${nr(a.volkId)} · Erinnerung: ${a.titel}`)];
+      const vorher = [...b.gesp.eintraege.map((e) => gespeichertZeile(e, schema)), ...b.gesp.aufgaben.filter((a) => a.quelle === 'sprache').map((a) => trf`${nr(a.volkId)} · Erinnerung: ${a.titel}`)];
       const nachher = b.pruef.eintraege.map((e) => vorschlagZeile(e, schema));
       const { neu, alt, erledigt } = await anwenden(d, b);
       const ids = (x) => neu.filter(([s]) => s === x).map(([, id]) => id);
@@ -299,35 +300,35 @@ export async function behalten(d) {
 const EINZAHL = { Milben: 'Milbe', Tage: 'Tag', Waben: 'Wabe' };
 function wertText(f, w) {
   if (f.art === 'janein') return w ? 'Ja' : 'Nein';
-  if (f.art === 'zahl') return `${formatZahl(w, 2)}${f.einheit ? `\u00a0${w === 1 && EINZAHL[f.einheit] ? EINZAHL[f.einheit] : f.einheit}` : ''}`;
+  if (f.art === 'zahl') return trf`${formatZahl(w, 2)}${f.einheit ? trf`\u00a0${w === 1 && EINZAHL[f.einheit] ? EINZAHL[f.einheit] : f.einheit}` : ''}`;
   return String((f.namen && f.namen[w]) || w).replace(/ \(.*\)$/, '');
 }
 
 function gespeichertZeile(e, schema) {
-  if (e.typ === 'notiz') return `${nr(e.volkId)} · Notiz: „${String(e.text || '').slice(0, 120)}“`;
+  if (e.typ === 'notiz') return trf`${nr(e.volkId)} · Notiz: „${String(e.text || '').slice(0, 120)}“`;
   const l = kiLabels(e.typ, e, schema);
-  const notiz = e.notiz ? ` · Notiz: „${String(e.notiz).slice(0, 120)}“` : '';
-  return `${nr(e.volkId)} · ${titel(e.typ)}${l.length ? `: ${l.join(', ')}` : ''}${notiz}`;
+  const notiz = e.notiz ? trf` · Notiz: „${String(e.notiz).slice(0, 120)}“` : '';
+  return trf`${nr(e.volkId)} · ${titel(e.typ)}${l.length ? trf`: ${l.map((x) => tr(x)).join(', ')}` : ''}${notiz}`;
 }
 
 function vorschlagZeile(e, schema) {
-  const wer = e.volkIds.length ? e.volkIds.map(nr).join(', ') : 'Allgemein';
-  if (e.typ === 'aufgabe') return `${wer} · Erinnerung: ${e.felder.titel}${e.felder.faellig ? ` (fällig ${formatDatum(e.felder.faellig, { jahr: false })})` : ''}`;
-  if (e.typ === 'notiz') return `${wer} · Notiz: „${String(e.felder.text || '').slice(0, 120)}“`;
+  const wer = e.volkIds.length ? e.volkIds.map(nr).map((x) => tr(x)).join(', ') : 'Allgemein';
+  if (e.typ === 'aufgabe') return trf`${wer} · Erinnerung: ${e.felder.titel}${e.felder.faellig ? trf` (fällig ${formatDatum(e.felder.faellig, { jahr: false })})` : ''}`;
+  if (e.typ === 'notiz') return trf`${wer} · Notiz: „${String(e.felder.text || '').slice(0, 120)}“`;
   const l = kiLabels(e.typ, e.felder, schema);
-  return `${wer} · ${titel(e.typ)}${l.length ? `: ${l.join(', ')}` : ''}${e.datum && e.datum !== null ? ` · am ${formatDatum(e.datum, { jahr: false })}` : ''}`;
+  return trf`${wer} · ${titel(e.typ)}${l.length ? trf`: ${l.map((x) => tr(x)).join(', ')}` : ''}${e.datum && e.datum !== null ? trf` · am ${formatDatum(e.datum, { jahr: false })}` : ''}`;
 }
 
 // Gleiche Unterschiede bei mehreren Völkern in einer Zeile: „Volk 1, Volk 2 · Notiz: nur gespeichert …“
 function unterschiedZeilen(liste) {
   const gruppen = new Map();
   for (const x of liste) {
-    const text = `${titel(x.typ)}: ${String(x.text || '').replace('nur Regeln erkannt', 'nur gespeichert, KI sieht es nicht')
+    const text = trf`${titel(x.typ)}: ${String(x.text || '').replace('nur Regeln erkannt', 'nur gespeichert, KI sieht es nicht')
       .replace('Regeln hatten zusätzlich', 'gespeichert war zusätzlich')}`;
     if (!gruppen.has(text)) gruppen.set(text, []);
     if (x.volkId && x.volkId !== '?') gruppen.get(text).push(x.volkId);
   }
-  return [...gruppen].map(([text, ids]) => `${ids.length ? `${ids.map(nr).join(', ')} · ` : ''}${text}`);
+  return [...gruppen].map(([text, ids]) => trf`${ids.length ? trf`${ids.map(nr).map((x) => tr(x)).join(', ')} · ` : ''}${text}`);
 }
 
 // Antworten je Diktat, solange die Ansicht offen ist
@@ -341,18 +342,18 @@ function frageBlock(d, q, i, schema, neu) {
   const setzen = (x) => { const liste = (antwortenJe.get(d.id) || []).slice(); liste[i] = x; antwortenJe.set(d.id, liste); neu(); };
   const kopf = h('p', { style: { margin: 0 } }, icon('info', 18), ' ', h('strong', q.frage));
   if (a) {
-    const text = 'wert' in a ? `Antwort: ${wertText(f, a.wert)}` : 'Übersprungen – bleibt, wie die KI es verstanden hat';
+    const text = 'wert' in a ? trf`Antwort: ${wertText(f, a.wert)}` : 'Übersprungen – bleibt, wie die KI es verstanden hat';
     return h('div.stapel.nachbearbeiten-frage', kopf,
       h('p.klein', { style: { margin: 0 } }, icon('haken', 16), ' ', text, ' ', h('button.text-link', { type: 'button', onclick: () => setzen(undefined) }, 'ändern')));
   }
   const chips = q.werte.map((w) => h('button.chip', { type: 'button', 'aria-pressed': 'false', onclick: () => setzen({ wert: w }) }, wertText(f, w)));
   let eigen = null;
   if (f.art === 'zahl') {
-    const feldEl = eingabe(`antwort-${d.id}-${i}`, '', { inputmode: 'decimal', autocomplete: 'off', placeholder: f.einheit ? `Zahl in ${f.einheit}` : 'Zahl', 'aria-label': q.frage });
+    const feldEl = eingabe(`antwort-${d.id}-${i}`, '', { inputmode: 'decimal', autocomplete: 'off', placeholder: f.einheit ? trf`Zahl in ${f.einheit}` : 'Zahl', 'aria-label': q.frage });
     const ok = () => {
       const z = dezimalLesen(feldEl.value);
       const ganz = !f.ganz || Number.isInteger(z);
-      if (z === null || !Number.isFinite(z) || z < f.min || z > f.max || !ganz) { toast(`Bitte eine ${f.ganz ? 'ganze ' : ''}Zahl von ${formatZahl(f.min, 2)} bis ${formatZahl(f.max, 2)} eingeben`); return; }
+      if (z === null || !Number.isFinite(z) || z < f.min || z > f.max || !ganz) { toast(trf`Bitte eine ${f.ganz ? 'ganze ' : ''}Zahl von ${formatZahl(f.min, 2)} bis ${formatZahl(f.max, 2)} eingeben`); return; }
       setzen({ wert: z });
     };
     feldEl.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } });
@@ -364,7 +365,7 @@ function frageBlock(d, q, i, schema, neu) {
 
 function diktatKarte(d, schema, neu) {
   const kopf = h('div.stapel', { style: { gap: '4px' } },
-    h('p.klein.leise', { style: { margin: 0 } }, `${formatDatum(d.datum, { wochentag: true })}${d.volkId ? ` · bei ${nr(d.volkId)}` : ''}`),
+    h('p.klein.leise', { style: { margin: 0 } }, trf`${formatDatum(d.datum, { wochentag: true })}${d.volkId ? trf` · bei ${nr(d.volkId)}` : ''}`),
     h('p', { style: { margin: 0 } }, icon('mikro', 18), ' „', d.sprachtext, '“'));
   const behaltenKnopf = knopf('Gespeichertes behalten', async () => { await behalten(d); toast('Behalten'); neuZeichnen(); }, { icon: 'haken' });
   if (d.status === 'fehler') {
@@ -380,7 +381,7 @@ function diktatKarte(d, schema, neu) {
   const offen = b.fragen.filter((q, i) => !antworten[i]).length;
   const pflichtOffen = b.fragen.some((q, i) => q.pflicht && !(antworten[i] && 'wert' in antworten[i]));
   const liste = (zeilen, leerText) => (zeilen.length ? h('ul.klein', { style: { margin: 0, paddingLeft: '20px' } }, zeilen.map((z) => h('li', z))) : h('p.klein.leise', { style: { margin: 0 } }, leerText));
-  const gesp = [...b.gesp.eintraege.map((e) => gespeichertZeile(e, schema)), ...b.gesp.aufgaben.filter((a) => a.quelle === 'sprache').map((a) => `${nr(a.volkId)} · Erinnerung: ${a.titel}`)];
+  const gesp = [...b.gesp.eintraege.map((e) => gespeichertZeile(e, schema)), ...b.gesp.aufgaben.filter((a) => a.quelle === 'sprache').map((a) => trf`${nr(a.volkId)} · Erinnerung: ${a.titel}`)];
   let uebernehmenKnopf = null;
   let sperre = null;
   if (b.faulbrut) {
@@ -394,7 +395,7 @@ function diktatKarte(d, schema, neu) {
       ? 'Ein Teil dieser Nachricht wurde im Formular erfasst. Den Vorschlag bitte selbst übertragen – Übernehmen würde das überschreiben.'
       : 'Die gespeicherten Einträge wurden seit dem Stand geändert (z. B. Charge nachgetragen). Den Vorschlag bitte selbst übertragen – Übernehmen würde das überschreiben.'));
   } else {
-    uebernehmenKnopf = knopf(pflichtOffen || offen ? `Erst ${offen === 1 ? 'die Rückfrage' : 'die Rückfragen'} beantworten` : 'Vorschlag übernehmen', async () => {
+    uebernehmenKnopf = knopf(pflichtOffen || offen ? trf`Erst ${offen === 1 ? 'die Rückfrage' : 'die Rückfragen'} beantworten` : 'Vorschlag übernehmen', async () => {
       if (uebernehmenKnopf.disabled) return;
       uebernehmenKnopf.disabled = true;
       try {
@@ -409,12 +410,12 @@ function diktatKarte(d, schema, neu) {
   const ziel = unklarZiel(d, b.pruef);
   return h('div.karte.stapel', kopf,
     h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', 'Gespeichert am Stand')), liste(gesp, 'nichts')),
-    h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', `Vorschlag der KI${d.ki && d.ki.gruendlich ? ' (gründlich)' : ''}`)),
+    h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', trf`Vorschlag der KI${d.ki && d.ki.gruendlich ? ' (gründlich)' : ''}`)),
       liste(b.pruef.eintraege.map((e) => vorschlagZeile(e, schema)), 'keine Einträge')),
     b.vergleich.unterschiede.length ? h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', 'Unterschiede')),
       liste(unterschiedZeilen(b.vergleich.unterschiede), '')) : h('p.klein', { style: { margin: 0 } }, icon('haken', 16), ' KI sieht es wie gespeichert'),
-    b.pruef.unklar.length ? h('p.klein', { style: { margin: 0 } }, h('strong', 'Nicht zugeordnet: '), b.pruef.unklar.join(' · '),
-      ziel ? ` – wird beim Übernehmen als Notiz bei ${nr(ziel)} gespeichert.` : ' – bleibt nur im Wortlaut des Diktats.') : null,
+    b.pruef.unklar.length ? h('p.klein', { style: { margin: 0 } }, h('strong', 'Nicht zugeordnet: '), b.pruef.unklar.map((x) => tr(x)).join(' · '),
+      ziel ? trf` – wird beim Übernehmen als Notiz bei ${nr(ziel)} gespeichert.` : ' – bleibt nur im Wortlaut des Diktats.') : null,
     ...b.fragen.map((q, i) => frageBlock(d, q, i, schema, neuZeichnen)),
     sperre,
     h('div.knopfreihe.knopfreihe-voll', uebernehmenKnopf, behaltenKnopf));
@@ -423,7 +424,7 @@ function diktatKarte(d, schema, neu) {
 function selbstKarte(d) {
   const s = d.selbst;
   const liste = (zeilen) => h('ul.klein', { style: { margin: 0, paddingLeft: '20px' } }, (zeilen.length ? zeilen : ['nichts']).map((z) => h('li', z)));
-  const am = new Date(s.am).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+  const am = new Date(s.am).toLocaleString(ORT, { dateStyle: 'short', timeStyle: 'short' });
   let fuss;
   if (s.zurueck) {
     fuss = h('p.klein', { style: { margin: 0 } }, icon('haken', 16), ' Zurückgenommen – es gilt wieder, was am Stand gespeichert wurde.');
@@ -443,7 +444,7 @@ function selbstKarte(d) {
     fuss = h('div.knopfreihe.knopfreihe-voll', k);
   }
   return h('div.karte.stapel', { 'data-selbst': d.id },
-    h('p.klein.leise', { style: { margin: 0 } }, `${formatDatum(d.datum, { wochentag: true })} · berichtigt ${am}`),
+    h('p.klein.leise', { style: { margin: 0 } }, trf`${formatDatum(d.datum, { wochentag: true })} · berichtigt ${am}`),
     h('p', { style: { margin: 0 } }, icon('mikro', 18), ' „', d.sprachtext, '“'),
     h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', 'Vorher (am Stand gespeichert)')), liste(s.vorher || [])),
     h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', 'Jetzt (von der KI berichtigt)')), liste(s.nachher || [])),
@@ -462,8 +463,8 @@ export function ansichtNachbearbeiten() {
     selbstGesehen().catch(() => {});
     platz.replaceChildren(...[
       h('p.klein', { style: { margin: 0 } }, 'Was du am Stand gesprochen hast, hat die KI auf dem Server noch einmal gründlich gedeutet. Was sie sicher verstanden hat, berichtigt sie selbst. Hier stehen nur noch die Diktate mit Rückfragen oder Abweichungen – und darunter, was die KI berichtigt hat.'),
-      n ? h('p.klein', { style: { margin: 0 } }, icon('haken', 16), ` ${n === 1 ? 'Ein Diktat' : `${n} Diktate`} hat die KI genauso verstanden – erledigt.`) : null,
-      inArbeit ? h('p.klein', { style: { margin: 0 } }, icon('sync', 16), ` ${inArbeit === 1 ? 'Ein Diktat wird' : `${inArbeit} Diktate werden`} noch auf dem Server gedeutet.`) : null,
+      n ? h('p.klein', { style: { margin: 0 } }, icon('haken', 16), trf` ${n === 1 ? 'Ein Diktat' : trf`${n} Diktate`} hat die KI genauso verstanden – erledigt.`) : null,
+      inArbeit ? h('p.klein', { style: { margin: 0 } }, icon('sync', 16), trf` ${inArbeit === 1 ? 'Ein Diktat wird' : trf`${inArbeit} Diktate werden`} noch auf dem Server gedeutet.`) : null,
       ...(zuPruefen.length ? zuPruefen.map((d) => {
         try { return diktatKarte(d, schema, neuZeichnen); } catch (err) {
           return h('div.karte.stapel', h('p', '„', String(d.sprachtext || ''), '“'), h('p.klein', 'Dieser Vorschlag lässt sich nicht anzeigen.'),

@@ -27,7 +27,16 @@ NODE_PATH="$(npm root -g)" node tests/browser/alle.cjs     # Playwright, siehe t
 - Hinweise und Varroa-Ampel gibt es zweimal: in `imker-app/js/logik.js` und für Home Assistant in
   `pi-server/server.py`. Immer beide ändern; `tests/test_uebersicht.py` vergleicht sie.
 - Die Listen bekannter Hörfehler in `server.py` (`HOERFEHLER`) und `sprachbefehle.js` (`hoerfehlerBerichtigen`) gleich halten.
-- Texte in der App auf Deutsch, per Du.
+- Texte in der App auf Deutsch, per Du, und die englische Fassung dazu (nächster Abschnitt).
+
+## Englisch
+
+- Der deutsche Text im Quelltext ist zugleich der Schlüssel. Die Übersetzung steht in `imker-app/js/en.js`, die Regeln
+  dazu oben in `imker-app/js/i18n.js`. Ohne Übersetzung erscheint der deutsche Text.
+- Fester Text: nur in `en.js` unter `TEXTE` eintragen, `h()` übersetzt beim Anzeigen. Text mit Werten: ``trf`Volk ${n}` ``
+  schreiben und unter `VORLAGEN` als `Volk {0}` eintragen.
+- Gespeichert wird immer der deutsche Wert (Aufgabentitel, Arzneimittel …). Nie gegen übersetzten Text vergleichen.
+- `sprachbefehle.js`, `nachricht.js` und `ki.js` verstehen nur Deutsch; ihre Beschriftungen übersetzt `MUSTER` in `en.js`.
 
 ## Regeln, die nie brechen dürfen
 

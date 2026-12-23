@@ -1,6 +1,7 @@
 // Kleine DOM-Helfer und Bedienelemente. Nutzertexte werden immer als Text gesetzt (kein innerHTML).
 
 import { androidApp, androidSpeichern, androidTeilenMoeglich, androidTeilen } from './android.js';
+import { KOMMA, ORT, TEXT_ATTRIBUTE, feldUebersetzen, tr, trf } from './i18n.js';
 
 export function h(tag, attrs, ...kinder) {
   const [name, ...klassen] = tag.split('.');
@@ -24,6 +25,7 @@ export function h(tag, attrs, ...kinder) {
     }
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k in el && typeof v !== 'string') el[k] = v;
+    else if (TEXT_ATTRIBUTE.has(k)) el.setAttribute(k, tr(v === true ? '' : v));
     else el.setAttribute(k, v === true ? '' : v);
   }
   anhaengen(el, kinder);
@@ -33,15 +35,15 @@ export function h(tag, attrs, ...kinder) {
 function anhaengen(el, kinder) {
   for (const k of kinder.flat(Infinity)) {
     if (k === null || k === undefined || k === false) continue;
-    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    el.append(k instanceof Node ? k : document.createTextNode(tr(String(k))));
   }
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 export function svg(tag, attrs = {}, ...kinder) {
   const el = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) el.setAttribute(k, v);
-  for (const k of kinder.flat(Infinity)) if (k) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) el.setAttribute(k, k === 'aria-label' ? tr(v) : v);
+  for (const k of kinder.flat(Infinity)) if (k) el.append(k instanceof Node ? k : document.createTextNode(tr(String(k))));
   return el;
 }
 
@@ -104,7 +106,7 @@ export function icon(name, groesse = 22) {
 
 let toastTimer = null;
 let toastNummer = 0;
-const ERFOLG = /(gespeichert|gelöscht|angelegt|erledigt|geladen|erstellt|übernommen|abgeglichen|entfernt)/i;
+const ERFOLG = /(gespeichert|gelöscht|angelegt|erledigt|geladen|erstellt|übernommen|abgeglichen|entfernt|saved|deleted|created|added|done|loaded|applied|synced|removed)/i;
 // nurHier: Der Toast (z. B. „Rückgängig“) gilt nur für die aktuelle Ansicht und verschwindet beim Routenwechsel,
 // damit ein Tipp auf einer anderen Seite nicht unbemerkt etwas im Hintergrund zurücknimmt.
 export function toast(text, { aktion, beiAktion, dauer = 3200, nurHier = false } = {}) {
@@ -162,7 +164,7 @@ export function dialog({ titel, text, inhalt, knoepfe = [{ text: 'OK', wert: tru
       const wert = wertVon(k);
       const f = pruefen && wert !== null && wert !== undefined && wert !== false ? pruefen(wert) : null;
       if (!f) { schliessen(wert); return; }
-      fehlerText.textContent = typeof f === 'string' ? f : f.text;
+      fehlerText.textContent = tr(typeof f === 'string' ? f : f.text);
       fehlerBox.hidden = false;
       const ziel = typeof f === 'object' && f.feld ? (f.feld.input || f.feld) : null;
       if (ziel && ziel.focus) ziel.focus();
@@ -222,7 +224,7 @@ export function fokusUeberschrift() {
 // Beschriftung des Primärknopfs im offenen Dialog ändern (z. B. „Trotzdem speichern“ nach einer Warnung in pruefen)
 export function dialogPrimaerText(text) {
   const el = document.querySelector('#dialog-wurzel .dialog-knoepfe button[type=submit] > span');
-  if (el) el.textContent = text;
+  if (el) el.textContent = tr(text);
 }
 
 export function bestaetigen(titel, text, { ja = 'Löschen', gefahr = true } = {}) {
@@ -261,6 +263,7 @@ export function gruppe(titel, ...kinder) {
 // Der Wert kommt als Eigenschaft, nicht als Attribut – so steht z. B. der Zugangsschlüssel nicht im DOM
 export function eingabe(name, wert, attrs = {}) {
   const el = h('input.eingabe', { id: attrs.id || feldId(name), name, ...attrs });
+  feldUebersetzen(el, name);
   el.value = wert ?? '';
   return el;
 }
@@ -363,7 +366,7 @@ export function zaehler(name, wert, { min = 0, max = 999, schritt = 1, einheit =
     if (input.value === '') return;
     const x = Number(input.value);
     if (!Number.isFinite(x)) return;
-    if (x > max) { toast(`${x.toLocaleString('de-DE')} liegt über dem üblichen Höchstwert ${max.toLocaleString('de-DE')}${einheit ? `\u00a0${einheit}` : ''} – bitte prüfen`); return; }
+    if (x > max) { toast(trf`${x.toLocaleString(ORT)} liegt über dem üblichen Höchstwert ${max.toLocaleString(ORT)}${einheit ? trf`\u00a0${einheit}` : ''} – bitte prüfen`); return; }
     if (x < min && String(Math.trunc(Math.abs(x))).length < String(Math.trunc(Math.abs(min))).length) return;
     const b = begrenzt(x);
     if (b !== x) setzenMitMeldung(b);
@@ -413,16 +416,16 @@ export function zaehler(name, wert, { min = 0, max = 999, schritt = 1, einheit =
     // Die Einheit weicht auf sehr schmalen Geräten (CSS), sie steht ja im Zähler darüber
     schnell = h('div.zaehler-vorschlaege', { role: 'group', 'aria-label': 'Schnellwahl' },
       vorschlaege.map((v) => h('button.chip', { type: 'button', onclick: () => setzenMitMeldung(v) },
-        h('span', String(v).replace('.', ','), einheit ? h('span.chip-einheit', `\u00a0${einheit}`) : null))));
+        h('span', String(v).replace('.', KOMMA), einheit ? h('span.chip-einheit', trf`\u00a0${einheit}`) : null))));
     aussen = h('div.zaehler-gruppe', box, schnell);
   }
   aussen.input = input;
   Object.defineProperty(aussen, 'wert', { get: () => (input.value === '' ? null : Number(input.value)) });
   aussen.setze = (v) => { input.value = v === null || v === undefined ? '' : String(v); breite(); };
   aussen.beschriften = (text) => {
-    minus.setAttribute('aria-label', `${text} verringern`);
-    plus.setAttribute('aria-label', `${text} erhöhen`);
-    if (schnell) schnell.setAttribute('aria-label', `Schnellwahl ${text}`);
+    minus.setAttribute('aria-label', tr(trf`${text} verringern`));
+    plus.setAttribute('aria-label', tr(trf`${text} erhöhen`));
+    if (schnell) schnell.setAttribute('aria-label', tr(trf`Schnellwahl ${text}`));
   };
   if (label) aussen.beschriften(label);
   breite();
@@ -442,7 +445,7 @@ export function herunterladen(dateiname, inhalt, mime = 'application/octet-strea
   // In der Android-App speichert Android die Datei (Download/HiveWhisper)
   if (androidApp()) {
     androidSpeichern(dateiname, blob)
-      .then((ort) => toast(ort ? `Gespeichert unter ${ort}` : 'Speichern hat nicht geklappt.',
+      .then((ort) => toast(ort ? trf`Gespeichert unter ${ort}` : 'Speichern hat nicht geklappt.',
         ort && androidTeilenMoeglich() ? { dauer: 8000, aktion: 'Teilen', beiAktion: androidTeilen } : { dauer: 6000 }))
       .catch(() => toast('Speichern hat nicht geklappt.'));
     return;

@@ -24,6 +24,7 @@ import { vibrieren } from './haptik.js';
 import { behandlungsHinweis } from './wetter.js';
 import { entwurfLesen, entwurfSchreiben, entwurfLoeschen, entwurfAbweichend } from './entwurf.js';
 import { chargeAufgabenAnlegen, chargeAufgabenAbgleichen, CHARGE_GEMERKT } from './charge.js';
+import { tr, trf } from './i18n.js';
 
 // Kurze Knopf-Beschriftungen; die Erklärung steht als Hinweis unter der Auswahl.
 // Weiches Trennzeichen: bei 320 px bricht „Gemüll-diagnose“ mit Strich statt mitten im Wort.
@@ -129,7 +130,7 @@ function vorbelegen(z, feldEl, quelle, standard = null) {
     uebernommen = Boolean(r);
     z.classList.toggle('zaehler-uebernommen', uebernommen);
     hinweis.hidden = !uebernommen;
-    hinweis.textContent = r ? `Wie am ${formatDatum(r.datum, { jahr: String(r.datum).slice(0, 4) !== heute().slice(0, 4) })} – übernommen` : '';
+    hinweis.textContent = tr(r ? trf`Wie am ${formatDatum(r.datum, { jahr: String(r.datum).slice(0, 4) !== heute().slice(0, 4) })} – übernommen` : '');
   };
   const auffrischen = () => {
     if (z.wert !== null && !uebernommen) return;
@@ -196,7 +197,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
           volkWahl.setze([...neu]);
         };
         return h('div.chips-gruppe', { role: 'group', 'aria-label': g.name },
-          h('button.abschnitt-link.chips-gruppe-link', { type: 'button', onclick: umschalten }, icon('stand', 18), h('span', g.standId ? `alle am Stand ${g.name}` : 'alle ohne Stand')),
+          h('button.abschnitt-link.chips-gruppe-link', { type: 'button', onclick: umschalten }, icon('stand', 18), h('span', g.standId ? trf`alle am Stand ${g.name}` : 'alle ohne Stand')),
           h('div.chips', gIds.map((id) => knopfVon.get(id))));
       }));
     }
@@ -212,12 +213,12 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
   const gewaehlteIds = () => (mehrfach ? [...volkWahl.werte] : [volkWahl.value].filter(Boolean));
 
   // Steht das Volk schon fest, schrumpft „Wann & welches Volk“ auf eine Zeile; ein Tipp klappt sie auf.
-  const kopfTitel = alt ? `${KOPF_KURZ[typ] || def.titel} bearbeiten` : (KOPF_KURZ[typ] || def.titel);
+  const kopfTitel = alt ? trf`${KOPF_KURZ[typ] || def.titel} bearbeiten` : (KOPF_KURZ[typ] || def.titel);
   const wannKachel = h('span.wann-kachel');
   const wannText = h('span.wann-text');
   const kopfDaten = () => {
     const ids = gewaehlteIds();
-    return { volk: ids.length === 1 ? hole('voelker', ids[0]) : null, zusatz: ids.length > 1 ? `${ids.length} Völker` : '' };
+    return { volk: ids.length === 1 ? hole('voelker', ids[0]) : null, zusatz: ids.length > 1 ? trf`${ids.length} Völker` : '' };
   };
   // Im Standrundgang gibt der Rundgang das Volk vor: die Zeile erscheint nur, wenn das Datum nicht heute ist
   const imRundgang = Boolean(zustand.folge && zustand.folge.rundgang && (!alt || zustand.folge.eintragId === alt.id));
@@ -336,7 +337,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     krankheit.children[Object.keys(KRANKHEITSZEICHEN).indexOf('faulbrut_verdacht')].classList.add('chip-gefahr');
     const frueherZeigen = () => {
       frueherHinweis.hidden = !faulbrutFrueher;
-      frueherHinweis.textContent = faulbrutFrueher ? `Faulbrut-Verdacht seit der Durchsicht vom ${formatDatum(faulbrutFrueher.datum, { jahr: faulbrutFrueher.datum.slice(0, 4) !== heute().slice(0, 4) })} übernommen. Erst abwählen, wenn das Veterinäramt den Verdacht ausgeräumt hat.` : '';
+      frueherHinweis.textContent = tr(faulbrutFrueher ? trf`Faulbrut-Verdacht seit der Durchsicht vom ${formatDatum(faulbrutFrueher.datum, { jahr: faulbrutFrueher.datum.slice(0, 4) !== heute().slice(0, 4) })} übernommen. Erst abwählen, wenn das Veterinäramt den Verdacht ausgeräumt hat.` : '');
     };
     frueherZeigen();
     if (!alt) {
@@ -382,7 +383,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     // Bei Faulbrut-Verdacht nicht vereinigen: der Chip ist gesperrt; schon gewählt (Diktat) bleibt er abwählbar,
     // Speichern lehnt ab (vereinigtBeiFaulbrut)
     const vereinigtChip = massnahmen.children[Object.keys(MASSNAHMEN_KURZ).indexOf('vereinigt')];
-    const vereinigtGrund = h('p.feld-hinweis.segment-sperre', { id: feldId('vereinigtGesperrt'), hidden: true }, icon('schloss', 18), h('span', `${VEREINIGEN_GESPERRT}.`));
+    const vereinigtGrund = h('p.feld-hinweis.segment-sperre', { id: feldId('vereinigtGesperrt'), hidden: true }, icon('schloss', 18), h('span', trf`${VEREINIGEN_GESPERRT}.`));
     vereinigtSperren = () => {
       const verdacht = vereinigtBeiFaulbrut({ massnahmen: ['vereinigt'], krankheit: [...krankheit.werte] }, alt);
       const gewaehlt = massnahmen.werte.has('vereinigt');
@@ -412,7 +413,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
       const cb = h('input', { type: 'checkbox', checked: folgeAuswahl.has(f.titel), onchange: (e) => {
         if (e.target.checked) { folgeAuswahl.add(f.titel); folgeAbgewaehlt.delete(f.titel); } else { folgeAuswahl.delete(f.titel); folgeAbgewaehlt.add(f.titel); }
       } });
-      return h('label.haken-zeile', cb, h('span', h('strong', `in ${f.tage}\u00a0Tagen: `), f.titel));
+      return h('label.haken-zeile', cb, h('span', h('strong', trf`in ${f.tage}\u00a0Tagen: `), f.titel));
     }) : [h('p.feld-hinweis', 'Zu Schwarmzellen, Weisellosigkeit und den gewählten Maßnahmen schlägt die App passende Wiedervorlagen vor.')]));
   }
   if (typ === 'durchsicht') folgenZeichnen();
@@ -444,23 +445,23 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
       const proz = mth === 'puderzucker' || mth === 'auswaschen';
       feldTage.hidden = proz;
       feldGramm.hidden = !proz;
-      methodeHinweis.textContent = { gemuell: 'Natürlicher Milbenfall auf der Windel.', puderzucker: 'Puderzuckermethode: Milben aus einer Bienenprobe.', auswaschen: 'Auswaschmethode: Milben aus einer Bienenprobe.', nachbehandlung: 'Milbenfall nach einer Behandlung – zählt nicht für die Ampel.' }[mth] || '';
+      methodeHinweis.textContent = tr({ gemuell: 'Natürlicher Milbenfall auf der Windel.', puderzucker: 'Puderzuckermethode: Milben aus einer Bienenprobe.', auswaschen: 'Auswaschmethode: Milben aus einer Bienenprobe.', nachbehandlung: 'Milbenfall nach einer Behandlung – zählt nicht für die Ampel.' }[mth] || '');
       const b = varroaBewertung({ datum: datumEl.value || heute(), methode: mth, milben: milben.wert, tage: tage.wert, gramm: gramm.wert });
       ergebnis.dataset.stufe = b.stufe || '';
       ampelWert = b.wert !== null;
       leisteAmpel.dataset.stufe = b.stufe || '';
-      leisteAmpel.setAttribute('aria-label', ampelWert ? `${formatZahl(b.wert, 2)} ${b.einheit}${b.stufe ? `, Ampel ${AMPEL_TEXT[b.stufe]}` : ''} – zum Ergebnis` : 'Zum Ergebnis');
+      leisteAmpel.setAttribute('aria-label', tr(ampelWert ? trf`${formatZahl(b.wert, 2)} ${b.einheit}${b.stufe ? trf`, Ampel ${AMPEL_TEXT[b.stufe]}` : ''} – zum Ergebnis` : 'Zum Ergebnis'));
       leisteAmpel.replaceChildren(h('span.leiste-ampel-lampe', { 'aria-hidden': 'true' }),
-        ...(ampelWert ? [h('span.leiste-ampel-wert', `${formatZahl(b.wert, 2)}${b.einheit === '% Befall' ? '\u00a0%' : '/Tag'}`)] : []));
+        ...(ampelWert ? [h('span.leiste-ampel-wert', trf`${formatZahl(b.wert, 2)}${b.einheit === '% Befall' ? '\u00a0%' : '/Tag'}`)] : []));
       leisteAmpelZeigen();
       // Ohne Milbenzahl gibt es weder Stufe noch Empfehlung – null darf nicht als Text erscheinen
       ergebnis.replaceChildren(...[
         h('div.ergebnis-kopf',
           h('span.ergebnis-ampel', { 'aria-hidden': 'true' }, h('i.ampel-rot'), h('i.ampel-gelb'), h('i.ampel-gruen')),
-          h('span.ergebnis-phase', `${b.phase}`)),
+          h('span.ergebnis-phase', trf`${b.phase}`)),
         b.wert === null ? h('span.ergebnis-leer', 'Milbenzahl eingeben – die Ampel erscheint sofort.')
           : h('div.ergebnis-zahl', h('span.ergebnis-wert', formatZahl(b.wert, 2)), h('span.ergebnis-einheit', b.einheit)),
-        b.stufe ? h('strong.ergebnis-stufe', icon(b.stufe === 'gruen' ? 'haken' : 'warnung', 22), h('span', `Ampel: ${AMPEL_TEXT[b.stufe]}`)) : null,
+        b.stufe ? h('strong.ergebnis-stufe', icon(b.stufe === 'gruen' ? 'haken' : 'warnung', 22), h('span', trf`Ampel: ${AMPEL_TEXT[b.stufe]}`)) : null,
         b.empfehlung ? h('span.ergebnis-empfehlung', b.empfehlung) : null,
         h('span.ergebnis-quelle', VARROA_QUELLE)].filter(Boolean));
     };
@@ -479,7 +480,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     const art = modell.reg('art', segmente('art', [['arzneimittel', 'Tier\u00adarznei\u00admittel'], ['biotechnisch', 'Bio\u00adtechnisch']], d.art || 'arzneimittel', { spalten: 2, label: 'Art der Behandlung' }), 'segmente');
     const listeId = 'mittel-liste';
     const mittel = modell.reg('mittel', eingabe('mittel', d.mittel, { list: listeId, placeholder: 'z. B. Formivar 60', autocomplete: 'off' }));
-    const datalist = h('datalist', { id: listeId }, ARZNEIMITTEL.map((a) => h('option', { value: a.name })));
+    const datalist = h('datalist', { id: listeId }, ARZNEIMITTEL.map((a) => h('option', { value: tr(a.name) })));
     const wirkstoff = modell.reg('wirkstoff', eingabe('wirkstoff', d.wirkstoff));
     const anwendung = modell.reg('anwendung', auswahl('anwendung', ANWENDUNGEN, d.anwendung));
     const menge = modell.reg('menge', eingabe('menge', d.menge, { type: 'number', inputmode: 'decimal', step: 'any', min: 0 }), 'zahl');
@@ -573,18 +574,18 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
   // ---------------- Ernte ----------------
   if (typ === 'ernte') {
     const sorte = modell.reg('sorte', eingabe('sorte', d.sorte, { list: 'tracht-liste', placeholder: 'z. B. Raps, Linde' }));
-    const liste = h('datalist', { id: 'tracht-liste' }, TRACHTEN.map((t) => h('option', { value: t })));
+    const liste = h('datalist', { id: 'tracht-liste' }, TRACHTEN.map((t) => h('option', { value: tr(t) })));
     const menge = modell.reg('menge', zaehler('menge', d.menge, { max: 2000, schritt: 0.5, einheit: 'kg' }), 'zaehler');
     const waben = modell.reg('waben', zaehler('waben', d.waben, { max: 500 }), 'zaehler');
     const wasser = modell.reg('wassergehalt', eingabe('wassergehalt', typeof d.wassergehalt === 'number' ? zahlEingabe(d.wassergehalt) : d.wassergehalt, { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'z. B. 17,2' }), 'dezimal');
     const wasserHinweis = h('p.feld-hinweis');
     const pruefen = () => {
       const w = dezimalLesen(wasser.value);
-      wasserHinweis.textContent = w === null ? 'Für das Glas des D.I.B. höchstens 18 % (Honigverordnung: 20 %).'
+      wasserHinweis.textContent = tr(w === null ? 'Für das Glas des D.I.B. höchstens 18 % (Honigverordnung: 20 %).'
         : !Number.isFinite(w) ? 'Bitte eine Zahl eingeben, z. B. 17,2.'
           : w < 10 || w > 30 ? 'Ungewöhnlicher Wert – bitte prüfen (üblich sind 15–20 %).'
             : w > 20 ? 'Über 20 %: Honig darf so nicht verkauft werden – Gärgefahr.'
-              : w > 18 ? 'Über 18 %: zu feucht für das Glas des D.I.B.' : 'Wassergehalt in Ordnung.';
+              : w > 18 ? 'Über 18 %: zu feucht für das Glas des D.I.B.' : 'Wassergehalt in Ordnung.');
     };
     wasser.addEventListener('input', pruefen);
     wasser.addEventListener('change', pruefen);
@@ -616,16 +617,16 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
       const v = vorher();
       const w = kg.wert;
       const datum = datumEl.value || heute();
-      if (!v) vergleich.textContent = 'Erste Wägung dieses Volkes.';
-      else if (w > 0) vergleich.textContent = `${gewichtAenderungText(w - v.kg, v.datum, datum)} (damals ${formatZahl(v.kg)}\u00a0kg)`;
-      else vergleich.textContent = `Zuletzt gewogen am ${formatDatum(v.datum, { jahr: v.datum.slice(0, 4) !== datum.slice(0, 4) })}: ${formatZahl(v.kg)}\u00a0kg`;
+      if (!v) vergleich.textContent = tr('Erste Wägung dieses Volkes.');
+      else if (w > 0) vergleich.textContent = tr(trf`${gewichtAenderungText(w - v.kg, v.datum, datum)} (damals ${formatZahl(v.kg)}\u00a0kg)`);
+      else vergleich.textContent = tr(trf`Zuletzt gewogen am ${formatDatum(v.datum, { jahr: v.datum.slice(0, 4) !== datum.slice(0, 4) })}: ${formatZahl(v.kg)}\u00a0kg`);
     };
     for (const art of ['input', 'change', 'click']) kg.addEventListener(art, vergleichen);
     datumEl.addEventListener('change', vergleichen);
     volkAuffrischen.push(vergleichen);
     vergleichen();
     teile.push(gruppe('Stockwaage', feldKg,
-      h('p.feld-hinweis', `Ganze Beute samt Deckel, möglichst immer zur gleichen Tageszeit. Plausibel sind ${GEWICHT_MIN}–${GEWICHT_MAX}\u00a0kg.`)));
+      h('p.feld-hinweis', trf`Ganze Beute samt Deckel, möglichst immer zur gleichen Tageszeit. Plausibel sind ${GEWICHT_MIN}–${GEWICHT_MAX}\u00a0kg.`)));
   }
 
   // ---------------- Notiz ----------------
@@ -679,9 +680,9 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     if (typ === 'varroa' && (w.milben === null || w.milben === undefined)) fehler.push('Bitte die Zahl der Milben eingeben.');
     if (typ === 'fuetterung' && !(w.menge > 0)) fehler.push('Bitte die Futtermenge eingeben.');
     if (typ === 'ernte' && !(w.menge > 0)) fehler.push('Bitte die Erntemenge eingeben.');
-    if (typ === 'gewicht' && !gewichtPlausibel(w.kg)) fehler.push(w.kg ? `Gewicht bitte zwischen ${GEWICHT_MIN} und ${GEWICHT_MAX} kg angeben.` : 'Bitte das Gewicht eingeben.');
+    if (typ === 'gewicht' && !gewichtPlausibel(w.kg)) fehler.push(w.kg ? trf`Gewicht bitte zwischen ${GEWICHT_MIN} und ${GEWICHT_MAX} kg angeben.` : 'Bitte das Gewicht eingeben.');
     if (typ === 'notiz' && !w.text) fehler.push('Die Notiz ist leer.');
-    if (typ === 'durchsicht' && vereinigtBeiFaulbrut(w, alt)) fehler.push(`${VEREINIGEN_GESPERRT}. Bitte „Vereinigt“ abwählen.`);
+    if (typ === 'durchsicht' && vereinigtBeiFaulbrut(w, alt)) fehler.push(trf`${VEREINIGEN_GESPERRT}. Bitte „Vereinigt“ abwählen.`);
     if (typ === 'behandlung' && w.art !== 'biotechnisch' && !w.mittel) fehler.push('Bitte das Arzneimittel angeben (Pflicht für das Bestandsbuch).');
     if (typ === 'behandlung' && w.art === 'biotechnisch' && !w.verfahren) fehler.push('Bitte das Verfahren wählen.');
     const wasserOk = (x) => x >= 10 && x <= 30;
@@ -700,7 +701,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
       const vorschlag = wasserOk(wg / 10) ? Math.round(wg * 10) / 100 : Math.round(wg) / 100;
       const ok = await dialog({
         titel: 'Wassergehalt prüfen',
-        text: `${zahlEingabe(wg)} % ist kein möglicher Wassergehalt. Meintest du ${zahlEingabe(vorschlag)} %?`,
+        text: trf`${zahlEingabe(wg)} % ist kein möglicher Wassergehalt. Meintest du ${zahlEingabe(vorschlag)} %?`,
         knoepfe: [{ text: 'Korrigieren', wert: false }, { text: 'Übernehmen', wert: true, primaer: true }],
       });
       if (!ok) return false;
@@ -717,7 +718,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
       else weg.push('verfahren');
     }
     for (const k of weg) delete felder[k];
-    if (diktiert.length) felder.sprachtext = sprachtextKuerzen([alt && alt.sprachtext, ...diktiert].filter(Boolean).join(' · '));
+    if (diktiert.length) felder.sprachtext = sprachtextKuerzen([alt && alt.sprachtext, ...diktiert].filter(Boolean).map((x) => tr(x)).join(' · '));
     const gespeichert = [];
     for (const id of ids) {
       // Beim Bearbeiten bleiben Metadaten wie beispiel, quelle und standId erhalten
@@ -775,10 +776,10 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
       }
     }
     entwurfWeg();
-    const was = ids.length > 1 ? `${def.titel} für ${ids.length} Völker gespeichert` : `${def.titel} gespeichert`;
+    const was = ids.length > 1 ? trf`${def.titel} für ${ids.length} Völker gespeichert` : trf`${def.titel} gespeichert`;
     vibrieren('doppelt');
-    const erinnert = (ohneCharge ? ` · ${CHARGE_GEMERKT}` : '') + (aufgaben ? ` · ${aufgaben} Erinnerung${aufgaben > 1 ? 'en' : ''} angelegt` : '')
-      + (erledigte.length === 1 ? ` · „${erledigte[0].titel}“ erledigt` : erledigte.length ? ` · ${erledigte.length} Erinnerungen erledigt` : '');
+    const erinnert = (ohneCharge ? trf` · ${CHARGE_GEMERKT}` : '') + (aufgaben ? trf` · ${aufgaben} Erinnerung${aufgaben > 1 ? 'en' : ''} angelegt` : '')
+      + (erledigte.length === 1 ? trf` · „${erledigte[0].titel}“ erledigt` : erledigte.length ? trf` · ${erledigte.length} Erinnerungen erledigt` : '');
     // Automatisch erledigte Erinnerungen lassen sich wieder öffnen, solange der Toast keine andere Aktion trägt
     const wiederOeffnen = erledigte.length ? {
       aktion: erledigte.length === 1 ? 'Erinnerung öffnen' : 'Erinnerungen öffnen',
@@ -797,15 +798,15 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     const HYGIENE = 'Vor dem nächsten Volk Handschuhe wechseln, Stockmeißel und Geräte reinigen. Veterinäramt informieren.';
     if (faulbrut && folge) {
       vibrieren('lang');
-      if (sprachausgabe) sprechen(`${was}. Faulbrut-Verdacht. ${HYGIENE}`);
+      if (sprachausgabe) sprechen(trf`${was}. Faulbrut-Verdacht. ${HYGIENE}`);
       // Im Rundgang als gespeichert vermerken; „Zur Stockkarte“ unterbricht ihn (fortsetzen später über die Stand-Karte)
       const ziel = folge.naechste(ids[0], alt ? alt.id : neueIds.get(ids[0]));
       const r = folgeZiel ? 'weiter' : await dialog({
         titel: 'Faulbrut-Verdacht – Rundgang unterbrechen?',
-        text: `${was}. ${HYGIENE}`,
+        text: trf`${was}. ${HYGIENE}`,
         knoepfe: [{ text: 'Rundgang fortsetzen', wert: 'weiter' }, { text: 'Zur Stockkarte', wert: 'karte', primaer: true }],
       });
-      toast(`${was}${erinnert}`);
+      toast(trf`${was}${erinnert}`);
       if (r === 'weiter') {
         folgeGehen(folgeZiel ? folgeZiel() : ziel, { sonst: `/volk/${ids[0]}` });
         return true;
@@ -819,15 +820,15 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     if (faulbrut) {
       // Kein „weiter“ und keine Toast-Aktion zum nächsten Volk: zurück zur Stockkarte mit der Notfallkarte
       zustand.aufraeumen && zustand.aufraeumen();
-      toast(`${was} · Faulbrut-Verdacht: Handschuhe wechseln, Geräte reinigen`, { dauer: 8000 });
+      toast(trf`${was} · Faulbrut-Verdacht: Handschuhe wechseln, Geräte reinigen`, { dauer: 8000 });
       vibrieren('lang');
-      if (sprachausgabe) sprechen(`${was}. Faulbrut-Verdacht. ${weiter ? 'Ich gehe nicht gleich zum nächsten Volk. ' : ''}${HYGIENE}`);
+      if (sprachausgabe) sprechen(trf`${was}. Faulbrut-Verdacht. ${weiter ? 'Ich gehe nicht gleich zum nächsten Volk. ' : ''}${HYGIENE}`);
       zurueck(`/volk/${ids[0]}`);
       return true;
     }
     if (folge) {
-      toast(`${was}${erinnert}`);
-      if (sprachausgabe) sprechen(`${was}.`);
+      toast(trf`${was}${erinnert}`);
+      if (sprachausgabe) sprechen(trf`${was}.`);
       const ziel = folge.naechste(ids[0], alt ? alt.id : neueIds.get(ids[0]));
       folgeGehen(folgeZiel ? folgeZiel() : ziel, { diktatWeiter: weiter, sonst: `/volk/${ids[0]}` });
       return true;
@@ -843,15 +844,15 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     // Ableger gebildet: das neue Volk gleich mit Abstammung anlegen (nicht mitten im Diktat-„weiter“)
     const ablegerArt = typ === 'durchsicht' && einzeln && !weiter ? ['zwischenableger', 'ableger_gebildet'].find((m) => (w.massnahmen || []).includes(m)) : null;
     if (ablegerArt) {
-      if (sprachausgabe) sprechen(`${was}.`);
+      if (sprachausgabe) sprechen(trf`${was}.`);
       zurueck(`/volk/${ids[0]}`);
-      ablegerAnbieten(hole('voelker', ids[0]), { art: ablegerArt === 'zwischenableger' ? 'zwischenableger' : 'ableger', datum: w.datum }, () => toast(`${was}${erinnert}`,
-        naechstes ? { aktion: `Weiter mit Volk ${naechstes.nummer}`, dauer: 6000, nurHier: true, beiAktion: () => weiterMit(naechstes, weiterRoute, mitnehmen) } : { ...(wiederOeffnen || {}), nurHier: true }));
+      ablegerAnbieten(hole('voelker', ids[0]), { art: ablegerArt === 'zwischenableger' ? 'zwischenableger' : 'ableger', datum: w.datum }, () => toast(trf`${was}${erinnert}`,
+        naechstes ? { aktion: trf`Weiter mit Volk ${naechstes.nummer}`, dauer: 6000, nurHier: true, beiAktion: () => weiterMit(naechstes, weiterRoute, mitnehmen) } : { ...(wiederOeffnen || {}), nurHier: true }));
       return true;
     }
     if (weiter && einzeln) {
-      toast(`${was}${erinnert}${naechstes ? ` · weiter mit Volk ${naechstes.nummer}` : ' · das war das letzte Volk am Stand'}`);
-      if (sprachausgabe) sprechen(`${was}.${naechstes ? ` Weiter mit Volk ${naechstes.nummer}.` : ' Das war das letzte Volk am Stand.'}`);
+      toast(trf`${was}${erinnert}${naechstes ? trf` · weiter mit Volk ${naechstes.nummer}` : ' · das war das letzte Volk am Stand'}`);
+      if (sprachausgabe) sprechen(trf`${was}.${naechstes ? trf` Weiter mit Volk ${naechstes.nummer}.` : ' Das war das letzte Volk am Stand.'}`);
       if (naechstes) {
         mitnehmen();
         zustand.diktatFortsetzen = true;
@@ -859,11 +860,11 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
         return true;
       }
     } else {
-      toast(`${was}${erinnert}`, naechstes ? { aktion: `Weiter mit Volk ${naechstes.nummer}`, dauer: 6000, beiAktion: () => weiterMit(naechstes, weiterRoute, mitnehmen) } : wiederOeffnen);
-      if (sprachausgabe) sprechen(`${was}.`);
+      toast(trf`${was}${erinnert}`, naechstes ? { aktion: trf`Weiter mit Volk ${naechstes.nummer}`, dauer: 6000, beiAktion: () => weiterMit(naechstes, weiterRoute, mitnehmen) } : wiederOeffnen);
+      if (sprachausgabe) sprechen(trf`${was}.`);
     }
     zurueck(ids.length === 1 ? `/volk/${ids[0]}` : '/voelker');
-    if (naechstes) aktionNurHier(`Weiter mit Volk ${naechstes.nummer}`);
+    if (naechstes) aktionNurHier(trf`Weiter mit Volk ${naechstes.nummer}`);
     return true;
   }
 
@@ -902,11 +903,11 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
   }
 
   async function loeschen() {
-    if (!(await bestaetigen(`${def.titel} löschen?`, `Eintrag vom ${formatDatum(alt.datum)} wird entfernt.`))) return;
+    if (!(await bestaetigen(trf`${def.titel} löschen?`, trf`Eintrag vom ${formatDatum(alt.datum)} wird entfernt.`))) return;
     await loesche('eintraege', alt.id);
     if (typ === 'behandlung') await chargeAufgabenAbgleichen();
     entwurfWeg();
-    toast(`${KOPF_KURZ[typ] || def.titel} gelöscht`, { aktion: 'Rückgängig', dauer: 8000, beiAktion: () => wiederherstellen('eintraege', alt.id).then((e) => e && chargeAufgabenAnlegen([e])).then(benachrichtigen) });
+    toast(trf`${KOPF_KURZ[typ] || def.titel} gelöscht`, { aktion: 'Rückgängig', dauer: 8000, beiAktion: () => wiederherstellen('eintraege', alt.id).then((e) => e && chargeAufgabenAnlegen([e])).then(benachrichtigen) });
     zurueck(`/volk/${alt.volkId}`);
   }
 
@@ -922,7 +923,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
   let diktat = null;
 
   function diktatMelden(text, { hilfe = false } = {}) {
-    diktatZeile.textContent = text;
+    diktatZeile.textContent = tr(text);
     diktatBox.dataset.hilfe = String(hilfe);
   }
 
@@ -949,13 +950,13 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
           return;
         }
         const v = hole('voelker', gewaehlteIds()[0]);
-        const m = `Eingaben${v ? ` zu Volk ${v.nummer}` : ''} verworfen`;
+        const m = trf`Eingaben${v ? trf` zu Volk ${v.nummer}` : ''} verworfen`;
         const hoerte = Boolean(diktat);
         folge.verwerfen();
         diktatStopp();
         vibrieren('kurz');
         toast(m);
-        if (geraet().sprachausgabe) sprechen(`${m}.`);
+        if (geraet().sprachausgabe) sprechen(trf`${m}.`);
         if (hoerte) zustand.diktatFortsetzen = true;
         neuZeichnen();
         return;
@@ -1018,18 +1019,18 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     if (faulbrutVorAnwenden && !(modell.wert('krankheit') || []).includes('faulbrut_verdacht')) {
       const m = faulbrutFrueher ? 'Faulbrut-Verdacht entfernt – gilt beim Speichern als ausgeräumt.' : 'Faulbrut-Verdacht entfernt.';
       const sonst = (r.erkannt || []).filter((x) => !/^Faulbrut/.test(x));
-      diktatMelden(sonst.length ? `${m} Übernommen: ${sonst.join(' · ')}` : m);
+      diktatMelden(sonst.length ? trf`${m} Übernommen: ${sonst.map((x) => tr(x)).join(' · ')}` : m);
       vibrieren('kurz');
       sprechenImDiktat(m);
       if (r.speichern) perDiktatSpeichern();
       return;
     }
     if (geaendert.length) {
-      diktatMelden(`Übernommen: ${r.erkannt.join(' · ')}`);
+      diktatMelden(trf`Übernommen: ${r.erkannt.map((x) => tr(x)).join(' · ')}`);
       // Das gesetzte Feld ins Bild holen, damit man sein Aufblitzen sieht – oberhalb der festen Leiste
       const ziel = modell.feldElement(geaendert[geaendert.length - 1]);
       if (ziel && !(ziel.closest('[hidden]'))) insBild(ziel);
-    } else diktatMelden(`Nicht zugeordnet: „${text}“ – sag es anders oder „Notiz …“`);
+    } else diktatMelden(trf`Nicht zugeordnet: „${text}“ – sag es anders oder „Notiz …“`);
     if (geaendert.length && geraet().signalton) signal(true);
     vibrieren(geaendert.length ? 'kurz' : 'lang');
     if (r.speichern) perDiktatSpeichern();
@@ -1041,7 +1042,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     diktatStopp();
     const ok = await speichern(opts);
     if (ok || !pflichtFehler || !leiste.isConnected) return;
-    const meldung = `${pflichtFehler.replace(/\.$/, '')} – ich höre weiter zu.`;
+    const meldung = trf`${pflichtFehler.replace(/\.$/, '')} – ich höre weiter zu.`;
     diktatZeigen();
     diktatMelden(meldung);
     const start = Date.now();
@@ -1119,7 +1120,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     const ersteMal = !geraet().diktatHilfeGesehen;
     if (typeof meldung === 'string') diktatMelden(meldung);
     else if (ersteMal) {
-      diktatMelden(`Ich höre zu – ${HILFE}`, { hilfe: true });
+      diktatMelden(trf`Ich höre zu – ${HILFE}`, { hilfe: true });
       geraetSpeichern({ diktatHilfeGesehen: true });
       // Die Hilfe steht nur kurz da, danach bleibt eine Zeile: mehr Platz für das Formular
       setTimeout(() => { if (diktat && diktatBox.dataset.hilfe === 'true') diktatMelden('Ich höre zu …'); }, 6000);
@@ -1135,7 +1136,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     diktat = zuhoeren({
       quelle: geraet().sprachquelle,
       dauerhaft: true,
-      onZwischen: (t) => { if (t) diktatMelden(`„${t}“`); },
+      onZwischen: (t) => { if (t) diktatMelden(trf`„${t}“`); },
       onStatus: (z) => {
         clearTimeout(statusTimer);
         const setzen = () => { if (diktat) diktatMelden(STATUS[z] || 'Ich höre zu …'); };
@@ -1187,12 +1188,12 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
 
   // Vorbelegung aus einem Sprachbefehl sichtbar machen
   if (vb && vb.erkannt && vb.erkannt.length) {
-    teile.unshift(h('div.hinweis', icon('mikro', 20), h('p', h('strong', 'Aus deinem Sprachbefehl: '), vb.erkannt.join(' · '), '. Bitte prüfen und speichern.')));
+    teile.unshift(h('div.hinweis', icon('mikro', 20), h('p', h('strong', 'Aus deinem Sprachbefehl: '), vb.erkannt.map((x) => tr(x)).join(' · '), '. Bitte prüfen und speichern.')));
   }
   // Kopf des laufenden Ablaufs (z. B. Standrundgang „Volk 2 von 5“)
   if (ablauf() && ablauf().kopf) teile.unshift(ablauf().kopf);
   // Per Sprache erfasst: der erkannte Wortlaut, dezent unter dem Formular
-  if (alt && alt.sprachtext) teile.push(h('p.gesprochen', icon('mikro', 16), h('span', `Gesprochen: „${alt.sprachtext}“`)));
+  if (alt && alt.sprachtext) teile.push(h('p.gesprochen', icon('mikro', 16), h('span', trf`Gesprochen: „${alt.sprachtext}“`)));
 
   // Einzelformular: Entwurf von vorhin (App im Hintergrund, Tab verworfen) wieder einsetzen und für den
   // nächsten Wechsel in den Hintergrund anmelden. Ein frischer Sprachbefehl geht vor; seine diktierten Werte sind
@@ -1244,7 +1245,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
       speichernKnopf));
 
   const form = h('form.formular', { onsubmit: (e) => { e.preventDefault(); speichern(); }, novalidate: true }, teile);
-  const titel = alt ? `${def.titel} bearbeiten` : def.titel;
+  const titel = alt ? trf`${def.titel} bearbeiten` : def.titel;
   const kopf = kopfDaten();
   const anfangsWerte = JSON.stringify(modell.werte());
   // Eingaben seit dem Öffnen geändert (Tippen oder Diktat)?
@@ -1299,14 +1300,14 @@ export function volkFormular(id) {
   const status = alt ? null : modell.reg('status', auswahl('status', Object.entries(VOLK_STATUS), d.status || 'aktiv', { leer: false }));
   const inaktiv = Boolean(alt && alt.status && alt.status !== 'aktiv');
   const statusHinweis = alt ? h('div.hinweis', icon('info', 20), h('p.wachsen', inaktiv
-    ? `Status: ${VOLK_STATUS[alt.status] || alt.status}${alt.statusDatum ? ` seit ${formatDatum(alt.statusDatum)}` : ''}. Zurückholen mit „Wieder aktivieren“ auf der Stockkarte.`
+    ? trf`Status: ${VOLK_STATUS[alt.status] || alt.status}${alt.statusDatum ? trf` seit ${formatDatum(alt.statusDatum)}` : ''}. Zurückholen mit „Wieder aktivieren“ auf der Stockkarte.`
     : 'Ist das Volk eingegangen, aufgelöst, vereinigt oder verkauft? Dafür „Volk auflösen …“ auf der Stockkarte nutzen – mit Datum und Ursache.')) : null;
 
   const kJahr = modell.reg('kJahr', zaehler('kJahr', k.jahr, { min: 2000, max: 2100, start: Number(heute().slice(0, 4)) }), 'zaehler');
   const kFarbe = h('span.koenigin');
   const kFarbeZeichnen = () => {
     const f = koeniginFarbe(kJahr.wert);
-    kFarbe.replaceChildren(...(f ? [h('span.koenigin-punkt', { style: { background: f.hex } }), `Zeichenfarbe ${f.name}`] : ['Jahr eingeben']));
+    kFarbe.replaceChildren(...(f ? [h('span.koenigin-punkt', { style: { background: f.hex } }), trf`Zeichenfarbe ${f.name}`] : ['Jahr eingeben']));
   };
   kJahr.addEventListener('input', kFarbeZeichnen);
   kJahr.addEventListener('click', kFarbeZeichnen);
@@ -1331,7 +1332,7 @@ export function volkFormular(id) {
     // Gegen den aktuellen Bestand prüfen – er kann sich seit dem Öffnen geändert haben (Sync, zweites Formular)
     const neuerStatus = alt ? alt.status || 'aktiv' : w.status || 'aktiv';
     const doppelt = alle('voelker').find((v) => v.id !== (alt && alt.id) && String(v.nummer).toLowerCase() === w.nummer.toLowerCase() && (!v.status || v.status === 'aktiv'));
-    if (doppelt && neuerStatus === 'aktiv') { toast(`Nummer ${w.nummer} ist schon vergeben.`); vibrieren('lang'); return; }
+    if (doppelt && neuerStatus === 'aktiv') { toast(trf`Nummer ${w.nummer} ist schon vergeben.`); vibrieren('lang'); return; }
     // Nur Korrekturen: weitere Angaben der Königin (z. B. „von“ aus einem Wechsel) bleiben erhalten, es entsteht keine Notiz
     const koenigin = { ...k, jahr: w.kJahr, rasse: w.kRasse, herkunft: w.kHerkunft, gezeichnet: w.kGezeichnet, beschnitten: w.kBeschnitten, linie: w.kLinie };
     speichertGerade = true;
@@ -1364,8 +1365,8 @@ export function volkFormular(id) {
       // Nach Erfolg bleibt der Knopf gesperrt, bis die Ansicht wechselt (zurueck() kommt verzögert)
       if (!fertig) { speichertGerade = false; speichernKnopf.disabled = false; }
     }
-    if (wanderung) toast(`Als Wanderung ${wanderung.vonStandName || 'unbekannter Stand'} → ${wanderung.nachStandName || 'ohne Stand'} vermerkt – Volk gespeichert`);
-    else toast(alt ? 'Volk gespeichert' : `Volk ${r.nummer} angelegt`);
+    if (wanderung) toast(trf`Als Wanderung ${wanderung.vonStandName || 'unbekannter Stand'} → ${wanderung.nachStandName || 'ohne Stand'} vermerkt – Volk gespeichert`);
+    else toast(alt ? 'Volk gespeichert' : trf`Volk ${r.nummer} angelegt`);
     vibrieren('doppelt');
     if (alt) zurueck(`/volk/${r.id}`);
     else gehe(`/volk/${r.id}`, { ersetzen: true });
@@ -1377,11 +1378,11 @@ export function volkFormular(id) {
     const behandlungen = eintraege.filter((e) => e.typ === 'behandlung' && e.art !== 'biotechnisch');
     const nb = behandlungen.length;
     if (nb) {
-      const bText = `${nb} Behandlung${nb === 1 ? ' steht' : 'en stehen'} im Bestandsbuch (Aufbewahrungspflicht).`;
+      const bText = trf`${nb} Behandlung${nb === 1 ? ' steht' : 'en stehen'} im Bestandsbuch (Aufbewahrungspflicht).`;
       if ((alt.status || 'aktiv') === 'aktiv') {
         const wahl = await dialog({
-          titel: `Volk ${alt.nummer} löschen?`,
-          text: `${bText} Volk stattdessen als aufgelöst markieren?`,
+          titel: trf`Volk ${alt.nummer} löschen?`,
+          text: trf`${bText} Volk stattdessen als aufgelöst markieren?`,
           knoepfe: [{ text: 'Abbrechen', wert: null }, { text: 'Trotzdem löschen', wert: 'loeschen', gefahr: true }, { text: 'Als aufgelöst markieren', wert: 'aufloesen', primaer: true }],
         });
         if (wahl === 'aufloesen') {
@@ -1390,12 +1391,12 @@ export function volkFormular(id) {
         }
         if (wahl !== 'loeschen') return;
       }
-      const ok = await bestaetigen(`Volk ${alt.nummer} wirklich löschen?`,
-        `${bText} Diese Einträge bleiben erhalten, alle anderen Einträge und Aufgaben des Volkes werden entfernt.`);
+      const ok = await bestaetigen(trf`Volk ${alt.nummer} wirklich löschen?`,
+        trf`${bText} Diese Einträge bleiben erhalten, alle anderen Einträge und Aufgaben des Volkes werden entfernt.`);
       if (!ok) return;
     } else {
-      const ok = await bestaetigen(`Volk ${alt.nummer} löschen?`,
-        `Das Volk und ${eintraege.length} Einträge werden entfernt. Tipp: Für aufgelöste, vereinigte oder eingegangene Völker lieber den Status ändern – dann bleibt die Stockkarte erhalten.`);
+      const ok = await bestaetigen(trf`Volk ${alt.nummer} löschen?`,
+        trf`Das Volk und ${eintraege.length} Einträge werden entfernt. Tipp: Für aufgelöste, vereinigte oder eingegangene Völker lieber den Status ändern – dann bleibt die Stockkarte erhalten.`);
       if (!ok) return;
     }
     const geloescht = [];
@@ -1404,7 +1405,7 @@ export function volkFormular(id) {
     const sammel = await volkAusSammelaufgaben(alt.id, alle('aufgaben'));
     await loesche('voelker', alt.id);
     geloescht.unshift(['voelker', alt.id]);
-    toast(`Volk ${alt.nummer} gelöscht`, {
+    toast(trf`Volk ${alt.nummer} gelöscht`, {
       aktion: 'Rückgängig',
       dauer: 8000,
       beiAktion: async () => {
@@ -1439,7 +1440,7 @@ export function volkFormular(id) {
   const leiste = h('div.formular-leiste', h('div.formular-leiste-innen',
     alt ? knopf('', loeschen, { icon: 'muell', label: 'Volk löschen', art: 'btn-leise' }) : null,
     speichernKnopf));
-  return { titel: alt ? `Volk ${alt.nummer} bearbeiten` : 'Neues Volk', zurueck: alt ? `/volk/${alt.id}` : '/voelker', inhalt: form, leiste, formular: true };
+  return { titel: alt ? trf`Volk ${alt.nummer} bearbeiten` : 'Neues Volk', zurueck: alt ? `/volk/${alt.id}` : '/voelker', inhalt: form, leiste, formular: true };
 }
 
 function letzterBeutentyp(voelker) {

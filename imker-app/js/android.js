@@ -3,6 +3,7 @@
 // Dort läuft diese Web-App in einer WebView, und Android stellt zusätzliche Funktionen als
 // window.HiveWhisperApp bereit (Gegenstück: android-app/…/AppBruecke.java).
 // Im normalen Browser gibt es window.HiveWhisperApp nicht – dann tut hier nichts etwas.
+import { tr, trf } from './i18n.js';
 
 function bruecke() {
   return typeof window !== 'undefined' && window.HiveWhisperApp ? window.HiveWhisperApp : null;
@@ -87,8 +88,8 @@ export function erinnerungsListe(aufgaben = [], voelker = []) {
     .sort((x, y) => (x.datum < y.datum ? -1 : x.datum > y.datum ? 1 : 0))
     .map((g) => {
       const n = [...new Set(g.nummern)].sort((a, b) => (Number(a) - Number(b)) || a.localeCompare(b));
-      const voelkerText = n.length === 1 ? `Volk ${n[0]}: ` : n.length > 1 ? `Völker ${n.join(', ')}: ` : '';
-      return { datum: g.datum, text: `${voelkerText}${g.titel}`, anzahl: g.anzahl };
+      const voelkerText = n.length === 1 ? trf`Volk ${n[0]}: ` : n.length > 1 ? trf`Völker ${n.map((x) => tr(x)).join(', ')}: ` : '';
+      return { datum: g.datum, text: trf`${voelkerText}${g.titel}`, anzahl: g.anzahl };
     })
     .slice(0, 200);
 }

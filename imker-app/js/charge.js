@@ -6,6 +6,7 @@ import { alle, hole, speichere, loesche, rohdaten, beobachten } from './db.js';
 import { chargeFehlt, chargeFrage, chargeBezug, chargeVoelkerText, chargeAufgabenPlanen, chargeAufgabeAbgleich, istChargeAufgabe } from './logik.js';
 import { heute, neuZeichnen } from './kern.js';
 import { vibrieren } from './haptik.js';
+import { trf } from './i18n.js';
 
 export const CHARGE_GEMERKT = 'Charge fehlt – als Aufgabe gemerkt';
 
@@ -81,8 +82,8 @@ export async function chargeEintragen(eintraege, charge, aufgabe = null) {
 
 export function chargeMeldung(charge, e, anzahl, eintraege) {
   const wer = chargeVoelkerText(eintraege, volkNummer);
-  return `Charge ${charge} eingetragen: ${chargeBezug(e, heute())}${wer ? ` (${wer})` : ''}`
-    + (anzahl > 1 ? ` · ${anzahl} Behandlungen` : '');
+  return trf`Charge ${charge} eingetragen: ${chargeBezug(e, heute())}${wer ? trf` (${wer})` : ''}`
+    + (anzahl > 1 ? trf` · ${anzahl} Behandlungen` : '');
 }
 
 // Dialog „Welche Charge hatte Oxuvar 5,7 % vom 29.10.?“ – zur Aufgabe oder zu einer Behandlung (Bestandsbuch)
@@ -103,7 +104,7 @@ export async function chargeDialog({ aufgabe = null, eintrag = null, vorschlag =
     titel: 'Charge nachtragen',
     text: chargeFrage(e, heute()),
     inhalt: h('div.stapel',
-      wer ? h('p.leise.klein', `${wer} · ${z.eintraege.length === 1 ? '1 Behandlung' : `${z.eintraege.length} Behandlungen`}`) : null,
+      wer ? h('p.leise.klein', trf`${wer} · ${z.eintraege.length === 1 ? '1 Behandlung' : trf`${z.eintraege.length} Behandlungen`}`) : null,
       feld('Chargen-Nr.', charge, 'Steht auf der Packung, oft neben „Ch.-B.“ oder „Lot“.')),
     knoepfe: [{ text: 'Später', wert: null }, { text: 'Speichern', wert: 'speichern', primaer: true }],
     fokusFeld: true,
@@ -127,8 +128,8 @@ export function chargeFrageKarte(a) {
   return h('div.todo.charge-frage', { 'data-stufe': 'warnung', 'data-id': a.id },
     icon('warnung', 22),
     h('span.todo-titel', 'Charge fehlt'),
-    h('span.todo-text', `${frage}${wer ? ` · ${wer}` : ''} · fürs Bestandsbuch`),
+    h('span.todo-text', trf`${frage}${wer ? trf` · ${wer}` : ''} · fürs Bestandsbuch`),
     h('div.todo-knoepfe.nicht-drucken',
-      h('button.todo-aktion', { type: 'button', 'aria-label': `Charge eintragen: ${frage}`, onclick: () => chargeDialog({ aufgabe: a }) },
+      h('button.todo-aktion', { type: 'button', 'aria-label': trf`Charge eintragen: ${frage}`, onclick: () => chargeDialog({ aufgabe: a }) },
         icon('stift', 20), h('span', 'Charge eintragen'), icon('weiter', 18))));
 }

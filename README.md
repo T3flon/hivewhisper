@@ -4,8 +4,7 @@ Digitale Stockkarte für Imkerinnen und Imker: Völker, Durchsichten, Varroa, Be
 per Fingertipp oder per Sprache, am Bienenstand auch ohne Netz. Läuft auf einem eigenen kleinen Server zu Hause;
 die Daten bleiben bei dir.
 
-*A German-language, self-hosted beekeeping app (PWA + Python server + optional Android wrapper and Home Assistant
-integration). The user interface and documentation are in German.*
+**English:** the app also speaks English – see [README.en.md](README.en.md). Voice commands are German only for now.
 
 ## Was die App kann
 
@@ -15,6 +14,7 @@ integration). The user interface and documentation are in German.*
 - **Standrundgang**, Ableger, Wanderungen, QR-Aufkleber für die Beuten, Wetter je Stand (auf Wunsch)
 - **Abgleich** zwischen Handy und PC, jede Nacht eine **Sicherung**
 - Auf Wunsch: **Spracherkennung und KI auf dem eigenen Server**, eine **Android-App** und Anzeige in **Home Assistant**
+- **Deutsch oder Englisch**, wählbar unter Mehr → Einstellungen (Sprachbefehle nur auf Deutsch)
 
 Alle Funktionen im Einzelnen: [`imker-app/README.md`](imker-app/README.md).
 

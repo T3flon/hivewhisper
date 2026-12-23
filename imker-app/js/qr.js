@@ -7,6 +7,7 @@ import { h, svg, icon, knopf, leer, toast, dialog, eingabe, feld, segmente, ausw
 import { alle, hole, speichere, rohdaten, QR_MUSTER } from './db.js';
 import { gehe, neuZeichnen, beuteKachel, standName, aktiveVoelker, nachNummer } from './kern.js';
 import { volkBezeichnung, VOLK_STATUS } from './logik.js';
+import { tr, trf } from './i18n.js';
 
 // Ohne 0/O, 1/I und L – beim Abtippen vom Aufkleber nicht zu verwechseln
 export const QR_ZEICHEN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -171,7 +172,7 @@ function vergebeneCodes() {
 }
 
 function bezeichnung(v) {
-  return aktiv(v) ? volkBezeichnung(v) : `${volkBezeichnung(v)} (${VOLK_STATUS[v.status] || v.status})`;
+  return aktiv(v) ? volkBezeichnung(v) : trf`${volkBezeichnung(v)} (${VOLK_STATUS[v.status] || v.status})`;
 }
 
 async function zuruecknehmen(vorher) {
@@ -187,11 +188,11 @@ async function zuordnen(volk, code) {
   const ersetzt = ziel.qr && ziel.qr !== code ? ziel.qr : null;
   if (frueher.length || ersetzt) {
     const text = [
-      frueher.length ? `${code} gehört bisher zu ${frueher.map(bezeichnung).join(', ')} – ${frueher.length === 1 ? 'es verliert' : 'sie verlieren'} den Code.` : '',
-      ersetzt ? `${volkBezeichnung(ziel)} hatte bisher ${ersetzt}; dieser Aufkleber öffnet danach kein Volk mehr.` : '',
+      frueher.length ? trf`${code} gehört bisher zu ${frueher.map(bezeichnung).map((x) => tr(x)).join(', ')} – ${frueher.length === 1 ? 'es verliert' : 'sie verlieren'} den Code.` : '',
+      ersetzt ? trf`${volkBezeichnung(ziel)} hatte bisher ${ersetzt}; dieser Aufkleber öffnet danach kein Volk mehr.` : '',
     ].filter(Boolean).join(' ');
     const ok = await dialog({
-      titel: `${code} ${volkBezeichnung(ziel)} zuordnen?`, text, fokusAnfang: true,
+      titel: trf`${code} ${volkBezeichnung(ziel)} zuordnen?`, text, fokusAnfang: true,
       knoepfe: [{ text: 'Abbrechen', wert: false }, { text: 'Zuordnen', wert: true, primaer: true }],
     });
     if (!ok) return null;
@@ -211,7 +212,7 @@ function nachWechsel(fn) {
 async function zuordnenUndOeffnen(volk, code) {
   const vorher = await zuordnen(volk, code);
   if (!vorher) return;
-  nachWechsel(() => toast(`QR ${code}: ${volkBezeichnung(volk)} gespeichert`, { aktion: 'Rückgängig', beiAktion: () => zuruecknehmen(vorher), nurHier: true }));
+  nachWechsel(() => toast(trf`QR ${code}: ${volkBezeichnung(volk)} gespeichert`, { aktion: 'Rückgängig', beiAktion: () => zuruecknehmen(vorher), nurHier: true }));
   gehe(`/volk/${volk.id}`, { ersetzen: true });
 }
 
@@ -220,13 +221,13 @@ async function qrErstellen(v) {
   const vorher = await zuordnen(v, code);
   if (!vorher) return;
   neuZeichnen();
-  toast(`QR-Code ${code} erstellt`, { aktion: 'Drucken', beiAktion: () => gehe(`/qr-druck/volk/${v.id}`) });
+  toast(trf`QR-Code ${code} erstellt`, { aktion: 'Drucken', beiAktion: () => gehe(`/qr-druck/volk/${v.id}`) });
 }
 
 async function anderenCodeDialog(v) {
   const feldEl = eingabe('qrCode', '', { placeholder: QR_BEISPIEL, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: 16, class: 'qr-eingabe' });
   const wert = await dialog({
-    titel: `Anderer Code für ${volkBezeichnung(v)}`,
+    titel: trf`Anderer Code für ${volkBezeichnung(v)}`,
     text: 'Code vom Aufkleber eintippen – er steht unter dem QR-Code. Oder den Aufkleber mit der Handy-Kamera scannen und dort das Volk antippen.',
     inhalt: feld('Code vom Aufkleber', feldEl),
     fokusFeld: true,
@@ -236,22 +237,22 @@ async function anderenCodeDialog(v) {
       { text: 'Neuen Code erstellen', wert: 'neu', neben: true, neutral: true },
     ],
     pruefen: (w) => (w === 'neu' || qrGueltig(w) ? null
-      : { text: `„${feldEl.value.trim() || '…'}“ ist kein gültiger Code. Codes sehen so aus: ${QR_BEISPIEL} (ohne 0, O, 1, I und L).`, feld: feldEl }),
+      : { text: trf`„${feldEl.value.trim() || '…'}“ ist kein gültiger Code. Codes sehen so aus: ${QR_BEISPIEL} (ohne 0, O, 1, I und L).`, feld: feldEl }),
   });
   if (!wert) return;
   if (wert === 'neu') { await qrErstellen(v); return; }
   const vorher = await zuordnen(v, wert);
   if (!vorher) return;
   neuZeichnen();
-  toast(`QR ${wert}: ${volkBezeichnung(v)} gespeichert`, { aktion: 'Rückgängig', beiAktion: () => zuruecknehmen(vorher) });
+  toast(trf`QR ${wert}: ${volkBezeichnung(v)} gespeichert`, { aktion: 'Rückgängig', beiAktion: () => zuruecknehmen(vorher) });
 }
 
 async function qrAktionen(id) {
   const v = hole('voelker', id);
   if (!v || !v.qr) return;
   const wahl = await dialog({
-    titel: `QR-Code ${v.qr}`,
-    text: `Klebt an der Beute von ${volkBezeichnung(v)}. Mit der Handy-Kamera gescannt, öffnet er diese Stockkarte.`,
+    titel: trf`QR-Code ${v.qr}`,
+    text: trf`Klebt an der Beute von ${volkBezeichnung(v)}. Mit der Handy-Kamera gescannt, öffnet er diese Stockkarte.`,
     knoepfe: [
       { text: 'QR-Code drucken', wert: 'drucken', primaer: true, icon: 'drucker' },
       { text: 'Anderen Code zuordnen', wert: 'anderer', icon: 'stift' },
@@ -266,7 +267,7 @@ async function qrAktionen(id) {
     if (!jetzt || !jetzt.qr) return;
     await speichere('voelker', ohneQr(jetzt));
     neuZeichnen();
-    toast(`QR-Code ${jetzt.qr} entfernt`, { aktion: 'Rückgängig', beiAktion: () => zuruecknehmen([jetzt]), nurHier: true });
+    toast(trf`QR-Code ${jetzt.qr} entfernt`, { aktion: 'Rückgängig', beiAktion: () => zuruecknehmen([jetzt]), nurHier: true });
   }
 }
 
@@ -288,7 +289,7 @@ export function qrZeile(v) {
 
 function kurz(text, max = 40) {
   const t = String(text ?? '');
-  return t.length <= max ? t : `${t.slice(0, max - 1)}…`;
+  return t.length <= max ? t : trf`${t.slice(0, max - 1)}…`;
 }
 
 function volkWahl(v, code) {
@@ -297,7 +298,7 @@ function volkWahl(v, code) {
     beuteKachel(v),
     h('span.wachsen',
       h('span.volk-name', volkBezeichnung(v)),
-      h('span.volk-meta.teile', stand ? h('span', stand) : null, h('span', v.qr ? `hat ${v.qr}` : 'noch ohne Code'))),
+      h('span.volk-meta.teile', stand ? h('span', stand) : null, h('span', v.qr ? trf`hat ${v.qr}` : 'noch ohne Code'))),
     icon('weiter', 20));
 }
 
@@ -309,7 +310,7 @@ export function ansichtQr(roh, abfrage = '') {
     return {
       titel: 'QR-Code', zurueck: '/voelker',
       inhalt: leer('Diesen Code kennt die App nicht',
-        `${anzeige ? `„${kurz(anzeige)}“ ist kein Beuten-Code der Imker-App.` : 'Im QR-Code fehlt die Kennung.'} Ihre Codes sehen so aus: ${QR_BEISPIEL}.`,
+        trf`${anzeige ? trf`„${kurz(anzeige)}“ ist kein Beuten-Code der Imker-App.` : 'Im QR-Code fehlt die Kennung.'} Ihre Codes sehen so aus: ${QR_BEISPIEL}.`,
         knopf('Zu den Völkern', () => gehe('/voelker', { ersetzen: true }), { art: 'btn-primaer', icon: 'voelker' })),
     };
   }
@@ -324,7 +325,7 @@ export function ansichtQr(roh, abfrage = '') {
     return { titel: 'QR-Code', inhalt: h('div') };
   }
   const ziele = aktiveVoelker().filter((x) => !v || x.id !== v.id);
-  const titel = !v ? `${code} ist noch keinem Volk zugeordnet` : `${code} gehört zu ${bezeichnung(v)}`;
+  const titel = !v ? trf`${code} ist noch keinem Volk zugeordnet` : trf`${code} gehört zu ${bezeichnung(v)}`;
   const frage = !v ? 'Welches Volk wohnt in dieser Beute? Tippe es an – danach öffnet der Aufkleber seine Stockkarte.'
     : aktiv(v) ? 'Ist das Volk umgezogen? Dann tippe an, welches Volk jetzt in dieser Beute wohnt.'
       : 'Das Volk ist nicht mehr aktiv. Wohnt jetzt ein anderes Volk in dieser Beute? Dann tippe es an.';
@@ -332,8 +333,8 @@ export function ansichtQr(roh, abfrage = '') {
     titel: 'QR-Code', zurueck: v ? `/volk/${v.id}` : '/voelker',
     inhalt: h('div.stapel',
       h('div.qr-kopf', h('span.qr-kopf-symbol', qrSymbol(28)), h('div.wachsen', h('h2', titel), h('p.leise', frage))),
-      v && !aktiv(v) ? h('div.hinweis', { role: 'status' }, icon('info', 20), h('p.wachsen', `${volkBezeichnung(v)} ist ${VOLK_STATUS[v.status] || v.status}. Der Code bleibt bei ihm, bis du ihn einem anderen Volk zuordnest.`)) : null,
-      v ? knopf(`Stockkarte ${volkBezeichnung(v)}`, () => gehe(`/volk/${v.id}`, { ersetzen: true }), { icon: 'buch' }) : null,
+      v && !aktiv(v) ? h('div.hinweis', { role: 'status' }, icon('info', 20), h('p.wachsen', trf`${volkBezeichnung(v)} ist ${VOLK_STATUS[v.status] || v.status}. Der Code bleibt bei ihm, bis du ihn einem anderen Volk zuordnest.`)) : null,
+      v ? knopf(trf`Stockkarte ${volkBezeichnung(v)}`, () => gehe(`/volk/${v.id}`, { ersetzen: true }), { icon: 'buch' }) : null,
       ziele.length ? h('div.liste-gruppiert', ziele.map((x) => volkWahl(x, code)))
         : leer('Keine aktiven Völker', alle('voelker').length ? 'Lege zuerst ein Volk an; danach kannst du den Code zuordnen.'
           // Jeder Browser hat eigene Daten: öffnet die Kamera z. B. Samsung Internet statt der installierten App, ist hier alles leer
@@ -347,16 +348,16 @@ export function ansichtQr(roh, abfrage = '') {
 // ---------------------------------------------------------------------------
 
 function etikett(code, v) {
-  const info = v ? [`Volk ${v.nummer}`, v.name, standName(v.standId)].filter(Boolean).join(' · ') : null;
+  const info = v ? [trf`Volk ${v.nummer}`, v.name, standName(v.standId)].filter(Boolean).map((x) => tr(x)).join(' · ') : null;
   return h('figure.qr-etikett',
-    qrGrafik(qrUrl(code), `QR-Code ${code}`),
+    qrGrafik(qrUrl(code), trf`QR-Code ${code}`),
     h('figcaption', h('span.qr-kennung', code), h('span.qr-etikett-volk', info || 'Volk: ____________')));
 }
 
 function etikettOhneCode(v) {
   return h('figure.qr-etikett.qr-etikett-offen',
     h('span.qr-platzhalter', 'Code wird beim Drucken erstellt'),
-    h('figcaption', h('span.qr-kennung', 'BV-·····'), h('span.qr-etikett-volk', [`Volk ${v.nummer}`, v.name, standName(v.standId)].filter(Boolean).join(' · '))));
+    h('figcaption', h('span.qr-kennung', 'BV-·····'), h('span.qr-etikett-volk', [trf`Volk ${v.nummer}`, v.name, standName(v.standId)].filter(Boolean).map((x) => tr(x)).join(' · '))));
 }
 
 async function drucken(ohneCode) {
@@ -370,7 +371,7 @@ async function drucken(ohneCode) {
       await speichere('voelker', { ...jetzt, qr: code });
     }
     neuZeichnen();
-    toast(`${ohneCode.length} ${ohneCode.length === 1 ? 'QR-Code' : 'QR-Codes'} erstellt`);
+    toast(trf`${ohneCode.length} ${ohneCode.length === 1 ? 'QR-Code' : 'QR-Codes'} erstellt`);
   }
   // Erst die neuen Etiketten zeichnen lassen, dann den Druckdialog (Chrome: auch „Als PDF speichern“)
   requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
@@ -412,8 +413,8 @@ export function ansichtQrDruck(art = 'alle', id = null) {
         volkFeld ? feld('Volk', volkFeld) : null,
         anzahl ? feld('Anzahl leerer Codes', anzahl, 'Ein A4-Bogen fasst 12 Etiketten. Leere Codes ordnest du beim ersten Scannen einem Volk zu.') : null,
         ohneCode.length ? h('div.hinweis', { role: 'status' }, icon('info', 20),
-          h('p.wachsen', ohneCode.length === 1 ? `${volkBezeichnung(ohneCode[0])} hat noch keinen Code – er wird beim Drucken erstellt.`
-            : `${ohneCode.length} Völker haben noch keinen Code – sie werden beim Drucken erstellt.`)) : null,
+          h('p.wachsen', ohneCode.length === 1 ? trf`${volkBezeichnung(ohneCode[0])} hat noch keinen Code – er wird beim Drucken erstellt.`
+            : trf`${ohneCode.length} Völker haben noch keinen Code – sie werden beim Drucken erstellt.`)) : null,
         h('div.hinweis', icon('info', 20), h('p.wachsen',
           'Für draußen wetterfeste Etiketten (Polyester- oder Vinylfolie) nehmen oder den Bogen laminieren. Im Druckdialog die Größe auf 100 % lassen (nicht „An Seite anpassen“) – dann ist jeder Code gut 3 cm groß.')),
         h('div.knopfreihe',

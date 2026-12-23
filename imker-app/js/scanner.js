@@ -9,6 +9,7 @@ import { scanCode, scanZiel, qrSymbol } from './qr.js';
 import { offenerRundgang } from './rundgang.js';
 import { vibrieren } from './haptik.js';
 import { sprachPanelOeffnen, sprachPanelSchliessen } from './sprachpanel.js';
+import { tr, trf } from './i18n.js';
 
 const PAUSE = 200;
 let offen = null;
@@ -127,7 +128,7 @@ export function scannerOeffnen() {
       h('div.zeile-fest', icon('warnung', 24), h('strong.wachsen', titel)),
       text ? h('p', text) : null,
       // Fremder Inhalt nur als Text, nie als Link
-      fremd !== null ? h('p.scan-fremd-text', fremd.length > 300 ? `${fremd.slice(0, 299)}…` : fremd || '(leer)') : null,
+      fremd !== null ? h('p.scan-fremd-text', fremd.length > 300 ? trf`${fremd.slice(0, 299)}…` : fremd || '(leer)') : null,
       nochmal ? knopf(nochmal, () => starten(), { art: 'btn-primaer', icon: 'sync' }) : null));
     (nochmal ? meldung.querySelector('.btn-primaer') : abbrechen).focus();
   }
@@ -140,7 +141,7 @@ export function scannerOeffnen() {
       lichtAn = !lichtAn;
     } catch { lichtAn = false; }
     licht.setAttribute('aria-pressed', String(lichtAn));
-    lichtText.textContent = lichtAn ? 'Licht an' : 'Licht';
+    lichtText.textContent = tr(lichtAn ? 'Licht an' : 'Licht');
   }
 
   async function starten() {
@@ -174,7 +175,7 @@ export function scannerOeffnen() {
     const faehig = spur && typeof spur.getCapabilities === 'function' ? spur.getCapabilities() : {};
     licht.hidden = !(faehig && faehig.torch);
     licht.setAttribute('aria-pressed', 'false');
-    lichtText.textContent = 'Licht';
+    lichtText.textContent = tr('Licht');
     ansicht.dataset.zustand = 'sucht';
     const schritt = async () => {
       if (meine !== sitzung) return;

@@ -1,4 +1,5 @@
 // Fachlogik der Imker-App: reine Funktionen ohne DOM-Zugriff (in Node testbar).
+import { KOMMA, ORT, tr, trd, trf } from './i18n.js';
 
 // ---------------------------------------------------------------------------
 // Datum
@@ -33,9 +34,9 @@ const WOCHENTAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 export function formatDatum(iso, { jahr = true, wochentag = false } = {}) {
   if (!iso) return '';
   const d = ausIso(iso);
-  let s = `${d.getDate()}. ${MONATE_KURZ[d.getMonth()]}`;
-  if (jahr) s += ` ${d.getFullYear()}`;
-  if (wochentag) s = `${WOCHENTAGE[d.getDay()]}, ${s}`;
+  let s = trd`${d.getDate()}. ${MONATE_KURZ[d.getMonth()]}`;
+  if (jahr) s += trf` ${d.getFullYear()}`;
+  if (wochentag) s = trf`${WOCHENTAGE[d.getDay()]}, ${s}`;
   return s;
 }
 
@@ -44,8 +45,8 @@ export function relativesDatum(iso, heute) {
   if (n === 0) return 'heute';
   if (n === 1) return 'morgen';
   if (n === -1) return 'gestern';
-  if (n > 1 && n < 7) return `in ${n} Tagen`;
-  if (n < -1 && n > -14) return `vor ${-n} Tagen`;
+  if (n > 1 && n < 7) return trf`in ${n} Tagen`;
+  if (n < -1 && n > -14) return trf`vor ${-n} Tagen`;
   return formatDatum(iso, { jahr: ausIso(iso).getFullYear() !== ausIso(heute).getFullYear() });
 }
 
@@ -218,14 +219,14 @@ export function ablegerAufgaben(beweiselung, datum, { art = 'ableger' } = {}) {
 export function ablegerWaben(brutwaben = 0, futterwaben = 0) {
   const b = Number(brutwaben) || 0;
   const f = Number(futterwaben) || 0;
-  return b && f ? `${b} Brut-, ${f} Futterwabe${f === 1 ? '' : 'n'}` : b ? `${b} Brutwabe${b === 1 ? '' : 'n'}` : f ? `${f} Futterwabe${f === 1 ? '' : 'n'}` : '';
+  return b && f ? trf`${b} Brut-, ${f} Futterwabe${f === 1 ? '' : 'n'}` : b ? trf`${b} Brutwabe${b === 1 ? '' : 'n'}` : f ? trf`${f} Futterwabe${f === 1 ? '' : 'n'}` : '';
 }
 
 export function ablegerNotiz(mutter, { brutwaben = 0, futterwaben = 0, art = 'ableger', beweiselung = null } = {}) {
   const waben = ablegerWaben(brutwaben, futterwaben);
   // „Volk 2 (Frieda)“ statt „Volk 2 · Frieda“: die Stockkarte trennt Notizen an „ · “
-  const kopf = `${art === 'zwischenableger' ? 'Zwischenableger' : art === 'brutableger' ? 'Brutableger' : 'Gebildet'} aus Volk ${mutter.nummer}${mutter.name ? ` (${mutter.name})` : ''}`;
-  return `${kopf}${waben ? `: ${waben}` : ''}${beweiselung && BEWEISELUNG[beweiselung] ? `; ${BEWEISELUNG[beweiselung]}` : ''}`;
+  const kopf = trf`${art === 'zwischenableger' ? 'Zwischenableger' : art === 'brutableger' ? 'Brutableger' : 'Gebildet'} aus Volk ${mutter.nummer}${mutter.name ? trf` (${mutter.name})` : ''}`;
+  return trf`${kopf}${waben ? trf`: ${waben}` : ''}${beweiselung && BEWEISELUNG[beweiselung] ? trf`; ${BEWEISELUNG[beweiselung]}` : ''}`;
 }
 
 // Aufgaben des Muttervolkes nach der Ablegerbildung, ohne die, die schon offen sind (z. B. aus der Durchsicht
@@ -461,7 +462,7 @@ export function varroaBewertung(e) {
     res.wert = s ? anzeigeWert(res.roh, [s.gelb, s.rot]) : Math.round(res.roh * 10) / 10;
     res.einheit = '% Befall';
     if (!s) {
-      res.empfehlung = `Für die ${phase.name} sieht das Schema keine Schwelle für die Bienenprobe vor – bitte zusätzlich eine Gemülldiagnose machen.`;
+      res.empfehlung = trf`Für die ${phase.name} sieht das Schema keine Schwelle für die Bienenprobe vor – bitte zusätzlich eine Gemülldiagnose machen.`;
       return res;
     }
     if (res.roh >= s.rot) res.stufe = 'rot';
@@ -524,12 +525,12 @@ export function letzteWaegung(eintraege, volkId, { vor = null, bis = null } = {}
 export function gewichtAenderungText(diff, seitIso, bezugIso = seitIso) {
   const [j, m, t] = String(seitIso).split('-').map(Number);
   const wert = Math.round(diff * 10) / 10;
-  const datum = `${t}.${m}.${String(bezugIso).slice(0, 4) !== String(j) ? j : ''}`;
-  return wert === 0 ? `unverändert seit ${datum}` : `${wert > 0 ? '+' : '−'}${formatZahl(Math.abs(wert))} kg seit ${datum}`;
+  const datum = trd`${t}.${m}.${String(bezugIso).slice(0, 4) !== String(j) ? j : ''}`;
+  return wert === 0 ? trf`unverändert seit ${datum}` : trf`${wert > 0 ? '+' : '−'}${formatZahl(Math.abs(wert))} kg seit ${datum}`;
 }
 
 // Aufgaben wie „Futtervorrat wiegen“ oder „Stockwaage ablesen“: Aktion ist das Gewichtsformular
-export const WIEGEN_AUFGABE = /wiegen|wägen|wägung|gewicht|waage/i;
+export const WIEGEN_AUFGABE = /wiegen|wägen|wägung|gewicht|waage|\bweigh/i;
 
 // Offene Wiege-Aufgaben eines Volkes, die eine Wägung am datum erledigt (fällig bis eine Woche danach)
 export function wiegenErledigt(aufgaben, volkId, datum, { vorlaufTage = 7 } = {}) {
@@ -670,8 +671,8 @@ export function tskHinweis(voelker, eintraege, heute, einstellungen = {}) {
   return {
     volkId: null, global: true, id: 'tsk-meldung', jahr, vorschlag,
     stufe: heute.slice(5) >= '01-20' ? 'dringend' : 'hinweis',
-    titel: `Höchstbesatz ${jahr} an die Tierseuchenkasse melden (NRW: bis 31.1.)`,
-    text: `Vorschlag: ${vorschlag} ${vorschlag === 1 ? 'Volk' : 'Völker'}. Gemeldet wird die höchste Zahl an Völkern, die du ${jahr} halten willst – Ableger mitgerechnet (${jahr - 1} waren es höchstens ${vorjahr} gleichzeitig).`,
+    titel: trf`Höchstbesatz ${jahr} an die Tierseuchenkasse melden (NRW: bis 31.1.)`,
+    text: trf`Vorschlag: ${vorschlag} ${vorschlag === 1 ? 'Volk' : 'Völker'}. Gemeldet wird die höchste Zahl an Völkern, die du ${jahr} halten willst – Ableger mitgerechnet (${jahr - 1} waren es höchstens ${vorjahr} gleichzeitig).`,
     aktionen: [{ text: 'Als gemeldet vermerken', aktion: 'tsk-gemeldet', icon: 'haken' }, { text: 'Völkerzahlen ansehen', route: '/auswertung', icon: 'diagramm' }],
     // Erledigt wird über „Als gemeldet vermerken“; eine abgehakte Aufgabe wüsste davon nichts
     merken: false,
@@ -735,8 +736,8 @@ export function empfehlungenFuerVolk(volk, eintraegeVolk, heute, einstellungen =
     const vereinigt = volk.status === 'vereinigt';
     return [{
       volkId: volk.id, stufe: 'dringend', id: 'faulbrut', abgang: volk.status, verdachtDatum: fb.datum,
-      titel: `Faulbrut-Verdacht – Volk ${VOLK_STATUS[volk.status] || volk.status}, Meldung offen`,
-      text: `Der Verdacht bleibt anzeigepflichtig, auch wenn das Volk nicht mehr besteht. Veterinäramt informieren${vereinigt ? ' – das Volk, mit dem vereinigt wurde, kann ebenfalls betroffen sein' : ''}. Beute, Waben, Honig und Geräte bis zur Klärung bienendicht verwahren und nicht weitergeben.`,
+      titel: trf`Faulbrut-Verdacht – Volk ${VOLK_STATUS[volk.status] || volk.status}, Meldung offen`,
+      text: trf`Der Verdacht bleibt anzeigepflichtig, auch wenn das Volk nicht mehr besteht. Veterinäramt informieren${vereinigt ? ' – das Volk, mit dem vereinigt wurde, kann ebenfalls betroffen sein' : ''}. Beute, Waben, Honig und Geräte bis zur Klärung bienendicht verwahren und nicht weitergeben.`,
       aktionen: [...notfallAktionen(einstellungen).filter((a) => a.href), { text: 'Als gemeldet vermerken', aktion: 'faulbrut-gemeldet', icon: 'haken' },
         ...notfallAktionen(einstellungen).filter((a) => !a.href)],
       // Erledigt wird über „Als gemeldet vermerken“ (wie die TSK-Meldung)
@@ -757,23 +758,23 @@ export function empfehlungenFuerVolk(volk, eintraegeVolk, heute, einstellungen =
   if (!ds) {
     if (saison) add('hinweis', 'erste-durchsicht', 'Noch keine Durchsicht erfasst', 'Lege die erste Durchsicht an, damit die App den Zustand des Volkes einschätzen kann.');
   } else if (schwarmzeit && seitDs > 9) {
-    add('warnung', 'schwarmkontrolle', `Schwarmkontrolle fällig`, `Letzte Durchsicht vor ${seitDs} Tagen. In der Schwarmzeit alle 7–9 Tage kontrollieren.`);
+    add('warnung', 'schwarmkontrolle', `Schwarmkontrolle fällig`, trf`Letzte Durchsicht vor ${seitDs} Tagen. In der Schwarmzeit alle 7–9 Tage kontrollieren.`);
   } else if (saison && !schwarmzeit && seitDs > 21) {
-    add('hinweis', 'durchsicht', 'Durchsicht fällig', `Letzte Durchsicht vor ${seitDs} Tagen.`);
+    add('hinweis', 'durchsicht', 'Durchsicht fällig', trf`Letzte Durchsicht vor ${seitDs} Tagen.`);
   }
 
   if (ds && seitDs <= 14) {
     const m = ds.massnahmen || [];
     // Schwarmstimmung
     if (SCHWARMZELLEN.includes(ds.weiselzellen) && !m.some((x) => ['weiselzellen_gebrochen', 'zwischenableger', 'ableger_gebildet', 'brutwaben_entnommen'].includes(x))) {
-      add('dringend', 'schwarmzellen', `Schwarmzellen (${WEISELZELLEN[ds.weiselzellen]})`,
+      add('dringend', 'schwarmzellen', trf`Schwarmzellen (${WEISELZELLEN[ds.weiselzellen]})`,
         'Das Volk ist in Schwarmstimmung. Zwischenableger oder Ableger bilden bzw. Zellen brechen und nach 7 Tagen erneut kontrollieren.');
     }
     // Weiselrichtigkeit
     const brutsaison = imZeitraum(ds.datum, '03-15', '09-30');
     if (ds.weiselrichtig === false) {
       if (fbVerdacht) {
-        add('dringend', 'weisellos', 'Volk weisellos', `${VEREINIGEN_GESPERRT}, was mit dem Volk geschieht. Bis dahin nichts aus dem Volk abgeben.`);
+        add('dringend', 'weisellos', 'Volk weisellos', trf`${VEREINIGEN_GESPERRT}, was mit dem Volk geschieht. Bis dahin nichts aus dem Volk abgeben.`);
         liste[liste.length - 1].ohneVereinigen = true;
       } else add('dringend', 'weisellos', 'Volk weisellos', 'Begattete Königin zusetzen, Weiselzelle geben oder mit einem weiselrichtigen Volk vereinigen.');
     } else if (brutsaison && ds.weiselrichtig !== true && ds.koeniginGesehen === false && ds.stifte === false && ds.offeneBrut === false) {
@@ -802,7 +803,7 @@ export function empfehlungenFuerVolk(volk, eintraegeVolk, heute, einstellungen =
     const zeichen = Array.isArray(ds.krankheit) ? ds.krankheit : [];
     if (seitDs <= 14 && zeichen.includes('drohnenbruetig')) {
       add('warnung', 'drohnenbruetig', 'Volk drohnenbrütig', fbVerdacht
-        ? `Nur noch Drohnenbrut: Die Königin fehlt oder ist verbraucht. ${VEREINIGEN_GESPERRT}, was mit dem Volk geschieht.`
+        ? trf`Nur noch Drohnenbrut: Die Königin fehlt oder ist verbraucht. ${VEREINIGEN_GESPERRT}, was mit dem Volk geschieht.`
         : 'Nur noch Drohnenbrut: Die Königin fehlt oder ist verbraucht. Meist bleibt nur Auflösen oder Vereinigen – eine neue Königin wird oft nicht angenommen.');
     }
     if (seitDs <= 14 && zeichen.includes('raeuberei')) {
@@ -836,8 +837,8 @@ export function empfehlungenFuerVolk(volk, eintraegeVolk, heute, einstellungen =
   if (offenerBefund) {
     const { eintrag: ve, bewertung: b, alter } = offenerBefund;
     add(b.stufe === 'rot' ? 'dringend' : 'warnung', 'varroa',
-      alter <= 21 ? `Varroa: ${String(b.wert).replace('.', ',')} ${b.einheit} (${AMPEL_TEXT[b.stufe]})`
-        : `Varroa: Befund vom ${ve.datum.slice(8, 10)}.${ve.datum.slice(5, 7)}. noch offen – behandeln oder neu messen`, fbVerdacht ? b.empfehlung.replace(/, ggf\. Völker vereinigen/, '') : b.empfehlung);
+      alter <= 21 ? trf`Varroa: ${String(b.wert).replace('.', KOMMA)} ${b.einheit} (${AMPEL_TEXT[b.stufe]})`
+        : trf`Varroa: Befund vom ${ve.datum.slice(8, 10)}.${ve.datum.slice(5, 7)}. noch offen – behandeln oder neu messen`, fbVerdacht ? b.empfehlung.replace(/, ggf\. Völker vereinigen/, '') : b.empfehlung);
   }
   const letzteDiagnoseAlter = vd ? tageZwischen(vd.datum, heute) : Infinity;
   if (imZeitraum(heute, '07-01', '10-31') && letzteDiagnoseAlter > 16) {
@@ -861,14 +862,14 @@ export function empfehlungenFuerVolk(volk, eintraegeVolk, heute, einstellungen =
   if (ziel > 0 && imZeitraum(heute, '08-01', '09-30')) {
     const gefuettert = summe(eintraegeVolk, 'fuetterung', 'menge', `${heute.slice(0, 4)}-07-01`, heute);
     if (gefuettert < ziel) {
-      add('hinweis', 'einfuetterung', 'Einfütterung', `Bisher ${formatZahl(gefuettert)} kg von ${formatZahl(ziel)} kg seit 1. Juli gefüttert.`);
+      add('hinweis', 'einfuetterung', 'Einfütterung', trf`Bisher ${formatZahl(gefuettert)} kg von ${formatZahl(ziel)} kg seit 1. Juli gefüttert.`);
     }
   }
 
   // Alte Königin
   const kj = Number(volk.koenigin && volk.koenigin.jahr);
   if (kj && Number(heute.slice(0, 4)) - kj >= 3 && imZeitraum(heute, '05-15', '08-15')) {
-    add('hinweis', 'koenigin-alt', `Königin von ${kj}`, 'Ältere Königinnen lassen nach – Umweiselung mit einer jungen Königin erwägen.');
+    add('hinweis', 'koenigin-alt', trf`Königin von ${kj}`, 'Ältere Königinnen lassen nach – Umweiselung mit einer jungen Königin erwägen.');
   }
 
   return liste.sort((a, b) => RANG[a.stufe] - RANG[b.stufe]);
@@ -947,8 +948,8 @@ export function notfallAktionen(betrieb = {}) {
   const vet = telefonAus(betrieb.veterinaeramt);
   const bsv = telefonAus(betrieb.bienensachverstaendiger);
   return [
-    vet ? { text: `Veterinäramt anrufen (${telefonAnzeige(betrieb.veterinaeramt)})`, href: `tel:${vet}` } : { text: 'Nummer des Veterinäramts eintragen', route: '/einstellungen' },
-    bsv ? { text: `Bienensachverständige/n anrufen (${telefonAnzeige(betrieb.bienensachverstaendiger)})`, href: `tel:${bsv}` } : null,
+    vet ? { text: trf`Veterinäramt anrufen (${telefonAnzeige(betrieb.veterinaeramt)})`, href: `tel:${vet}` } : { text: 'Nummer des Veterinäramts eintragen', route: '/einstellungen' },
+    bsv ? { text: trf`Bienensachverständige/n anrufen (${telefonAnzeige(betrieb.bienensachverstaendiger)})`, href: `tel:${bsv}` } : null,
     { text: 'Mehr dazu', route: '/gesundheit' },
   ].filter(Boolean);
 }
@@ -999,13 +1000,13 @@ export function bestandsbuch(eintraege, voelker, staende, jahr, standBei = null)
         mittel: e.mittel || '',
         wirkstoff: e.wirkstoff || wirkstoffZuMittel(e.mittel),
         anwendung: e.anwendung || '',
-        menge: e.menge ? `${formatZahl(e.menge)} ${e.einheit || ''}`.trim() : '',
+        menge: e.menge ? trf`${formatZahl(e.menge)} ${e.einheit || ''}`.trim() : '',
         charge: e.charge || '',
         id: e.id,
         chargeFehlt: chargeFehlt(e),
         bezugsquelle: e.bezugsquelle || '',
         beleg: e.beleg || '',
-        wartezeit: e.wartezeit === '' || e.wartezeit === undefined || e.wartezeit === null ? '' : `${e.wartezeit} Tage`,
+        wartezeit: e.wartezeit === '' || e.wartezeit === undefined || e.wartezeit === null ? '' : trf`${e.wartezeit} Tage`,
         anwender: e.anwender || '',
       };
     });
@@ -1034,23 +1035,23 @@ const chargeSchluessel = (e) => `${praeparat(e).toLowerCase()}|${e.datum}`;
 // „Oxuvar 5,7 % vom 29.10.“ (aus einem anderen Jahr mit Jahreszahl)
 export function chargeBezug(e, t = isoDatum()) {
   const [j, m, d] = e.datum.split('-');
-  return `${praeparat(e)} vom ${d}.${m}.${j === t.slice(0, 4) ? '' : j}`;
+  return trf`${praeparat(e)} vom ${d}.${m}.${j === t.slice(0, 4) ? '' : j}`;
 }
 
 export function chargeFrage(e, t = isoDatum()) {
-  return `Welche Charge hatte ${chargeBezug(e, t)}?`;
+  return trf`Welche Charge hatte ${chargeBezug(e, t)}?`;
 }
 
 // „Völker 1, 2, 3“ bzw. „Volk 1“; volkNummer: id → Nummer (oder null)
 export function chargeVoelkerText(eintraege, volkNummer) {
   const n = [...new Set(eintraege.map((e) => volkNummer(e.volkId)).filter((x) => x !== null && x !== undefined && x !== ''))]
     .map(String).sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
-  return n.length > 1 ? `Völker ${n.join(', ')}` : n.length ? `Volk ${n[0]}` : '';
+  return n.length > 1 ? trf`Völker ${n.map((x) => tr(x)).join(', ')}` : n.length ? trf`Volk ${n[0]}` : '';
 }
 
 export function chargeAufgabeTitel(eintraege, volkNummer, t = isoDatum()) {
   const wer = chargeVoelkerText(eintraege, volkNummer);
-  return `Charge nachtragen: ${chargeBezug(eintraege[0], t)}${wer ? ` (${wer})` : ''}`;
+  return trf`Charge nachtragen: ${chargeBezug(eintraege[0], t)}${wer ? trf` (${wer})` : ''}`;
 }
 
 function chargeVoelkerFelder(eintraege, volkNummer) {
@@ -1111,7 +1112,7 @@ export function chargeAusSprache(t) {
 
 export function volkBezeichnung(v) {
   if (!v) return '';
-  return v.name ? `Volk ${v.nummer} · ${v.name}` : `Volk ${v.nummer}`;
+  return v.name ? trf`Volk ${v.nummer} · ${v.name}` : trf`Volk ${v.nummer}`;
 }
 
 export function formatZahl(n, stellen = 1) {
@@ -1119,14 +1120,14 @@ export function formatZahl(n, stellen = 1) {
   if (!Number.isFinite(x)) return '';
   // Was auf null gerundet wird, ohne Vorzeichen: −0,4 °C → „0“ statt „-0“
   if (Math.abs(x) < 0.5 * 10 ** -stellen) x = 0;
-  return x.toLocaleString('de-DE', { maximumFractionDigits: stellen });
+  return x.toLocaleString(ORT, { maximumFractionDigits: stellen });
 }
 
 // Für Eingabefelder: ohne Tausenderpunkt, damit dezimalLesen() den Wert zurückliest (1725 → „1725“, 17.25 → „17,25“)
 export function zahlEingabe(n, stellen = 2) {
   const x = Number(n);
   if (!Number.isFinite(x)) return '';
-  return x.toLocaleString('de-DE', { maximumFractionDigits: stellen, useGrouping: false });
+  return x.toLocaleString(ORT, { maximumFractionDigits: stellen, useGrouping: false });
 }
 
 // Dezimalzahl aus einer Texteingabe, Komma oder Punkt („17,2“ → 17.2); leer → null, unlesbar → NaN

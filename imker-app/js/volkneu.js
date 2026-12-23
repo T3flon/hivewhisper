@@ -4,6 +4,7 @@
 
 import { vorbereiten, zahlenNormalisieren, datumFinden, grossAnfang } from './sprachbefehle.js';
 import { naechsteVolkNummer, koeniginFarbe } from './logik.js';
+import { tr, trf } from './i18n.js';
 
 const NUM = '(?:nummer |nr |no )?(\\d{1,4}(?: ?[a-z](?![\\p{L}]))?)';
 // Nur mit ausdrücklichem „neu“ oder „anlegen“ – „Volk 6 wiegt 30 Kilo“ bleibt ein Eintrag (mit Knopf „Volk 6 anlegen“)
@@ -119,7 +120,7 @@ export function volkNeuBefehl(rohtext, { voelker = [], staende = [], heute, volk
     if (!nummer) nummer = n;
   }
   if (!nummer) { const m = t.match(/ (?:nummer|nr) (\d{1,4}[a-z]?)\b/u); if (m) nummer = m[1]; }
-  if (nummer) volk.nummer = nummer; else vermutet.push(`Nummer ${volk.nummer} (nächste freie)`);
+  if (nummer) volk.nummer = nummer; else vermutet.push(trf`Nummer ${volk.nummer} (nächste freie)`);
   const vorhanden = aktivMitNummer(voelker, volk.nummer);
 
   // Satzteile: vor der ersten Nennung der Königin gilt Farbe/„gekauft“ dem Volk, danach der Königin
@@ -139,7 +140,7 @@ export function volkNeuBefehl(rohtext, { voelker = [], staende = [], heute, volk
 
     // Name: „Name Berta“, „heißt Berta“, „genannt Berta“
     const nm = !kt && teil.match(/(?:^|\s)(?:name|namens|heißt|heisst|genannt)\s*:?\s*(.+)$/iu);
-    if (nm && !/königin/iu.test(teil)) { volk.name = grossAnfang(nm[1].replace(/[„“"]/g, '').replace(/[.!?]+$/, '')); erkannt.push(`Name ${volk.name}`); genutzt = true; }
+    if (nm && !/königin/iu.test(teil)) { volk.name = grossAnfang(nm[1].replace(/[„“"]/g, '').replace(/[.!?]+$/, '')); erkannt.push(trf`Name ${volk.name}`); genutzt = true; }
 
     // Notiz ausdrücklich: „Notiz sehr sanft“
     const nz = teil.match(/(?:^|\s)(?:notiz|bemerkung|anmerkung)\s*:?\s*(.+)$/iu);
@@ -147,7 +148,7 @@ export function volkNeuBefehl(rohtext, { voelker = [], staende = [], heute, volk
 
     // Stand (überall eindeutig)
     for (const s of standNamen) {
-      if (!standGenannt && tt.includes(` ${s.name.toLowerCase()} `)) { volk.standId = s.id; standGenannt = true; erkannt.push(`Stand ${s.name}`); genutzt = true; break; }
+      if (!standGenannt && tt.includes(` ${s.name.toLowerCase()} `)) { volk.standId = s.id; standGenannt = true; erkannt.push(trf`Stand ${s.name}`); genutzt = true; break; }
     }
     const beute = treffer(BEUTE, tt);
     if (beute) { volk.beute = beute; erkannt.push(beute); genutzt = true; volk._beuteGenannt = true; }
@@ -157,7 +158,7 @@ export function volkNeuBefehl(rohtext, { voelker = [], staende = [], heute, volk
     // Beutenfarbe: im Volk-Teil jede Farbe, im Königin-Teil nur mit „Beute“/„Kiste“ (sonst ist es die Zeichenfarbe)
     const farbTeil = vt + (/ (?:beute|kiste|zarge|beuten)/u.test(kt) ? kt : '');
     if (!volk._farbeGenannt) for (const [key, re, name] of FARBEN) {
-      if (re.test(farbTeil) && !(key === 'rot' && / brot/u.test(farbTeil))) { volk.farbe = key; volk._farbeGenannt = true; erkannt.push(`Beute ${name}`); genutzt = true; break; }
+      if (re.test(farbTeil) && !(key === 'rot' && / brot/u.test(farbTeil))) { volk.farbe = key; volk._farbeGenannt = true; erkannt.push(trf`Beute ${name}`); genutzt = true; break; }
     }
 
     if (vt.trim()) {
@@ -184,7 +185,7 @@ export function volkNeuBefehl(rohtext, { voelker = [], staende = [], heute, volk
             if (!ZEICHENFARBE[key] || !re.test(kt)) continue;
             for (let y = jahrHeute; y > jahrHeute - 5; y -= 1) {
               const f = koeniginFarbe(y);
-              if (f && f.name === ZEICHENFARBE[key]) { k.jahr = y; vermutet.push(`Jahr ${y} (nach der Zeichenfarbe)`); break; }
+              if (f && f.name === ZEICHENFARBE[key]) { k.jahr = y; vermutet.push(trf`Jahr ${y} (nach der Zeichenfarbe)`); break; }
             }
             break;
           }
@@ -193,7 +194,7 @@ export function volkNeuBefehl(rohtext, { voelker = [], staende = [], heute, volk
       if (/ nicht (?:beschnitten|geclippt|geschnitten)/u.test(kt)) { k.beschnitten = false; genutzt = true; }
       else if (/ beschnitten| geclippt| flügel (?:ge)?schnitten/u.test(kt)) { k.beschnitten = true; genutzt = true; }
       const li = teil.match(/(?:^|\s)((?:zucht)?linie|belegstelle|abstammung)\s*:?\s*(.+)$/iu);
-      if (li) { k.linie = /belegstelle/iu.test(li[1]) ? `Belegstelle ${li[2].trim()}` : li[2].trim(); genutzt = true; }
+      if (li) { k.linie = /belegstelle/iu.test(li[1]) ? trf`Belegstelle ${li[2].trim()}` : li[2].trim(); genutzt = true; }
     }
     if (mutter && / (?:aus|von|vom) (?:dem )?volk/u.test(tt)) genutzt = true;
     if (datumFinden(tt, heute)) genutzt = true;
@@ -207,7 +208,7 @@ export function volkNeuBefehl(rohtext, { voelker = [], staende = [], heute, volk
   if (mutter) {
     volk.muttervolkId = mutter.id;
     if (!volk.herkunft) { volk.herkunft = 'Ableger'; erkannt.push('Ableger'); }
-    erkannt.push(`aus Volk ${mutter.nummer}`);
+    erkannt.push(trf`aus Volk ${mutter.nummer}`);
     if (!k.rasse && mutter.koenigin && mutter.koenigin.rasse && (!k.herkunft || k.herkunft === 'Nachschaffung')) k.rasse = mutter.koenigin.rasse;
   }
   // Schwarm: seine Königin ist die Schwarmkönigin; Ableger ohne Angabe: Nachschaffung (wie „Ableger bilden“)
@@ -215,22 +216,22 @@ export function volkNeuBefehl(rohtext, { voelker = [], staende = [], heute, volk
   if (!k.herkunft && volk.herkunft === 'Ableger' && k.jahr === undefined) k.herkunft = 'Nachschaffung';
   if (k.jahr !== undefined) {
     const f = koeniginFarbe(k.jahr);
-    erkannt.push(`Königin ${k.jahr}${f ? ` (${f.name})` : ''}`);
+    erkannt.push(trf`Königin ${k.jahr}${f ? trf` (${f.name})` : ''}`);
   }
   if (k.rasse) erkannt.push(k.rasse);
-  if (k.herkunft) erkannt.push(`Königin: ${k.herkunft}`);
+  if (k.herkunft) erkannt.push(trf`Königin: ${k.herkunft}`);
   if (k.gezeichnet !== undefined) erkannt.push(k.gezeichnet ? 'gezeichnet' : 'nicht gezeichnet');
   if (k.beschnitten !== undefined) erkannt.push(k.beschnitten ? 'Flügel beschnitten' : 'nicht beschnitten');
-  if (k.linie) erkannt.push(/^Belegstelle/.test(k.linie) ? k.linie : `Linie ${k.linie}`);
+  if (k.linie) erkannt.push(/^Belegstelle/.test(k.linie) ? k.linie : trf`Linie ${k.linie}`);
   volk.koenigin = k;
   const datum = datumFinden(t, heute);
   if (datum) { volk.gegruendet = datum; erkannt.push(/ vorgestern\b/.test(t) ? 'gegründet vorgestern' : 'gegründet gestern'); }
 
   if (!standGenannt) {
     const s = staende.find((x) => x.id === volk.standId);
-    vermutet.push(s ? `Stand ${s.name}` : 'ohne Stand');
+    vermutet.push(s ? trf`Stand ${s.name}` : 'ohne Stand');
   }
-  if (!volk._beuteGenannt) vermutet.push(`Beute ${volk.beute}`);
+  if (!volk._beuteGenannt) vermutet.push(trf`Beute ${volk.beute}`);
   delete volk._beuteGenannt;
   delete volk._farbeGenannt;
   volk.notiz = notizen.join('. ');
@@ -243,7 +244,7 @@ export function volkNeuSatz(r, staende = []) {
   const v = r.volk;
   const s = staende.find((x) => x.id === v.standId);
   const k = v.koenigin || {};
-  const teile = [s ? `Stand ${s.name}` : null, v.herkunft || null, v.beute || null,
-    k.jahr ? `Königin ${k.jahr}${k.rasse ? ` ${k.rasse}` : ''}` : k.rasse ? `Königin ${k.rasse}` : null].filter(Boolean);
-  return `Volk ${v.nummer} angelegt${teile.length ? `: ${teile.join(', ')}` : ''}.`;
+  const teile = [s ? trf`Stand ${s.name}` : null, v.herkunft || null, v.beute || null,
+    k.jahr ? trf`Königin ${k.jahr}${k.rasse ? trf` ${k.rasse}` : ''}` : k.rasse ? trf`Königin ${k.rasse}` : null].filter(Boolean);
+  return trf`Volk ${v.nummer} angelegt${teile.length ? trf`: ${teile.map((x) => tr(x)).join(', ')}` : ''}.`;
 }

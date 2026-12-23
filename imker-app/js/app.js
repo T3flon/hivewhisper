@@ -38,8 +38,9 @@ import { scannerOeffnen, scannerOffen } from './scanner.js';
 import { androidApp, androidVersion, androidErinnerungMoeglich, androidErinnerungenMelden, androidBenachrichtigungErlaubt,
   androidBenachrichtigungAnfragen, androidErinnerungJetzt, androidSpracheKlasse, androidSpracheOhneNetz, androidSicherungAutomatisch } from './android.js';
 import { ansichtNachbearbeiten, diktateZuPruefen, diktate, selbstPlanen, selbstUngesehen } from './nachbearbeiten.js';
+import { ENGLISCH, ORT, spracheGewaehlt, spracheWaehlen, tr, trd, trf } from './i18n.js';
 
-export const VERSION = '1.24.0';
+export const VERSION = '1.26.0';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -74,7 +75,7 @@ const AKTION_TEXT = { durchsicht: 'Durchsicht erfassen', behandlung: 'Behandlung
 function kurzTitel(e) {
   if (e.id === 'varroa') return e.titel.replace(/^Varroa: /, 'Varroa ').replace(/\s*\(.*\)$/, '').replace(' Milben/Tag', '/Tag');
   if (e.id === 'schwarmzellen') return e.titel.replace(/\s*\((.+)\)/, ' $1');
-  if (e.id === 'faulbrut') return e.abgang ? `Faulbrut-Verdacht (${VOLK_STATUS[e.abgang] || e.abgang})` : 'Faulbrut-Verdacht';
+  if (e.id === 'faulbrut') return e.abgang ? trf`Faulbrut-Verdacht (${VOLK_STATUS[e.abgang] || e.abgang})` : 'Faulbrut-Verdacht';
   return e.titel;
 }
 function kurzAktion(e) {
@@ -83,7 +84,7 @@ function kurzAktion(e) {
     varroa: e.stufe === 'dringend' ? 'Sofort behandeln' : 'Behandlung planen', futter: 'Futterwaben geben oder füttern',
     platz: 'Erweitern oder Honigraum geben', schwarmkontrolle: 'In der Schwarmzeit alle 7–9 Tage kontrollieren',
     weiselrichtigkeit: 'Bei der nächsten Durchsicht nach Stiften suchen',
-    'tsk-meldung': `Vorschlag: ${e.vorschlag} ${e.vorschlag === 1 ? 'Volk' : 'Völker'} · Frist 31. Januar`,
+    'tsk-meldung': trf`Vorschlag: ${e.vorschlag} ${e.vorschlag === 1 ? 'Volk' : 'Völker'} · Frist 31. Januar`,
     faulbrut: e.abgang ? 'Anzeigepflichtig: Veterinäramt informieren, dann als gemeldet vermerken' : 'Anzeigepflichtig: Veterinäramt informieren, nichts abgeben',
   }[e.id];
   return k || e.text;
@@ -103,7 +104,7 @@ function abschnitt(titel, inhalt, rechts = null) {
 
 function ampelPille(b) {
   if (!b || !b.stufe) return null;
-  const text = `Varroa ${formatZahl(b.wert, 2)}${b.einheit === '% Befall' ? '\u00a0%' : '/Tag'}`;
+  const text = trf`Varroa ${formatZahl(b.wert, 2)}${b.einheit === '% Befall' ? '\u00a0%' : '/Tag'}`;
   if (b.stufe === 'rot') return alarmPille(text);
   const klasse = { gruen: 'pille-gut', gelb: 'pille-achtung' }[b.stufe];
   return h('span', { class: `pille ${klasse}` }, h('span', { class: `punkt punkt-${b.stufe}` }), text);
@@ -122,10 +123,10 @@ const SIGNAL_KURZ = {
   faulbrut: 'Faulbrut-Verdacht', drohnenbruetig: 'drohnen\u00adbrütig', raeuberei: 'Räuberei',
 };
 function volkSignal(empV, b) {
-  const kurz = (e) => (e.id === 'varroa' ? `Varroa ${e.stufe === 'dringend' ? 'rot' : 'gelb'}` : SIGNAL_KURZ[e.id] || e.titel);
+  const kurz = (e) => (e.id === 'varroa' ? trf`Varroa ${e.stufe === 'dringend' ? 'rot' : 'gelb'}` : SIGNAL_KURZ[e.id] || e.titel);
   for (const [stufe, farbe] of [['dringend', 'rot'], ['warnung', 'gelb']]) {
     const liste = empV.filter((e) => e.stufe === stufe);
-    if (liste.length) return { stufe: farbe, text: `${kurz(liste[0])}${liste.length > 1 ? ` +${liste.length - 1}` : ''}` };
+    if (liste.length) return { stufe: farbe, text: trf`${kurz(liste[0])}${liste.length > 1 ? trf` +${liste.length - 1}` : ''}` };
   }
   if (b && b.stufe === 'gruen') return { stufe: 'gruen', text: 'Varroa ok' };
   return null;
@@ -141,40 +142,40 @@ function eintragZusammenfassung(e) {
     if (e.koeniginGesehen) teile.push('Königin gesehen');
     if (e.stifte) teile.push('Stifte');
     else if (e.stifte === false) teile.push('keine Stifte');
-    if (e.brutbild) teile.push(`Brutbild ${BRUTBILD[e.brutbild] || e.brutbild}`);
-    if (e.besetzteWaben) teile.push(`${e.besetzteWaben} Gassen`);
-    if (e.brutwaben) teile.push(`${e.brutwaben} Brutwaben`);
-    if (e.futter) teile.push(`Futter ${e.futter}`);
+    if (e.brutbild) teile.push(trf`Brutbild ${BRUTBILD[e.brutbild] || e.brutbild}`);
+    if (e.besetzteWaben) teile.push(trf`${e.besetzteWaben} Gassen`);
+    if (e.brutwaben) teile.push(trf`${e.brutwaben} Brutwaben`);
+    if (e.futter) teile.push(trf`Futter ${e.futter}`);
     if (e.platz === 'eng') teile.push('braucht Platz');
-    if (e.weiselzellen && e.weiselzellen !== 'keine') teile.push(`Weiselzellen: ${WEISELZELLEN[e.weiselzellen]}`);
+    if (e.weiselzellen && e.weiselzellen !== 'keine') teile.push(trf`Weiselzellen: ${WEISELZELLEN[e.weiselzellen]}`);
     for (const k of e.krankheit || []) teile.push(KRANKHEITSZEICHEN[k] || k);
     if (e.faulbrutAusgeraeumt) teile.push('Faulbrut-Verdacht ausgeräumt');
     if (e.sanftmut) teile.push(BEWERTUNGEN.sanftmut.stufen[e.sanftmut]);
     for (const m of e.massnahmen || []) teile.push(MASSNAHMEN[m] || m);
   } else if (e.typ === 'varroa') {
     const b = varroaBewertung(e);
-    if (b.wert !== null) teile.push(`${formatZahl(b.wert, 2)} ${b.einheit}${b.stufe ? ` · ${AMPEL_TEXT[b.stufe]}` : ''}`);
-    teile.push(`${e.milben} Milben${e.methode === 'puderzucker' || e.methode === 'auswaschen' ? ` in ${e.gramm || 50} g` : ` in ${e.tage || 1} Tag${(e.tage || 1) > 1 ? 'en' : ''}`}`);
+    if (b.wert !== null) teile.push(trf`${formatZahl(b.wert, 2)} ${b.einheit}${b.stufe ? trf` · ${AMPEL_TEXT[b.stufe]}` : ''}`);
+    teile.push(trf`${e.milben} Milben${e.methode === 'puderzucker' || e.methode === 'auswaschen' ? trf` in ${e.gramm || 50} g` : trf` in ${e.tage || 1} Tag${(e.tage || 1) > 1 ? 'en' : ''}`}`);
     titel = e.methode === 'nachbehandlung' ? 'Milbenfall nach Behandlung' : VARROA_METHODEN[e.methode] ? VARROA_METHODEN[e.methode].replace(' (natürlicher Milbenfall)', '') : 'Varroa';
   } else if (e.typ === 'behandlung') {
     if (e.art === 'biotechnisch') { titel = BIOTECHNIK[e.verfahren] || 'Biotechnische Maßnahme'; } else {
       titel = e.mittel || 'Behandlung';
       if (e.anwendung) teile.push(e.anwendung);
-      if (e.menge) teile.push(`${formatZahl(e.menge)} ${e.einheit || ''}`.trim());
-      if (e.charge) teile.push(`Charge ${e.charge}`);
-      if (e.bis) teile.push(`bis ${formatDatum(e.bis, { jahr: false })}`);
+      if (e.menge) teile.push(trf`${formatZahl(e.menge)} ${e.einheit || ''}`.trim());
+      if (e.charge) teile.push(trf`Charge ${e.charge}`);
+      if (e.bis) teile.push(trf`bis ${formatDatum(e.bis, { jahr: false })}`);
     }
   } else if (e.typ === 'fuetterung') {
-    teile.push(`${formatZahl(e.menge)} kg ${e.futterart || ''}`.trim());
+    teile.push(trf`${formatZahl(e.menge)} kg ${e.futterart || ''}`.trim());
     if (e.zweck) teile.push(e.zweck);
   } else if (e.typ === 'ernte') {
-    teile.push(`${formatZahl(e.menge)} kg${e.sorte ? ` ${e.sorte}` : ''}`);
-    if (e.waben) teile.push(`${e.waben} Waben`);
-    if (e.wassergehalt) teile.push(`${formatZahl(e.wassergehalt)} % Wasser`);
+    teile.push(trf`${formatZahl(e.menge)} kg${e.sorte ? trf` ${e.sorte}` : ''}`);
+    if (e.waben) teile.push(trf`${e.waben} Waben`);
+    if (e.wassergehalt) teile.push(trf`${formatZahl(e.wassergehalt)} % Wasser`);
   } else if (e.typ === 'gewicht') {
     // „Gewicht 32,5 kg“ und darunter die Veränderung zur vorigen Wägung: „−1,2 kg seit 12.10.“
     if (Number(e.kg) > 0) {
-      titel = `Gewicht ${formatZahl(e.kg)} kg`;
+      titel = trf`Gewicht ${formatZahl(e.kg)} kg`;
       const vorher = letzteWaegung(alle('eintraege'), e.volkId, { vor: e });
       if (vorher) teile.push(gewichtAenderungText(e.kg - vorher.kg, vorher.datum, e.datum));
     }
@@ -182,14 +183,14 @@ function eintragZusammenfassung(e) {
     teile.push(e.text);
   } else if (e.typ === 'wanderung') {
     titel = wanderungTitel(e);
-    if (e.gesundheitszeugnisBis) teile.push(`Gesundheitsbescheinigung bis ${formatDatum(e.gesundheitszeugnisBis)}`);
-    return { titel, text: teile.join(' · '), icon: 'stand' };
+    if (e.gesundheitszeugnisBis) teile.push(trf`Gesundheitsbescheinigung bis ${formatDatum(e.gesundheitszeugnisBis)}`);
+    return { titel, text: teile.map((x) => tr(x)).join(' · '), icon: 'stand' };
   } else if (e.typ === 'abgang') {
-    titel = `Volk ${VOLK_STATUS[e.status] || 'abgegangen'}`;
+    titel = trf`Volk ${VOLK_STATUS[e.status] || 'abgegangen'}`;
     teile.push(...abgangText(e));
   }
   if (e.notiz) teile.push(e.notiz);
-  return { titel, text: teile.filter(Boolean).join(' · '), icon: e.typ === 'abgang' ? 'info' : def.icon };
+  return { titel, text: teile.filter(Boolean).map((x) => tr(x)).join(' · '), icon: e.typ === 'abgang' ? 'info' : def.icon };
 }
 
 function faelligKlasse(a) {
@@ -222,7 +223,7 @@ function aufgabeAktion(a, { gross = false } = {}) {
   const v = a.volkId ? hole('voelker', a.volkId) : null;
   if (v && v.status && v.status !== 'aktiv') return null;
   const ziel = v ? `/erfassen/gewicht/${v.id}` : '/erfassen/gewicht';
-  const label = `Gewicht erfassen: ${a.titel}${v ? ` · ${volkBezeichnung(v)}` : ''}`;
+  const label = trf`Gewicht erfassen: ${a.titel}${v ? trf` · ${volkBezeichnung(v)}` : ''}`;
   return gross
     ? h('button.todo-aktion', { type: 'button', 'aria-label': label, onclick: () => gehe(ziel) }, icon('gewicht', 20), h('span', 'Gewicht erfassen'), icon('weiter', 18))
     : h('button.aufgabe-aktion', { type: 'button', 'aria-label': label, onclick: () => gehe(ziel) }, icon('gewicht', 20), h('span', 'Wiegen'));
@@ -272,7 +273,7 @@ const EMP_AKTIONEN = {
     const vorher = betrieb().tskGemeldet ?? null;
     await betriebSpeichern({ tskGemeldet: String(e.jahr) });
     vibrieren('doppelt');
-    toast(`Meldung ${e.jahr} als erledigt vermerkt`, { aktion: 'Rückgängig', nurHier: true, beiAktion: () => betriebSpeichern({ tskGemeldet: vorher }).then(neuZeichnen) });
+    toast(trf`Meldung ${e.jahr} als erledigt vermerkt`, { aktion: 'Rückgängig', nurHier: true, beiAktion: () => betriebSpeichern({ tskGemeldet: vorher }).then(neuZeichnen) });
     neuZeichnen();
   },
   // Faulbrut-Verdacht eines abgegangenen Volkes ans Veterinäramt gemeldet: Datum der Verdachts-Durchsicht am Volk
@@ -286,7 +287,7 @@ const EMP_AKTIONEN = {
     }
     if (!vorher.length) return;
     vibrieren('doppelt');
-    toast(`Faulbrut-Meldung vermerkt: ${vorher.map((v) => `Volk ${v.nummer}`).join(', ')}`, { aktion: 'Rückgängig', dauer: 8000, nurHier: true,
+    toast(trf`Faulbrut-Meldung vermerkt: ${vorher.map((v) => trf`Volk ${v.nummer}`).map((x) => tr(x)).join(', ')}`, { aktion: 'Rückgängig', dauer: 8000, nurHier: true,
       beiAktion: async () => { for (const v of vorher) await speichere('voelker', v); neuZeichnen(); } });
     neuZeichnen();
   },
@@ -319,7 +320,7 @@ async function erfassenFuer(typ, ids) {
   }
   const voelker = ids.map((id) => hole('voelker', id)).filter(Boolean).sort(nachNummer);
   const id = await dialog({
-    titel: `${TYPEN[typ].titel} – welches Volk?`,
+    titel: trf`${TYPEN[typ].titel} – welches Volk?`,
     knoepfe: [...voelker.map((v) => ({ text: volkBezeichnung(v), wert: v.id })), { text: 'Abbrechen', wert: null }],
   });
   if (id) gehe(`/erfassen/${typ}/${id}`);
@@ -330,17 +331,17 @@ async function erfassenFuer(typ, ids) {
 // Die Namen nennen die Empfehlung, damit Screenreader die Knöpfe mehrerer Karten unterscheiden.
 function todoKnoepfe(gruppe) {
   const e = gruppe[0];
-  const bezug = gruppe.length > 1 ? `${e.titel} · ${gruppe.length} Völker` : e.volkId ? `${e.titel} · ${volkName(e.volkId)}` : e.titel;
+  const bezug = gruppe.length > 1 ? trf`${e.titel} · ${gruppe.length} Völker` : e.volkId ? trf`${e.titel} · ${volkName(e.volkId)}` : e.titel;
   const aktionen = empfehlungAktionen(gruppe).map((a) => (a.href
-    ? h('a.todo-aktion', { href: a.href, 'aria-label': `${a.text}: ${bezug}` }, a.icon, h('span', a.text))
-    : h('button.todo-aktion', { type: 'button', 'aria-label': `${a.text}: ${bezug}`, onclick: a.onclick }, a.icon, h('span', a.text), a.ohnePfeil ? null : icon('weiter', 18))));
+    ? h('a.todo-aktion', { href: a.href, 'aria-label': trf`${a.text}: ${bezug}` }, a.icon, h('span', a.text))
+    : h('button.todo-aktion', { type: 'button', 'aria-label': trf`${a.text}: ${bezug}`, onclick: a.onclick }, a.icon, h('span', a.text), a.ohnePfeil ? null : icon('weiter', 18))));
   // Dringende Alarme bleiben trotz Aufgabe stehen: dann statt „Als Aufgabe merken“ der Verweis auf die Aufgabe
   const gemerkt = gemerkteAufgabe(gruppe);
   return h('div.todo-knoepfe.nicht-drucken', aktionen,
-    e.stufe !== 'dringend' ? h('button.btn.todo-neben', { type: 'button', 'data-aktion': 'spaeter', 'aria-label': `Später: ${bezug}`, onclick: (ev) => mitFokusDanach(ev.currentTarget, () => empfehlungSpaeter(gruppe)) }, icon('kalender', 18), h('span', 'Später')) : null,
+    e.stufe !== 'dringend' ? h('button.btn.todo-neben', { type: 'button', 'data-aktion': 'spaeter', 'aria-label': trf`Später: ${bezug}`, onclick: (ev) => mitFokusDanach(ev.currentTarget, () => empfehlungSpaeter(gruppe)) }, icon('kalender', 18), h('span', 'Später')) : null,
     e.merken === false ? null : gemerkt
-      ? h('button.btn.todo-neben', { type: 'button', 'data-aktion': 'aufgabe-gemerkt', 'aria-label': `Als Aufgabe gemerkt, Aufgabe öffnen: ${bezug}`, onclick: () => aufgabeBearbeiten(gemerkt) }, icon('haken', 18), h('span.todo-neben-lang', 'Als Aufgabe gemerkt'), h('span.todo-neben-kurz', 'Gemerkt'))
-      : h('button.btn.todo-neben', { type: 'button', 'data-aktion': 'aufgabe', 'aria-label': `Als Aufgabe merken: ${bezug}`, onclick: (ev) => mitFokusDanach(ev.currentTarget, () => empfehlungAlsAufgabe(gruppe, volkName)) }, icon('aufgaben', 18), h('span.todo-neben-lang', 'Als Aufgabe merken'), h('span.todo-neben-kurz', 'Merken')),
+      ? h('button.btn.todo-neben', { type: 'button', 'data-aktion': 'aufgabe-gemerkt', 'aria-label': trf`Als Aufgabe gemerkt, Aufgabe öffnen: ${bezug}`, onclick: () => aufgabeBearbeiten(gemerkt) }, icon('haken', 18), h('span.todo-neben-lang', 'Als Aufgabe gemerkt'), h('span.todo-neben-kurz', 'Gemerkt'))
+      : h('button.btn.todo-neben', { type: 'button', 'data-aktion': 'aufgabe', 'aria-label': trf`Als Aufgabe merken: ${bezug}`, onclick: (ev) => mitFokusDanach(ev.currentTarget, () => empfehlungAlsAufgabe(gruppe, volkName)) }, icon('aufgaben', 18), h('span.todo-neben-lang', 'Als Aufgabe merken'), h('span.todo-neben-kurz', 'Merken')),
     e.id === 'faulbrut' ? vetGeaendertHinweis() : null);
 }
 
@@ -378,9 +379,9 @@ function todoKarte(emp, modus = 'heute') {
   // Alarm wie auf „Heute“: Beute mit Warn-Badge, Titel nennt zuerst das Volk, darunter eine Zeile Handlung
   const dringend = emp.stufe === 'dringend';
   return h('div.todo', { 'data-stufe': emp.stufe },
-    h('button.beute-knopf', { type: 'button', 'aria-label': `Stockkarte ${volkName(emp.volkId)}`, onclick: stockkarte }, dringend ? beutenAlarm([emp], 'klein') : beuteKachel(v, 'klein')),
-    h('button.todo-titel.todo-titel-knopf', { type: 'button', onclick: stockkarte }, festText(dringend ? `${volkName(emp.volkId)} – ${kurzTitel(emp)}` : emp.titel)),
-    h('span.todo-text', festText(dringend ? kurzAktion(emp) : `${volkName(emp.volkId)} · ${emp.text}`)),
+    h('button.beute-knopf', { type: 'button', 'aria-label': trf`Stockkarte ${volkName(emp.volkId)}`, onclick: stockkarte }, dringend ? beutenAlarm([emp], 'klein') : beuteKachel(v, 'klein')),
+    h('button.todo-titel.todo-titel-knopf', { type: 'button', onclick: stockkarte }, festText(dringend ? trf`${volkName(emp.volkId)} – ${kurzTitel(emp)}` : emp.titel)),
+    h('span.todo-text', festText(dringend ? kurzAktion(emp) : trf`${volkName(emp.volkId)} · ${emp.text}`)),
     todoKnoepfe([emp]));
 }
 
@@ -397,7 +398,7 @@ function empfehlungenGruppiert(liste) {
     const gleicherText = g.every((e) => e.text === g[0].text);
     return h('div.todo', { 'data-stufe': g[0].stufe },
       h('span.todo-voelker', g.map((e) => h('button', { type: 'button', class: 'beute-knopf', 'aria-label': volkName(e.volkId), onclick: () => gehe(`/volk/${e.volkId}`) }, beuteKachel(hole('voelker', e.volkId), 'klein')))),
-      h('span.todo-titel', festText(`${g[0].titel} · ${g.length} Völker`)),
+      h('span.todo-titel', festText(trf`${g[0].titel} · ${g.length} Völker`)),
       h('span.todo-text', festText(gleicherText ? g[0].text : 'Tippe auf ein Volk, um die Stockkarte zu öffnen.')),
       todoKnoepfe(g));
   });
@@ -431,12 +432,12 @@ function ansichtHeute() {
   }
 
   // Kopf: Datum einzeilig, darunter die Phase des Bienenjahres – knapp, damit Alarme über den Falz passen
-  const datum = `${d.toLocaleDateString('de-DE', { weekday: 'long' })}, ${d.getDate()}. ${MONATE[d.getMonth()]}`;
+  const datum = trd`${d.toLocaleDateString(ORT, { weekday: 'long' })}, ${d.getDate()}. ${MONATE[d.getMonth()]}`;
   const held = (fokus) => h('section.held',
     h('div.held-flaeche',
       h('h1.held-datum', datum),
       h('p.held-phase', h('span.held-phase-punkt'), h('span', monat.phase),
-        monat.phase.includes(phase.name) ? null : h('span.held-phase-leise', `Varroa: ${phase.name}`))),
+        monat.phase.includes(phase.name) ? null : h('span.held-phase-leise', trf`Varroa: ${phase.name}`))),
     fokus.el);
 
   // Zurückgestellte Empfehlungen („Später“, „Als Aufgabe merken“) erscheinen hier nicht
@@ -470,7 +471,7 @@ function ansichtHeute() {
     return h('button.volk-kachel', { type: 'button', 'data-stufe': sig ? sig.stufe : null, onclick: () => gehe(`/volk/${v.id}`) },
       h('span.volk-kachel-kopf',
         beuteKachel(v, 'mittel'),
-        h('span.volk-name', v.name || `Volk ${v.nummer}`)),
+        h('span.volk-name', v.name || trf`Volk ${v.nummer}`)),
       h('span.volk-kachel-info',
         h('span.volk-kachel-label', 'Durchsicht'),
         h('span.volk-kachel-wert', ds ? relativesDatum(ds.datum, t) : 'noch keine')),
@@ -488,7 +489,7 @@ function ansichtHeute() {
       chargeFragen.length ? h('div.stapel.charge-fragen', chargeFragen) : null,
       vorschauBand(),
       sicherung,
-      fokus.ruhig ? null : abschnitt(anzahlRest ? `Außerdem zu tun · ${anzahlRest}` : 'Außerdem zu tun',
+      fokus.ruhig ? null : abschnitt(anzahlRest ? trf`Außerdem zu tun · ${anzahlRest}` : 'Außerdem zu tun',
         anzahlRest ? zuTun : h('p.leise.ohne-rand', 'Sonst steht gerade nichts an.'),
         h('button.abschnitt-link', { type: 'button', onclick: () => gehe('/aufgaben'), 'aria-label': 'Alle Aufgaben' }, h('span', 'Alle', h('span.breit-nur', '\u00a0Aufgaben')))),
       wetterHeute(voelker),
@@ -496,7 +497,7 @@ function ansichtHeute() {
         voelker.length ? h('button.abschnitt-link.qr-link', { type: 'button', onclick: () => scannerOeffnen(), 'aria-label': 'QR-Aufkleber scannen' }, icon('qr', 20), h('span', 'QR')) : null,
         rundgangMoeglich() ? h('button.abschnitt-link', { type: 'button', onclick: () => rundgangWaehlen() }, 'Rundgang') : null,
         h('button.abschnitt-link', { type: 'button', onclick: () => gehe('/voelker') }, 'Liste'))),
-      abschnitt(`Im ${monat ? MONATE[monat.monat - 1] : ''}`, h('button.karte.karte-klickbar.monat-karte', { type: 'button', onclick: () => gehe(`/bienenjahr/${d.getMonth() + 1}`) },
+      abschnitt(trf`Im ${monat ? MONATE[monat.monat - 1] : ''}`, h('button.karte.karte-klickbar.monat-karte', { type: 'button', onclick: () => gehe(`/bienenjahr/${d.getMonth() + 1}`) },
         h('p.monat-kern', monat.kern),
         h('ul.liste-punkte', monat.arbeiten.slice(0, 3).map((a) => h('li', a))),
         h('span.text-link', 'Ganzen Monat ansehen', icon('weiter', 18))))),
@@ -509,7 +510,7 @@ function wetterHeute(voelker) {
   const zahl = (s) => voelker.filter((v) => v.standId === s.id).length;
   const stand = alle('staende').filter(zahl).sort((a, b) => zahl(b) - zahl(a) || a.name.localeCompare(b.name, 'de'))[0];
   if (!stand) return null;
-  return abschnitt(`Wetter · ${stand.name}`, wetterBand(stand, { positionSpeichern: () => positionSpeichern(stand) }),
+  return abschnitt(trf`Wetter · ${stand.name}`, wetterBand(stand, { positionSpeichern: () => positionSpeichern(stand) }),
     h('button.abschnitt-link', { type: 'button', onclick: () => gehe('/staende') }, 'Stände'));
 }
 
@@ -534,10 +535,10 @@ function heuteFokus(emp, auf, t) {
   const liste = [...gruppen.entries()].sort((a, b) => (rang[a[1][0].stufe] ?? 3) - (rang[b[1][0].stufe] ?? 3));
   const [schluessel, g] = liste[0] || [null, null];
   const ueber = auf.filter((a) => a.faellig && a.faellig < t);
-  const gruppenText = (gr) => (gr.length > 1 ? gr.map((e) => `Volk ${(hole('voelker', e.volkId) || {}).nummer || '?'}`).join(', ') : volkName(gr[0].volkId));
+  const gruppenText = (gr) => (gr.length > 1 ? gr.map((e) => trf`Volk ${(hole('voelker', e.volkId) || {}).nummer || '?'}`).map((x) => tr(x)).join(', ') : volkName(gr[0].volkId));
   // Empfehlung ohne Volk (z. B. Meldung an die Tierseuchenkasse): Symbol statt Beute, Text statt Volkname
   const ohneVolk = (gr) => gr.length === 1 && !gr[0].volkId;
-  const zeileTitel = (gr) => (gr.length > 1 ? `${kurzTitel(gr[0])} · ${gr.length} Völker` : ohneVolk(gr) ? kurzTitel(gr[0]) : `${volkName(gr[0].volkId)} – ${kurzTitel(gr[0])}`);
+  const zeileTitel = (gr) => (gr.length > 1 ? trf`${kurzTitel(gr[0])} · ${gr.length} Völker` : ohneVolk(gr) ? kurzTitel(gr[0]) : trf`${volkName(gr[0].volkId)} – ${kurzTitel(gr[0])}`);
   const zeileLead = (gr, groesse, alarm) => (ohneVolk(gr) ? h('span.fokus-icon', icon(gr[0].stufe === 'hinweis' ? 'info' : 'warnung', 24)) : beutenAlarm(gr, groesse, alarm));
   const zeileZiel = (gr) => (gr.length > 1 || ohneVolk(gr) ? '/aufgaben' : `/volk/${gr[0].volkId}`);
   const ausGruppe = () => {
@@ -549,7 +550,7 @@ function heuteFokus(emp, auf, t) {
       stufe: g[0].stufe,
       label: dringend ? 'Jetzt wichtig' : 'Als Nächstes',
       titel: zeileTitel(g),
-      text: g.length > 1 ? `${gruppenText(g)} · ${kurzAktion(g[0])}` : kurzAktion(g[0]),
+      text: g.length > 1 ? trf`${gruppenText(g)} · ${kurzAktion(g[0])}` : kurzAktion(g[0]),
       lead: zeileLead(g, 'mittel', dringend),
       onclick: () => gehe(ziel),
       // Wie die Zu-tun-Karten: direkt erfassen, „Später“, „Als Aufgabe merken“
@@ -563,7 +564,7 @@ function heuteFokus(emp, auf, t) {
       stufe: ueberfaellig ? 'warnung' : 'hinweis',
       label: ueberfaellig ? 'Überfällig' : 'Als Nächstes',
       titel: a.titel,
-      text: `Aufgabe · fällig ${relativesDatum(a.faellig, t)}${a.volkId && hole('voelker', a.volkId) ? ` · ${volkName(a.volkId)}` : ''}`,
+      text: trf`Aufgabe · fällig ${relativesDatum(a.faellig, t)}${a.volkId && hole('voelker', a.volkId) ? trf` · ${volkName(a.volkId)}` : ''}`,
       lead: h('span.fokus-icon', icon(WIEGEN_AUFGABE.test(a.titel || '') ? 'gewicht' : 'aufgaben', 24)),
       onclick: () => aufgabeOeffnen(a),
       knoepfe: aufgabeAktion(a) ? h('div.todo-knoepfe.nicht-drucken', aufgabeAktion(a, { gross: true })) : null,
@@ -595,11 +596,11 @@ function heuteFokus(emp, auf, t) {
     ? h('div.fokus.fokus-mit-knoepfen', { 'data-stufe': f.stufe }, h('button.fokus-koerper', { type: 'button', onclick: f.onclick }, koerper), f.knoepfe)
     : h('button.fokus', { type: 'button', 'data-stufe': f.stufe, onclick: f.onclick }, koerper);
   const alarme = weitere.length ? h('div.alarm-liste',
-    h('p.alarm-kopf', weitere.length === 1 ? '+1 weiterer Alarm' : `+${weitere.length} weitere Alarme`),
+    h('p.alarm-kopf', weitere.length === 1 ? '+1 weiterer Alarm' : trf`+${weitere.length} weitere Alarme`),
     weitere.map(([, gr]) => h('button.alarm-zeile', { type: 'button', onclick: () => gehe(zeileZiel(gr)) },
       ohneVolk(gr) ? icon('warnung', 22) : beutenAlarm(gr, 'klein'),
       h('span.alarm-text', h('strong', festText(zeileTitel(gr))),
-        h('span', festText(gr.length > 1 ? `${gruppenText(gr)} · ${kurzAktion(gr[0])}` : kurzAktion(gr[0])))),
+        h('span', festText(gr.length > 1 ? trf`${gruppenText(gr)} · ${kurzAktion(gr[0])}` : kurzAktion(gr[0])))),
       icon('weiter', 20)))) : null;
   return {
     gruppe: f.gruppe || null,
@@ -742,7 +743,7 @@ function sicherungsHinweis() {
   if (vet) {
     hinweise.push(h('div.hinweis.hinweis-achtung', { style: { marginTop: '16px' } }, icon('warnung', 20),
       h('div.wachsen.stapel',
-        h('p', h('strong', `Neue Nummer fürs Veterinäramt: ${vet.anzeige || vet.nummer}. `), `Am ${formatDatum(vet.am)} über Abgleich oder Sicherung geändert, vorher ${vet.alt}. Bitte prüfen.`),
+        h('p', h('strong', trf`Neue Nummer fürs Veterinäramt: ${vet.anzeige || vet.nummer}. `), trf`Am ${formatDatum(vet.am)} über Abgleich oder Sicherung geändert, vorher ${vet.alt}. Bitte prüfen.`),
         h('div.knopfreihe', knopf('Nummer prüfen', () => gehe('/einstellungen'), { icon: 'stift' })))));
   }
   // Von der KI selbst berichtigt (seit 1.10.0): einmal zeigen, bis „Nachbearbeiten“ geöffnet wurde
@@ -750,7 +751,7 @@ function sicherungsHinweis() {
   if (berichtigt) {
     hinweise.push(h('div.hinweis', { style: { marginTop: '16px' } }, icon('haken', 20),
       h('div.wachsen.stapel',
-        h('p', h('strong', `${berichtigt === 1 ? 'Ein Diktat' : `${berichtigt} Diktate`} hat die KI berichtigt. `), 'Vorher und nachher ansehen – und bei Bedarf zurücknehmen.'),
+        h('p', h('strong', trf`${berichtigt === 1 ? 'Ein Diktat' : trf`${berichtigt} Diktate`} hat die KI berichtigt. `), 'Vorher und nachher ansehen – und bei Bedarf zurücknehmen.'),
         h('div.knopfreihe', knopf('Ansehen', () => gehe('/nachbearbeiten'), { icon: 'weiter' })))));
   }
   // Diktate, die der Server gedeutet hat: zu Hause nachbearbeiten
@@ -758,14 +759,14 @@ function sicherungsHinweis() {
   if (nachbearbeiten) {
     hinweise.push(h('div.hinweis', { style: { marginTop: '16px' } }, icon('mikro', 20),
       h('div.wachsen.stapel',
-        h('p', h('strong', `${nachbearbeiten === 1 ? 'Ein Diktat' : `${nachbearbeiten} Diktate`} nachbearbeiten. `), 'Die KI hat deine Sprachnachrichten gründlich gedeutet – Vorschläge und Rückfragen prüfen.'),
+        h('p', h('strong', trf`${nachbearbeiten === 1 ? 'Ein Diktat' : trf`${nachbearbeiten} Diktate`} nachbearbeiten. `), 'Die KI hat deine Sprachnachrichten gründlich gedeutet – Vorschläge und Rückfragen prüfen.'),
         h('div.knopfreihe', knopf('Nachbearbeiten', () => gehe('/nachbearbeiten'), { icon: 'weiter' })))));
   }
   if (s.url && s.token && s.fehlerSeit && Date.now() - new Date(s.fehlerSeit).getTime() > 24 * 3600 * 1000) {
-    const seit = new Date(s.fehlerSeit).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+    const seit = new Date(s.fehlerSeit).toLocaleString(ORT, { dateStyle: 'short', timeStyle: 'short' });
     hinweise.push(h('div.hinweis.hinweis-achtung', { style: { marginTop: '16px' } }, icon('warnung', 20),
       h('div.wachsen.stapel',
-        h('p', h('strong', `Abgleich mit dem Server klappt seit ${seit} nicht. `), s.fehler || 'Änderungen liegen nur auf diesem Gerät.'),
+        h('p', h('strong', trf`Abgleich mit dem Server klappt seit ${seit} nicht. `), s.fehler || 'Änderungen liegen nur auf diesem Gerät.'),
         h('div.knopfreihe', knopf('Server-Verbindung prüfen', () => gehe('/daten'), { icon: 'sync' })))));
   }
   if (speicherInfo && !window.IMKER_VORSCHAU && istIOS() && !speicherInfo.standalone && !speicherInfo.persistiert) {
@@ -843,7 +844,7 @@ function volkKarte(v, t) {
     beuteKachel(v),
     h('span.wachsen',
       h('span.volk-name', festText(volkBezeichnung(v))),
-      h('span.volk-meta.teile', koeniginInfo(v, { kurz: true }), v.beute ? h('span', v.beute) : null, h('span', festText(ds ? `Durchsicht ${relativesDatum(ds.datum, t)}` : 'keine Durchsicht'))),
+      h('span.volk-meta.teile', koeniginInfo(v, { kurz: true }), v.beute ? h('span', v.beute) : null, h('span', festText(ds ? trf`Durchsicht ${relativesDatum(ds.datum, t)}` : 'keine Durchsicht'))),
       pillen.length ? h('span.volk-pillen', pillen.map(([, el]) => el)) : null),
     icon('weiter', 20));
 }
@@ -856,7 +857,7 @@ function volkKarteSicher(v, t) {
   } catch (err) {
     console.warn('Volk-Karte nicht darstellbar', v && v.id, err);
     return h('button.volk-karte', { type: 'button', onclick: () => gehe(`/volk/${v.id}/bearbeiten`) },
-      h('span.wachsen', h('span.volk-name', `Volk ${v.nummer || '?'} – Daten fehlerhaft, tippen zum Bearbeiten`)),
+      h('span.wachsen', h('span.volk-name', trf`Volk ${v.nummer || '?'} – Daten fehlerhaft, tippen zum Bearbeiten`)),
       icon('weiter', 20));
   }
 }
@@ -882,10 +883,10 @@ function ansichtVoelker() {
     h('div.knopfreihe.aktionszeile.voelker-aktionen', knopf('Volk anlegen', () => gehe('/volk-neu'), { art: 'btn-primaer', icon: 'plus' }), knopf('Stände', () => gehe('/staende'), { icon: 'stand' }),
       alleV.length ? knopf('QR-Aufkleber scannen', () => scannerOeffnen(), { icon: 'qr', art: 'voelker-qr' }) : null),
     handlung ? h('div.filter-zeile', h('button.filter-chip', { type: 'button', 'aria-pressed': String(nurHandlung), onclick: () => { nurHandlung = !nurHandlung; neuZeichnen(); } },
-      icon('warnung', 18), h('span', `Handlungsbedarf · ${handlung}`))) : null,
+      icon('warnung', 18), h('span', trf`Handlungsbedarf · ${handlung}`))) : null,
     !alleV.length ? h('div', { style: { marginTop: '18px' } }, leer('Noch keine Völker', 'Lege dein erstes Volk an. Nummer und Beutenfarbe helfen dir, es am Stand wiederzufinden.')) : null,
-    gruppen.map(([s, liste]) => abschnitt(s ? `${s.name} · ${liste.length}` : `Ohne Stand · ${liste.length}`, h('div.liste-gruppiert', liste.map((v) => karten.get(v.id))))),
-    inaktiv ? h('div', { style: { marginTop: '18px' } }, knopf(g.inaktiveZeigen ? 'Inaktive ausblenden' : `${inaktiv} ${inaktiv === 1 ? 'inaktives Volk' : 'inaktive Völker'} zeigen`, async () => { await geraetSpeichern({ inaktiveZeigen: !g.inaktiveZeigen }); neuZeichnen(); }, { art: 'btn-leise' })) : null);
+    gruppen.map(([s, liste]) => abschnitt(s ? trf`${s.name} · ${liste.length}` : trf`Ohne Stand · ${liste.length}`, h('div.liste-gruppiert', liste.map((v) => karten.get(v.id))))),
+    inaktiv ? h('div', { style: { marginTop: '18px' } }, knopf(g.inaktiveZeigen ? 'Inaktive ausblenden' : trf`${inaktiv} ${inaktiv === 1 ? 'inaktives Volk' : 'inaktive Völker'} zeigen`, async () => { await geraetSpeichern({ inaktiveZeigen: !g.inaktiveZeigen }); neuZeichnen(); }, { art: 'btn-leise' })) : null);
   return { titel: 'Völker', inhalt };
 }
 
@@ -911,7 +912,7 @@ function ansichtVolk(id) {
     h('div.volk-kopf',
       beuteKachel(v, 'gross'),
       h('div.wachsen.stapel', { style: { gap: '4px' } },
-        h('h1', h('span', `Volk\u00a0${v.nummer}`), v.name ? h('span.nur-sr', ' · ') : null, v.name ? h('span.volk-kopf-name', v.name) : null),
+        h('h1', h('span', trf`Volk\u00a0${v.nummer}`), v.name ? h('span.nur-sr', ' · ') : null, v.name ? h('span.volk-kopf-name', v.name) : null),
         h('div.volk-meta.teile', standName(v.standId) ? h('span', standName(v.standId)) : null, v.beute ? h('span', v.beute) : null, v.status && v.status !== 'aktiv' ? h('span', VOLK_STATUS[v.status]) : null)),
       knopf('', () => gehe(`/volk/${v.id}/bearbeiten`), { icon: 'stift', label: 'Volk bearbeiten', art: 'btn-leise' })),
     h('div.volk-koenigin', koeniginInfo(v)),
@@ -923,7 +924,7 @@ function ansichtVolk(id) {
   const rangE = { dringend: 0, warnung: 1, hinweis: 2 };
   const empSortiert = [...emp].sort((a, b) => (rangE[a.stufe] ?? 3) - (rangE[b.stufe] ?? 3));
   const durchsichtFaellig = emp.some((e) => ['durchsicht', 'schwarmkontrolle', 'erste-durchsicht'].includes(e.id))
-    || auf.some((a) => /durchsicht/i.test(a.titel) && a.faellig && a.faellig <= t);
+    || auf.some((a) => /durchsicht|inspect/i.test(a.titel) && a.faellig && a.faellig <= t);
   const zielE = empSortiert.find((e) => e.stufe !== 'hinweis' && AKTION_ZU[e.id]);
   const haupt = zielE ? { typ: AKTION_ZU[zielE.id], alarm: zielE.stufe === 'dringend' } : durchsichtFaellig ? { typ: 'durchsicht', alarm: false } : null;
   const schnell = h('div.schnell', Object.entries(TYPEN).map(([typ, def]) => {
@@ -945,21 +946,21 @@ function ansichtVolk(id) {
   const wgVorher = wg ? letzteWaegung(ev, v.id, { vor: wg }) : null;
   const dsWert = ds ? tageWert(ds.datum, t) : ['–', ''];
   const kennzahlen = h('div.kennzahlen',
-    kennzahl('Durchsicht', dsWert[0], ds ? [ds.besetzteWaben ? `${ds.besetzteWaben}\u00a0Gassen` : null, ds.brutwaben ? `${ds.brutwaben}\u00a0Brutwaben` : null].filter(Boolean).join(' · ') : 'noch keine', { einheit: dsWert[1] }),
-    kennzahl('Varroa', b && b.wert !== null ? formatZahl(b.wert, 2) : '–', b ? `${b.stufe ? AMPEL_TEXT[b.stufe] : b.phase} · ${relativesDatum(vd.datum, t)}` : 'keine Messung', { einheit: b && b.wert !== null ? (b.einheit === '% Befall' ? '%' : 'pro Tag') : '', stufe: b && b.stufe }),
-    wg ? kennzahl('Gewicht', formatZahl(wg.kg), [wgVorher ? gewichtAenderungText(wg.kg - wgVorher.kg, wgVorher.datum, wg.datum) : null, relativesDatum(wg.datum, t)].filter(Boolean).join(' · '), { einheit: 'kg' }) : null,
+    kennzahl('Durchsicht', dsWert[0], ds ? [ds.besetzteWaben ? trf`${ds.besetzteWaben}\u00a0Gassen` : null, ds.brutwaben ? trf`${ds.brutwaben}\u00a0Brutwaben` : null].filter(Boolean).map((x) => tr(x)).join(' · ') : 'noch keine', { einheit: dsWert[1] }),
+    kennzahl('Varroa', b && b.wert !== null ? formatZahl(b.wert, 2) : '–', b ? trf`${b.stufe ? AMPEL_TEXT[b.stufe] : b.phase} · ${relativesDatum(vd.datum, t)}` : 'keine Messung', { einheit: b && b.wert !== null ? (b.einheit === '% Befall' ? '%' : 'pro Tag') : '', stufe: b && b.stufe }),
+    wg ? kennzahl('Gewicht', formatZahl(wg.kg), [wgVorher ? gewichtAenderungText(wg.kg - wgVorher.kg, wgVorher.datum, wg.datum) : null, relativesDatum(wg.datum, t)].filter(Boolean).map((x) => tr(x)).join(' · '), { einheit: 'kg' }) : null,
     kennzahl('Honigraum', honigraumAktiv(ev) ? 'aufgesetzt' : 'nicht auf', '', { text: true }),
-    kennzahl(`Honig ${jahr}`, formatZahl(summe(ev, 'ernte', 'menge', `${jahr}-01-01`, `${jahr}-12-31`)), '', { einheit: 'kg' }),
+    kennzahl(trf`Honig ${jahr}`, formatZahl(summe(ev, 'ernte', 'menge', `${jahr}-01-01`, `${jahr}-12-31`)), '', { einheit: 'kg' }),
     kennzahl('Futter seit Juli', formatZahl(summe(ev, 'fuetterung', 'menge', `${jahr}-07-01`, t)), '', { einheit: 'kg' }),
-    kennzahl(`Beurteilung ${jahr}`, bew.length ? bew.map(([, w]) => formatZahl(w)).join('\u202f/\u202f') : '–', bew.length ? bew.map(([k]) => BEWERTUNGEN[k].titel).join(' · ') : 'Sanftmut · Wabensitz · Schwarmtrieb', { text: true }));
+    kennzahl(trf`Beurteilung ${jahr}`, bew.length ? bew.map(([, w]) => formatZahl(w)).join('\u202f/\u202f') : '–', bew.length ? bew.map(([k]) => BEWERTUNGEN[k].titel).map((x) => tr(x)).join(' · ') : 'Sanftmut · Wabensitz · Schwarmtrieb', { text: true }));
 
   const varroaWerte = ev.filter((e) => e.typ === 'varroa' && (e.methode || 'gemuell') === 'gemuell' && tageZwischen(e.datum, t) <= 365).reverse();
   // Inaktives Volk: Band mit Datum und Ursache statt Schnellerfassung
   const abgang = inaktiv ? letzterAbgang(v.id) : null;
   const seit = v.statusDatum || (abgang && abgang.datum);
   const inaktivBand = inaktiv ? h('div.hinweis.volk-inaktiv', { role: 'status' }, icon('info', 20),
-    h('p.wachsen', h('strong', festText(`${(VOLK_STATUS[v.status] || v.status).replace(/^./, (c) => c.toUpperCase())} ${seit ? `am ${formatDatum(seit)}` : '– Datum unbekannt'}`)),
-      abgang && abgang.ursache ? ` (${ABGANG_URSACHEN[abgang.ursache] || abgang.ursache})` : ''),
+    h('p.wachsen', h('strong', festText(trf`${(VOLK_STATUS[v.status] || v.status).replace(/^./, (c) => c.toUpperCase())} ${seit ? trf`am ${formatDatum(seit)}` : '– Datum unbekannt'}`)),
+      abgang && abgang.ursache ? trf` (${ABGANG_URSACHEN[abgang.ursache] || abgang.ursache})` : ''),
     knopf('Wieder aktivieren', () => volkReaktivieren(v), { aktion: 'reaktivieren' })) : null;
 
   const inhalt = h('div',
@@ -974,7 +975,7 @@ function ansichtVolk(id) {
     varroaWerte.length >= 2 ? abschnitt('Varroa-Verlauf (Milben pro Tag)', h('div.karte.diagramm', varroaDiagramm(varroaWerte))) : null,
     v.notiz ? abschnitt('Notiz zum Volk', h('p.karte', { style: { margin: 0, whiteSpace: 'pre-wrap' } }, v.notiz)) : null,
     Array.isArray(v.koeniginnen) && v.koeniginnen.length ? abschnitt('Königinnen', koeniginnenListe(v, ev)) : null,
-    abschnitt(`Stockkarte · ${ev.length}`, ev.length ? h('div.chronik', ev.map((e) => {
+    abschnitt(trf`Stockkarte · ${ev.length}`, ev.length ? h('div.chronik', ev.map((e) => {
       const z = eintragZusammenfassung(e);
       // Wanderung und Abgang haben kein Eintragsformular, sondern ihren Dialog
       const oeffnen = e.typ === 'wanderung' ? () => wanderungBearbeiten(e) : e.typ === 'abgang' ? () => volkAufloesen(v, { eintrag: e }) : () => gehe(`/eintrag/${e.id}`);
@@ -983,26 +984,26 @@ function ansichtVolk(id) {
         h('span.chronik-titel', festText(z.titel)),
         h('span.chronik-datum', formatDatum(e.datum, { jahr: !e.datum.startsWith(jahr) })),
         z.text ? h('span.chronik-text', teileListe(z.text.split(' · '))) : null,
-        e.sprachtext ? h('span.chronik-gesprochen', icon('mikro', 14), h('span', `Gesprochen: „${kuerzen(e.sprachtext, 140)}“`,
-          e.deutung ? h('span.chronik-deutung', ` · gedeutet: ${e.deutung === 'ki' ? 'KI' : 'Regeln'}`) : null)) : null);
+        e.sprachtext ? h('span.chronik-gesprochen', icon('mikro', 14), h('span', trf`Gesprochen: „${kuerzen(e.sprachtext, 140)}“`,
+          e.deutung ? h('span.chronik-deutung', trf` · gedeutet: ${e.deutung === 'ki' ? 'KI' : 'Regeln'}`) : null)) : null);
     })) : leer('Noch keine Einträge', 'Tippe oben auf „Durchsicht“ oder sprich einfach los: „Durchsicht, Königin gesehen, acht Waben“.')));
   return { titel: 'Stockkarte', zurueck: '/voelker', inhalt, volkId: v.id };
 }
 
 function kuerzen(text, max) {
   const t = String(text || '');
-  return t.length <= max ? t : `${t.slice(0, max - 1).replace(/\s+\S*$/, '')} …`;
+  return t.length <= max ? t : trf`${t.slice(0, max - 1).replace(/\s+\S*$/, '')} …`;
 }
 
 // Kopf der Stockkarte: „Abstammung: aus Volk 2 (Frieda)“ und „Ableger: Volk 7, Volk 8“ als Links
 function volkAbstammung(v) {
-  const link = (x) => h('button.text-link', { type: 'button', onclick: () => gehe(`/volk/${x.id}`) }, `Volk\u00a0${x.nummer}${x.name ? ` (${x.name})` : ''}`);
+  const link = (x) => h('button.text-link', { type: 'button', onclick: () => gehe(`/volk/${x.id}`) }, trf`Volk\u00a0${x.nummer}${x.name ? trf` (${x.name})` : ''}`);
   // Gelöschtes Muttervolk: die Nummer bleibt als Text lesbar
   const mutter = v.muttervolkId ? hole('voelker', v.muttervolkId) || rohdaten('voelker').find((x) => x.id === v.muttervolkId) || null : null;
   const ableger = alle('voelker').filter((x) => x.muttervolkId === v.id).sort(nachNummer);
   if (!mutter && !ableger.length) return null;
   return h('div.volk-abstammung',
-    mutter ? h('p', h('span.leise', 'Abstammung:'), h('span', 'aus'), mutter.geloescht ? h('span', `Volk ${mutter.nummer} (gelöscht)`) : link(mutter)) : null,
+    mutter ? h('p', h('span.leise', 'Abstammung:'), h('span', 'aus'), mutter.geloescht ? h('span', trf`Volk ${mutter.nummer} (gelöscht)`) : link(mutter)) : null,
     ableger.length ? h('p', h('span.leise', 'Ableger:'), ableger.map((x, i) => h('span', link(x), i < ableger.length - 1 ? ',' : ''))) : null);
 }
 
@@ -1057,24 +1058,24 @@ function sprachNachrichtenAbschnitt() {
   if (!alleN.length) return null;
   const fertig = alleN.filter((n) => n.zustand !== 'wartet');
   const wartend = alleN.length - fertig.length;
-  const wartendText = wartend ? h('p.feld-hinweis', `${wartend === 1 ? 'Eine Sprachnachricht wartet' : `${wartend} Sprachnachrichten warten`} noch auf den Server.`) : null;
+  const wartendText = wartend ? h('p.feld-hinweis', trf`${wartend === 1 ? 'Eine Sprachnachricht wartet' : trf`${wartend} Sprachnachrichten warten`} noch auf den Server.`) : null;
   if (!fertig.length) return abschnitt('Sprachnachrichten', wartendText);
-  const uhrzeit = (n) => new Date(n.zeit).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const volkText = (n) => { const v = n.volkId && hole('voelker', n.volkId); return v ? ` · Volk ${v.nummer}` : ''; };
+  const uhrzeit = (n) => new Date(n.zeit).toLocaleString(ORT, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const volkText = (n) => { const v = n.volkId && hole('voelker', n.volkId); return v ? trf` · Volk ${v.nummer}` : ''; };
   const bearbeiten = (n) => sprachPanelOeffnen({ volkId: n.volkId || null, text: n.text, zuhoeren: false, gesprochen: true, sprachNachricht: n.id });
   const loeschen = async (n) => {
-    if (n.zustand !== 'leer' && !(await bestaetigen('Sprachnachricht löschen?', n.text ? `„${n.text.slice(0, 120)}“ wird nicht übernommen.` : 'Die Aufnahme wird nicht mehr erkannt.'))) return;
+    if (n.zustand !== 'leer' && !(await bestaetigen('Sprachnachricht löschen?', n.text ? trf`„${n.text.slice(0, 120)}“ wird nicht übernommen.` : 'Die Aufnahme wird nicht mehr erkannt.'))) return;
     await sprachNachrichtLoeschen(n.id);
   };
   const zeile = (n) => h('div.sprach-warte-eintrag', { 'data-zustand': n.zustand },
-    h('div.sprach-warte-zeile', h('strong', { erkannt: 'Erkannt', leer: 'Nichts erkannt', fehler: 'Abgelehnt' }[n.zustand]), h('span.sprach-warte-zeit', `${uhrzeit(n)}${volkText(n)}`)),
-    n.text ? h('p.sprach-warte-text', `„${n.text}“`) : null,
+    h('div.sprach-warte-zeile', h('strong', { erkannt: 'Erkannt', leer: 'Nichts erkannt', fehler: 'Abgelehnt' }[n.zustand]), h('span.sprach-warte-zeit', trf`${uhrzeit(n)}${volkText(n)}`)),
+    n.text ? h('p.sprach-warte-text', trf`„${n.text}“`) : null,
     n.zustand === 'fehler' && n.fehler ? h('p.feld-hinweis', n.fehler) : null,
     h('div.knopfreihe',
       n.zustand === 'erkannt' ? knopf('Bearbeiten', () => bearbeiten(n), { art: 'btn-primaer', icon: 'stift' }) : null,
       n.zustand === 'fehler' ? knopf('Nochmal', () => sprachNachrichtNochmal(n.id), { icon: 'sync' }) : null,
       knopf('Löschen', () => loeschen(n), { icon: 'muell' })));
-  return abschnitt(`Sprachnachrichten · ${fertig.length}`, h('div.stapel', wartendText, ...fertig.map(zeile)));
+  return abschnitt(trf`Sprachnachrichten · ${fertig.length}`, h('div.stapel', wartendText, ...fertig.map(zeile)));
 }
 
 function ansichtAufgaben() {
@@ -1088,7 +1089,7 @@ function ansichtAufgaben() {
   const emp = sichtbareEmpfehlungen(alleEmpfehlungen(aktiveVoelker(), alle('eintraege'), t, betrieb(), alle('voelker')), t);
   const empDringend = emp.filter((e) => e.stufe === 'dringend');
   const empRest = emp.filter((e) => e.stufe !== 'dringend');
-  const liste = (titel, l) => (l.length ? abschnitt(`${titel} · ${l.length}`, h('div.liste-gruppiert', l.map(aufgabeZeile))) : null);
+  const liste = (titel, l) => (l.length ? abschnitt(trf`${titel} · ${l.length}`, h('div.liste-gruppiert', l.map(aufgabeZeile))) : null);
 
   return {
     titel: 'Aufgaben',
@@ -1100,11 +1101,11 @@ function ansichtAufgaben() {
         }, { icon: 'kalender' }) : null),
       !offen.length && !emp.length && !sprachNachrichten().length ? h('div', { style: { marginTop: '18px' } }, leer('Keine offenen Aufgaben', 'Erinnerungen entstehen automatisch aus Durchsichten und Behandlungen – oder per Sprache: „Erinnere mich in 7 Tagen an Schwarmkontrolle“.')) : null,
       sprachNachrichtenAbschnitt(),
-      empDringend.length ? abschnitt(`Jetzt wichtig · ${empGruppenZahl(empDringend)}`, h('div.stapel', empfehlungenGruppiert(empDringend))) : null,
+      empDringend.length ? abschnitt(trf`Jetzt wichtig · ${empGruppenZahl(empDringend)}`, h('div.stapel', empfehlungenGruppiert(empDringend))) : null,
       liste('Überfällig', ueber), liste('Heute', heuteL),
-      empRest.length ? abschnitt(`Empfehlungen · ${empGruppenZahl(empRest)}`, h('div.stapel', empfehlungenGruppiert(empRest))) : null,
+      empRest.length ? abschnitt(trf`Empfehlungen · ${empGruppenZahl(empRest)}`, h('div.stapel', empfehlungenGruppiert(empRest))) : null,
       liste('Demnächst', bald), liste('Ohne Termin', ohne),
-      erledigt.length ? h('details.erledigt-liste', h('summary.abschnitt-titel', h('span', `Erledigt · ${erledigt.length}`), h('span.aufklapp-pfeil', icon('weiter', 20))), h('div.liste-gruppiert', erledigt.map(aufgabeZeile))) : null),
+      erledigt.length ? h('details.erledigt-liste', h('summary.abschnitt-titel', h('span', trf`Erledigt · ${erledigt.length}`), h('span.aufklapp-pfeil', icon('weiter', 20))), h('div.liste-gruppiert', erledigt.map(aufgabeZeile))) : null),
   };
 }
 
@@ -1130,11 +1131,11 @@ function ansichtBienenjahr(monatParam) {
     inhalt: h('div',
       h('div.monate-rahmen', monate),
       h('div.monat-kopf',
-        h('span.abschnitt-titel', `${MONATE[m - 1]} · ${info.phase}`),
+        h('span.abschnitt-titel', trf`${MONATE[m - 1]} · ${info.phase}`),
         h('p.monat-kern', info.kern)),
       abschnitt('Arbeiten', h('ul.liste-punkte.karte', { style: { paddingLeft: '2.2em' } }, info.arbeiten.map((a) => h('li', a)))),
       info.tracht.length ? abschnitt('Was blüht', h('div.zeile', info.tracht.map((tr) => h('span.pille', tr)))) : null,
-      abschnitt(`Varroa-Schadschwellen · ${phase.name}`, h('div.stapel', schwellen, h('p.klein.leise', { style: { margin: 0 } }, VARROA_QUELLE))),
+      abschnitt(trf`Varroa-Schadschwellen · ${phase.name}`, h('div.stapel', schwellen, h('p.klein.leise', { style: { margin: 0 } }, VARROA_QUELLE))),
       h('p.klein.leise', { style: { marginTop: '18px' } }, 'Die Zeiträume verschieben sich je nach Region, Höhenlage und Witterung um einige Wochen.')),
   };
 }
@@ -1182,19 +1183,19 @@ function ansichtMehr() {
           h('a.text-link.marke-link', { href: 'https://github.com/T3flon/hivewhisper', target: '_blank', rel: 'noopener' }, 'Quellcode auf GitHub', icon('weiter', 16)))),
       installPlatz(() => (installPunkt() ? h('div.menue', installPunkt()) : null)),
       h('div.menue',
-        menuePunkt('jahr', 'Bienenjahr', `${MONATE[m]} · ${BIENENJAHR[m].phase}`, () => gehe('/bienenjahr')),
+        menuePunkt('jahr', 'Bienenjahr', trf`${MONATE[m]} · ${BIENENJAHR[m].phase}`, () => gehe('/bienenjahr')),
         menuePunkt('herz', 'Bienengesundheit', 'Krankheiten erkennen, Glossar, Kontakte', () => gehe('/gesundheit')),
         menuePunkt('buch', 'Bestandsbuch', 'Nachweis der Tierarzneimittel', () => gehe('/bestandsbuch')),
         menuePunkt('diagramm', 'Auswertung', 'Honig, Futter, Beurteilung je Volk', () => gehe('/auswertung')),
-        menuePunkt('stand', 'Stände', `${alle('staende').length} Bienenstände`, () => gehe('/staende'))),
+        menuePunkt('stand', 'Stände', trf`${alle('staende').length} Bienenstände`, () => gehe('/staende'))),
       h('div.menue',
-        diktate().length ? menuePunkt('mikro', `Nachbearbeiten${diktateZuPruefen().length ? ` (${diktateZuPruefen().length})` : ''}`,
+        diktate().length ? menuePunkt('mikro', trf`Nachbearbeiten${diktateZuPruefen().length ? trf` (${diktateZuPruefen().length})` : ''}`,
           diktateZuPruefen().length ? 'Diktate mit Vorschlag der KI prüfen' : 'Alle Diktate geprüft', () => gehe('/nachbearbeiten')) : null,
         menuePunkt('mikro', 'Sprachbefehle', 'Beispiele und Tipps zur Sprachsteuerung', () => gehe('/sprache')),
         menuePunkt('wolke', 'Daten, Sicherung & Server', st.text, () => gehe('/daten')),
         menuePunkt('zahnrad', 'Einstellungen', 'Betrieb, Darstellung, Sprache', () => gehe('/einstellungen'))),
       h('footer.mehr-fuss',
-        h('p', `HiveWhisper · Version ${VERSION}${androidVersion() ? ` · Android-App ${androidVersion()}` : ''}`),
+        h('p', trf`HiveWhisper · Version ${VERSION}${androidVersion() ? trf` · Android-App ${androidVersion()}` : ''}`),
         h('p.mehr-lizenz', 'Lizenzen: Bienen-Grafik Twemoji (CC-BY 4.0), Schrift Geist (SIL OFL), QR-Code-Erzeugung qrcode-generator von Kazuhiko Arase (MIT)'))),
   };
 }
@@ -1237,7 +1238,7 @@ function ansichtGesundheit() {
 // ---------------------------------------------------------------------------
 
 function datumZahl(iso) {
-  return iso ? iso.split('-').reverse().join('.') : '';
+  return iso && !ENGLISCH ? iso.split('-').reverse().join('.') : iso || '';
 }
 
 function jahreMitDaten() {
@@ -1250,7 +1251,7 @@ function jahreMitDaten() {
 const CHARGE_FEHLT = 'Charge fehlt';
 function chargeFehltKnopf(z) {
   const e = hole('eintraege', z.id);
-  return h('button.charge-fehlt', { type: 'button', 'aria-label': `${CHARGE_FEHLT} – nachtragen: ${z.mittel || z.wirkstoff} vom ${datumZahl(z.datum)}, ${z.volk}`, disabled: !e,
+  return h('button.charge-fehlt', { type: 'button', 'aria-label': trf`${CHARGE_FEHLT} – nachtragen: ${z.mittel || z.wirkstoff} vom ${datumZahl(z.datum)}, ${z.volk}`, disabled: !e,
     onclick: () => chargeDialog({ eintrag: e }) }, icon('warnung', 16), h('span', CHARGE_FEHLT));
 }
 
@@ -1259,7 +1260,7 @@ function ansichtBestandsbuch() {
   const jahre = jahreMitDaten();
   if (!bbJahr || !jahre.includes(bbJahr)) bbJahr = jahre[0];
   const b = betrieb();
-  const zeilen = bestandsbuch(alle('eintraege'), rohdaten('voelker').filter((v) => !v.geloescht || v.nummer !== undefined).map((v) => (v.geloescht ? { ...v, name: '', nummer: `${v.nummer} (gelöscht)` } : v)), alle('staende'), bbJahr);
+  const zeilen = bestandsbuch(alle('eintraege'), rohdaten('voelker').filter((v) => !v.geloescht || v.nummer !== undefined).map((v) => (v.geloescht ? { ...v, name: '', nummer: trf`${v.nummer} (gelöscht)` } : v)), alle('staende'), bbJahr);
   const spalten = [['datum', 'Datum'], ['bis', 'Bis'], ['volk', 'Volk'], ['stand', 'Stand'], ['mittel', 'Arzneimittel'], ['wirkstoff', 'Wirkstoff'], ['anwendung', 'Anwendung'], ['menge', 'Menge'], ['charge', 'Charge'], ['bezugsquelle', 'Bezugsquelle'], ['beleg', 'Beleg'], ['wartezeit', 'Wartezeit'], ['anwender', 'Anwender/in']];
   const ohneCharge = zeilen.filter((z) => z.chargeFehlt).length;
   const jahrWahl = auswahl('bbJahr', jahre, bbJahr, { leer: false });
@@ -1269,19 +1270,19 @@ function ansichtBestandsbuch() {
     zurueck: '/mehr',
     inhalt: h('div.stapel',
       h('div.werkzeug-zeile.nicht-drucken', h('div.jahr-wahl', jahrWahl),
-        knopf('CSV', () => herunterladen(`bestandsbuch-${bbJahr}.csv`, csv(zeilen.map((z) => ({ ...z, datum: datumZahl(z.datum), bis: datumZahl(z.bis), charge: z.chargeFehlt ? CHARGE_FEHLT : z.charge })), spalten), 'text/csv'), { icon: 'download' }),
+        knopf('CSV', () => herunterladen(trf`bestandsbuch-${bbJahr}.csv`, csv(zeilen.map((z) => ({ ...z, datum: datumZahl(z.datum), bis: datumZahl(z.bis), charge: z.chargeFehlt ? CHARGE_FEHLT : z.charge })), spalten), 'text/csv'), { icon: 'download' }),
         knopf('Drucken', () => window.print(), { icon: 'drucker' })),
       h('div.druck-kopf', markePlakette(30), h('div', h('p.marke-name', 'HiveWhisper'), h('p.marke-zusatz', 'Digitale Stockkarte'))),
       h('div.karte.stapel.bb-kopf', { style: { gap: '2px' } },
-        h('strong', `Bestandsbuch über die Anwendung von Arzneimitteln bei Bienen · ${bbJahr}`),
+        h('strong', trf`Bestandsbuch über die Anwendung von Arzneimitteln bei Bienen · ${bbJahr}`),
         b.imkerName ? h('span', b.imkerName) : h('span.leise.nicht-drucken', 'Name in den Einstellungen eintragen'),
         b.anschrift ? h('span', { style: { whiteSpace: 'pre-wrap' } }, b.anschrift) : null,
-        b.registriernummer ? h('span', `Registriernummer: ${b.registriernummer}`) : null),
+        b.registriernummer ? h('span', trf`Registriernummer: ${b.registriernummer}`) : null),
       ohneCharge ? h('div.hinweis.hinweis-achtung.nicht-drucken', icon('warnung', 20),
-        h('p', `${ohneCharge === 1 ? '1 Behandlung' : `${ohneCharge} Behandlungen`} ohne Charge: Die Chargen-Nr. gehört ins Bestandsbuch – „Charge fehlt“ antippen und nachtragen.`)) : null,
+        h('p', trf`${ohneCharge === 1 ? '1 Behandlung' : trf`${ohneCharge} Behandlungen`} ohne Charge: Die Chargen-Nr. gehört ins Bestandsbuch – „Charge fehlt“ antippen und nachtragen.`)) : null,
       zeilen.length ? h('div.tabelle-rahmen', h('table.tabelle-eng',
         h('thead', h('tr', spalten.map(([, t]) => h('th', t)))),
-        h('tbody', zeilen.map((z) => h('tr', spalten.map(([k]) => h('td', k === 'datum' || k === 'bis' ? datumZahl(z[k]) : k === 'charge' && z.chargeFehlt ? chargeFehltKnopf(z) : z[k]))))))) : leer(`Keine Arzneimittel-Anwendungen ${bbJahr}`, 'Behandlungen mit Tierarzneimitteln erscheinen hier automatisch, sobald du sie in einer Stockkarte erfasst.'),
+        h('tbody', zeilen.map((z) => h('tr', spalten.map(([k]) => h('td', k === 'datum' || k === 'bis' ? datumZahl(z[k]) : k === 'charge' && z.chargeFehlt ? chargeFehltKnopf(z) : z[k]))))))) : leer(trf`Keine Arzneimittel-Anwendungen ${bbJahr}`, 'Behandlungen mit Tierarzneimitteln erscheinen hier automatisch, sobald du sie in einer Stockkarte erfasst.'),
       h('p.klein.leise', 'Tierhalter müssen Erwerb und Anwendung von Tierarzneimitteln nachweisen. Bewahre Belege und diese Aufstellung auf – in der Regel fünf Jahre. Biotechnische Verfahren gehören nicht ins Bestandsbuch und stehen nur in der Stockkarte.')),
   };
 }
@@ -1316,7 +1317,7 @@ function ansichtAuswertung() {
   const gewichtZelle = (x) => {
     if (!x.gewicht) return '–';
     const diff = x.gewichtErste && x.gewichtErste.id !== x.gewicht.id ? Math.round((x.gewicht.kg - x.gewichtErste.kg) * 10) / 10 : null;
-    return `${formatZahl(x.gewicht.kg)}${diff === null ? '' : ` (${diff > 0 ? '+' : diff < 0 ? '\u2212' : '±'}${formatZahl(Math.abs(diff))})`}`;
+    return trf`${formatZahl(x.gewicht.kg)}${diff === null ? '' : trf` (${diff > 0 ? '+' : diff < 0 ? '\u2212' : '±'}${formatZahl(Math.abs(diff))})`}`;
   };
   const mitGewicht = proVolk.some((x) => x.gewicht);
   const honig = proVolk.reduce((s, x) => s + x.honig, 0);
@@ -1336,25 +1337,25 @@ function ansichtAuswertung() {
     zurueck: '/mehr',
     inhalt: h('div',
       h('div.werkzeug-zeile', h('div.jahr-wahl', jahrWahl),
-        knopf('CSV-Export', () => herunterladen(`imker-eintraege-${awJahr}.csv`, csv([...eintraege].sort((a, b) => (a.datum < b.datum ? -1 : 1)), spalten), 'text/csv'), { icon: 'download' })),
+        knopf('CSV-Export', () => herunterladen(trf`imker-eintraege-${awJahr}.csv`, csv([...eintraege].sort((a, b) => (a.datum < b.datum ? -1 : 1)), spalten), 'text/csv'), { icon: 'download' })),
       abschnitt('Überblick', h('div.kennzahlen',
         kennzahl('Völker', String(proVolk.filter((x) => !x.v.status || x.v.status === 'aktiv').length), 'aktiv'),
-        kennzahl('Honig gesamt', formatZahl(honig), mitHonig ? `Ø ${formatZahl(honig / mitHonig)}\u00a0kg je Volk mit Ernte` : '', { einheit: 'kg' }),
+        kennzahl('Honig gesamt', formatZahl(honig), mitHonig ? trf`Ø ${formatZahl(honig / mitHonig)}\u00a0kg je Volk mit Ernte` : '', { einheit: 'kg' }),
         kennzahl('Futter gesamt', formatZahl(proVolk.reduce((s, x) => s + x.futter, 0)), '', { einheit: 'kg' }),
         kennzahl('Durchsichten', String(eintraege.filter((e) => e.typ === 'durchsicht').length), 'erfasst'),
         kennzahl('Behandlungen', String(eintraege.filter((e) => e.typ === 'behandlung').length), 'Tierarzneimittel & Biotechnik'),
         kennzahl('Varroa', String(eintraege.filter((e) => e.typ === 'varroa').length), 'Kontrollen'),
         kennzahl('Höchstbesatz', String(besatz), 'Völker gleichzeitig · für die Tierseuchenkasse'))),
-      winter.eingewintert && heute() >= `${winter.winterJahr}-11-01` ? abschnitt(`Winter ${winter.titel}`, h('div.stapel',
+      winter.eingewintert && heute() >= `${winter.winterJahr}-11-01` ? abschnitt(trf`Winter ${winter.titel}`, h('div.stapel',
         h('div.kennzahlen',
-          kennzahl('Eingewintert', String(winter.eingewintert), `Stand 1.11.${winter.winterJahr}`),
-          winterLaeuft ? kennzahl('Ausgewintert', 'offen', `Stichtag 1.4.${winter.winterJahr + 1}`, { text: true })
-            : kennzahl('Ausgewintert', String(winter.ausgewintert), `Stand 1.4.${winter.winterJahr + 1}`),
-          winterLaeuft ? null : kennzahl('Verlust', winter.quote === null ? '–' : formatZahl(winter.quote * 100), winter.abgegeben ? `${winter.verluste} Völker · ${winter.abgegeben} verkauft, zählt nicht` : `${winter.verluste} ${winter.verluste === 1 ? 'Volk' : 'Völker'}`, { einheit: '%' })),
+          kennzahl('Eingewintert', String(winter.eingewintert), trf`Stand 1.11.${winter.winterJahr}`),
+          winterLaeuft ? kennzahl('Ausgewintert', 'offen', trf`Stichtag 1.4.${winter.winterJahr + 1}`, { text: true })
+            : kennzahl('Ausgewintert', String(winter.ausgewintert), trf`Stand 1.4.${winter.winterJahr + 1}`),
+          winterLaeuft ? null : kennzahl('Verlust', winter.quote === null ? '–' : formatZahl(winter.quote * 100), winter.abgegeben ? trf`${winter.verluste} Völker · ${winter.abgegeben} verkauft, zählt nicht` : trf`${winter.verluste} ${winter.verluste === 1 ? 'Volk' : 'Völker'}`, { einheit: '%' })),
         h('p.klein.leise.ohne-rand', 'Verlust: eingegangen, aufgelöst oder vereinigt. Zum Vergleich: Die bundesweite Umfrage des Fachzentrums Bienen und Imkerei Mayen ergab für den Winter 2022/23 11,6 % Verlust, im Mittel der Jahre davor rund 15 % (',
           h('a', { href: 'https://www.spektrum.de/news/imkerei-honigbienen-sind-gut-durch-den-winter-gekommen/2147169', target: '_blank', rel: 'noopener' }, 'Spektrum.de, 2023'), ').'))) : null,
       honig > 0 ? abschnitt('Honig je Volk', h('div.karte.balken', proVolk.filter((x) => x.honig > 0).sort((a, b) => b.honig - a.honig).map((x) =>
-        h('div.balken-zeile', h('span', `Volk ${x.v.nummer}`), h('div.balken-spur', h('div.balken-wert', { style: { width: `${(x.honig / maxHonig) * 100}%` } })), h('span.zahl', { style: { textAlign: 'right' } }, `${formatZahl(x.honig)} kg`))))) : null,
+        h('div.balken-zeile', h('span', trf`Volk ${x.v.nummer}`), h('div.balken-spur', h('div.balken-wert', { style: { width: `${(x.honig / maxHonig) * 100}%` } })), h('span.zahl', { style: { textAlign: 'right' } }, trf`${formatZahl(x.honig)} kg`))))) : null,
       proVolk.length ? abschnitt('Völker im Vergleich', h('div.tabelle-rahmen', h('table.tabelle-vergleich',
         h('thead', h('tr', h('th', 'Volk'), h('th.zahl', 'Honig kg'), h('th.zahl', 'Futter kg'), mitGewicht ? h('th.zahl', 'Gewicht kg') : null, h('th.zahl', 'Sanftmut'), h('th.zahl', 'Wabensitz'), h('th.zahl', 'Schwarmtr.'), h('th.zahl', 'Varroa max'), h('th.zahl', 'Krankh.\u00adzeichen'))),
         h('tbody', proVolk.map((x) => h('tr', h('td', festText(volkBezeichnung(x.v))), h('td.zahl', formatZahl(x.honig)), h('td.zahl', formatZahl(x.futter)),
@@ -1388,12 +1389,12 @@ function ansichtStaende() {
           voelker.length ? rundgangKnoepfe(s) : null,
           // Seltenes als Textlinks in einer Zeile: Umstellen, Reihenfolge und Karte
           voelker.length || osm ? h('div.stand-links',
-            voelker.length ? h('button.text-link', { type: 'button', 'data-aktion': 'umstellen', 'aria-label': `Völker umstellen: ${s.name}`, onclick: () => wanderungDialog({ standId: s.id }) }, icon('stand', 18), h('span', 'Völker umstellen')) : null,
-            voelker.length > 1 ? h('button.text-link', { type: 'button', 'data-aktion': 'reihenfolge', 'aria-label': `Reihenfolge der Völker: ${s.name}`, onclick: () => reihenfolgeDialog(s) }, 'Reihenfolge') : null,
-            osm ? h('a.text-link', { href: osm, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Auf der Karte zeigen (${s.lage})` }, 'Auf der Karte') : null) : null,
+            voelker.length ? h('button.text-link', { type: 'button', 'data-aktion': 'umstellen', 'aria-label': trf`Völker umstellen: ${s.name}`, onclick: () => wanderungDialog({ standId: s.id }) }, icon('stand', 18), h('span', 'Völker umstellen')) : null,
+            voelker.length > 1 ? h('button.text-link', { type: 'button', 'data-aktion': 'reihenfolge', 'aria-label': trf`Reihenfolge der Völker: ${s.name}`, onclick: () => reihenfolgeDialog(s) }, 'Reihenfolge') : null,
+            osm ? h('a.text-link', { href: osm, target: '_blank', rel: 'noopener noreferrer', 'aria-label': trf`Auf der Karte zeigen (${s.lage})` }, 'Auf der Karte') : null) : null,
           s.notiz ? h('p.klein', { style: { margin: 0, whiteSpace: 'pre-wrap' } }, s.notiz) : null,
           !alle('voelker').some((v) => v.standId === s.id) ? knopf('Stand löschen', async () => {
-            if (await bestaetigen(`${s.name} löschen?`, 'Der Stand hat keine Völker und wird entfernt.')) { await loesche('staende', s.id); neuZeichnen(); }
+            if (await bestaetigen(trf`${s.name} löschen?`, 'Der Stand hat keine Völker und wird entfernt.')) { await loesche('staende', s.id); neuZeichnen(); }
           }, { icon: 'muell', art: 'btn-leise' }) : null);
         return karte;
       }) : leer('Noch keine Stände', 'Ein Stand ist der Ort, an dem deine Völker stehen – z. B. Hausgarten oder Wanderplatz.')),
@@ -1409,17 +1410,18 @@ const BROWSER_DATENSCHUTZ = 'Chrome schickt die Aufnahme dafür an Google (Safar
 function ansichtSprache() {
   const quelle = erkennungsquelle(geraet().sprachquelle);
   const quelleText = (q) => (q === 'server' ? 'Die Spracherkennung läuft über deinen Server (Whisper) – die Aufnahme bleibt in deinem Netz.'
-    : q === 'browser' && androidSpracheKlasse() ? `Gerade erkennt das Handy die Sprache${androidSpracheOhneNetz() ? ' – auf dem Gerät, auch ohne Netz' : ''}. Ist dein Server erreichbar, übernimmt wieder Whisper.`
-    : q === 'browser' ? `Dieser Browser hat eine eingebaute Spracherkennung. Tippe auf das Mikrofon und sprich los. ${BROWSER_DATENSCHUTZ}`
-      : `Dieser Browser hat keine eingebaute Spracherkennung. ${erkennungTipp()} Befehle lassen sich auch eintippen.`);
+    : q === 'browser' && androidSpracheKlasse() ? trf`Gerade erkennt das Handy die Sprache${androidSpracheOhneNetz() ? ' – auf dem Gerät, auch ohne Netz' : ''}. Ist dein Server erreichbar, übernimmt wieder Whisper.`
+    : q === 'browser' ? trf`Dieser Browser hat eine eingebaute Spracherkennung. Tippe auf das Mikrofon und sprich los. ${BROWSER_DATENSCHUTZ}`
+      : trf`Dieser Browser hat keine eingebaute Spracherkennung. ${erkennungTipp()} Befehle lassen sich auch eintippen.`);
   const quelleP = h('p', quelleText(quelle));
   // Die Antwort des Servers (Whisper bereit?) kann noch unterwegs sein
-  piSpracheAbfragen().then(() => { const q = erkennungsquelle(geraet().sprachquelle); if (q) quelleP.textContent = quelleText(q); });
+  piSpracheAbfragen().then(() => { const q = erkennungsquelle(geraet().sprachquelle); if (q) quelleP.textContent = tr(quelleText(q)); });
   return {
     titel: 'Sprachbefehle',
     zurueck: '/mehr',
     inhalt: h('div',
       h('div.hinweis', { class: quelle ? 'hinweis' : 'hinweis hinweis-achtung' }, icon(quelle ? 'mikro' : 'warnung', 20), quelleP),
+      ENGLISCH ? h('div.hinweis', icon('info', 20), h('p', h('strong', 'Voice commands work in German only for now. '), 'You can type and tap everything in English.')) : null,
       abschnitt('So funktioniert es', h('ul.liste-punkte.karte', { style: { paddingLeft: '2.2em' } },
         h('li', 'Mikrofon in der Mitte der Leiste unten antippen und alles in einem Rutsch sprechen – Pausen sind kein Problem, die App schreibt mit. Zum Schluss „fertig“ (oder „das war’s“) sagen oder Stopp tippen.'),
         h('li', 'Mehrere Völker in einer Nachricht: „Volk 1 wiegt 32 Kilo, Königin gesehen. Volk 2 28 Kilo, Futter knapp.“ Jedes neue Volk beginnt einen Abschnitt; die App zeigt je Volk und Thema eine Karte.'),
@@ -1435,7 +1437,7 @@ function ansichtSprache() {
           h('button.text-link', { type: 'button', onclick: () => gehe('/daten') }, 'Zu Daten & Sicherung')),
         h('li', h('strong', 'Ausweg: '), 'Ins Eingabefeld tippen und das Mikrofon der Samsung-Tastatur nutzen – der diktierte Text wird wie ein Befehl ausgewertet.'),
         h('li', h('strong', 'Mikrofon gesperrt? '), 'Schloss-Symbol neben der Adresse → Berechtigungen → Mikrofon erlauben.'))),
-      BEISPIELE.map((g) => abschnitt(g.gruppe, h('ul.beispiel-liste', g.saetze.map((s) => h('li', h('button', { type: 'button', onclick: () => sprachPanelOeffnen({ text: s }) }, `„${s}“`)))))),
+      BEISPIELE.map((g) => abschnitt(g.gruppe, h('ul.beispiel-liste', g.saetze.map((s) => h('li', h('button', { type: 'button', onclick: () => sprachPanelOeffnen({ text: s }) }, trf`„${s}“`)))))),
       abschnitt('Was die App versteht', h('div.karte.stapel', { style: { gap: '6px' } },
         h('p', { style: { margin: 0 } }, h('strong', 'Brut & Königin: '), 'weiselrichtig, weisellos, Königin gesehen, Stifte, offene/verdeckelte Brut, Brut in allen Stadien'),
         h('p', { style: { margin: 0 } }, h('strong', 'Stärke: '), '„acht Waben besetzt“, „fünf Brutwaben“, „Futter knapp/ausreichend/reichlich“, „braucht Platz“'),
@@ -1476,11 +1478,11 @@ async function sicherungLaden() {
 }
 
 function nichtAbgeglichen(n) {
-  return `${n} Änderung${n === 1 ? ' ist' : 'en sind'} noch nicht mit dem Server abgeglichen`;
+  return trf`${n} Änderung${n === 1 ? ' ist' : 'en sind'} noch nicht mit dem Server abgeglichen`;
 }
 
 function ungueltigText(n) {
-  return `${n} ${n === 1 ? 'Datensatz ist' : 'Datensätze sind'} beschädigt`;
+  return trf`${n} ${n === 1 ? 'Datensatz ist' : 'Datensätze sind'} beschädigt`;
 }
 
 async function sicherungEinspielenDialog() {
@@ -1495,16 +1497,16 @@ async function sicherungEinspielenDialog() {
     return;
   }
   const d = info.erstellt ? new Date(info.erstellt) : null;
-  const vom = d && !Number.isNaN(d.getTime()) ? `vom ${d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}` : `„${datei.name}“`;
+  const vom = d && !Number.isNaN(d.getTime()) ? trf`vom ${d.toLocaleDateString(ORT, { day: '2-digit', month: '2-digit', year: 'numeric' })}` : trf`„${datei.name}“`;
   for (;;) {
     const offen = syncAktiv() ? offeneAenderungen().length : 0;
     const modus = await dialog({
       titel: 'Sicherung einspielen',
-      text: `Sicherung ${vom}: ${info.voelker} Völker, ${info.eintraege} Einträge, ${info.aufgaben} Aufgaben, ${info.staende} Stände.`,
+      text: trf`Sicherung ${vom}: ${info.voelker} Völker, ${info.eintraege} Einträge, ${info.aufgaben} Aufgaben, ${info.staende} Stände.`,
       inhalt: h('div.stapel',
         h('p.klein', { style: { margin: 0 } }, 'Zusammenführen: Fehlendes kommt dazu, der jeweils neuere Stand bleibt. Wiederherstellen: Der aktuelle Bestand wird durch die Sicherung ersetzt.'),
-        info.ungueltig ? h('p.klein', { style: { margin: 0 } }, h('strong', `${ungueltigText(info.ungueltig)} – ${info.ungueltig === 1 ? 'er wird' : 'sie werden'} übersprungen.`)) : null,
-        offen ? h('p.klein', { style: { margin: 0 } }, h('strong', `${nichtAbgeglichen(offen)}.`)) : null),
+        info.ungueltig ? h('p.klein', { style: { margin: 0 } }, h('strong', trf`${ungueltigText(info.ungueltig)} – ${info.ungueltig === 1 ? 'er wird' : 'sie werden'} übersprungen.`)) : null,
+        offen ? h('p.klein', { style: { margin: 0 } }, h('strong', trf`${nichtAbgeglichen(offen)}.`)) : null),
       knoepfe: [
         { text: 'Abbrechen', wert: null },
         offen ? { text: 'Erst abgleichen', wert: 'abgleichen' } : null,
@@ -1514,15 +1516,15 @@ async function sicherungEinspielenDialog() {
     });
     if (modus === 'abgleichen') {
       const r = await synchronisieren();
-      toast(r.ok ? `Abgeglichen: ${r.text}` : r.text);
+      toast(r.ok ? trf`Abgeglichen: ${r.text}` : r.text);
       continue;
     }
     if (!modus) return;
     try {
       const e = await sicherungEinspielen(text, modus);
-      const weg = e.lokalGeloescht ? `, ${e.lokalGeloescht} hier gelöscht – zum Zurückholen „Wiederherstellen“ wählen` : '';
-      const kaputt = e.ungueltig ? `, ${e.ungueltig} ungültig und übersprungen` : '';
-      toast(`${e.neu} neu, ${e.aktualisiert} aktualisiert, ${e.unveraendert} bereits aktuell${e.entfernt ? `, ${e.entfernt} entfernt` : ''}${weg}${kaputt}`, weg || kaputt ? { dauer: 9000 } : undefined);
+      const weg = e.lokalGeloescht ? trf`, ${e.lokalGeloescht} hier gelöscht – zum Zurückholen „Wiederherstellen“ wählen` : '';
+      const kaputt = e.ungueltig ? trf`, ${e.ungueltig} ungültig und übersprungen` : '';
+      toast(trf`${e.neu} neu, ${e.aktualisiert} aktualisiert, ${e.unveraendert} bereits aktuell${e.entfernt ? trf`, ${e.entfernt} entfernt` : ''}${weg}${kaputt}`, weg || kaputt ? { dauer: 9000 } : undefined);
       neuZeichnen();
     } catch (err) {
       dialog({ titel: 'Einspielen nicht möglich', text: err.message });
@@ -1537,23 +1539,23 @@ async function beispieldatenEntfernenDialog() {
   let wahl;
   if (eigene) {
     wahl = await dialog({
-      titel: `${anzahl} Beispiel-Datensätze entfernen?`,
-      text: `Du hast ${eigene} eigene${eigene === 1 ? 'n Eintrag' : ' Einträge'} an Beispielvölkern angelegt – mitlöschen? Oder die betroffenen Völker als eigene behalten.`,
+      titel: trf`${anzahl} Beispiel-Datensätze entfernen?`,
+      text: trf`Du hast ${eigene} eigene${eigene === 1 ? 'n Eintrag' : ' Einträge'} an Beispielvölkern angelegt – mitlöschen? Oder die betroffenen Völker als eigene behalten.`,
       knoepfe: [{ text: 'Abbrechen', wert: null }, { text: 'Völker behalten', wert: 'behalten' }, { text: 'Mitlöschen', wert: 'alle', gefahr: true }],
     });
   } else {
-    wahl = (await bestaetigen(`${anzahl} Beispiel-Datensätze entfernen?`, 'Beispielvölker, ihre Einträge, Aufgaben und Stände werden entfernt.', { ja: 'Entfernen' })) ? 'alle' : null;
+    wahl = (await bestaetigen(trf`${anzahl} Beispiel-Datensätze entfernen?`, 'Beispielvölker, ihre Einträge, Aufgaben und Stände werden entfernt.', { ja: 'Entfernen' })) ? 'alle' : null;
   }
   if (!wahl) return;
   const n = await beispieldatenEntfernen({ eigeneBehalten: wahl === 'behalten' });
-  toast(`${n} Beispiel-Datensätze entfernt`);
+  toast(trf`${n} Beispiel-Datensätze entfernt`);
   neuZeichnen();
 }
 
 function speicherGroesse(bytes) {
   if (!(bytes >= 0)) return '';
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
+  return `${(bytes / 1024 / 1024).toLocaleString(ORT, { maximumFractionDigits: 1 })} MB`;
 }
 
 function ansichtDaten() {
@@ -1562,14 +1564,14 @@ function ansichtDaten() {
   const url = eingabe('syncUrl', s.url, { type: 'url', placeholder: 'https://imker-pi.dein-tailnet.ts.net', autocomplete: 'off', inputmode: 'url' });
   const token = eingabe('syncToken', s.token, { type: 'password', placeholder: 'Zugangsschlüssel vom Server', autocomplete: 'off' });
   const auto = h('input', { type: 'checkbox', checked: s.auto });
-  const meldung = h('p.klein', { id: 'sync-meldung', 'aria-live': 'polite', style: { margin: 0 } }, st.text + (s.zuletzt ? ` · zuletzt ${new Date(s.zuletzt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}` : ''));
+  const meldung = h('p.klein', { id: 'sync-meldung', 'aria-live': 'polite', style: { margin: 0 } }, st.text + (s.zuletzt ? trf` · zuletzt ${new Date(s.zuletzt).toLocaleString(ORT, { dateStyle: 'short', timeStyle: 'short' })}` : ''));
   const speichernSync = async () => syncEinstellungenSpeichern({ url: url.value, token: token.value.trim(), auto: auto.checked, fehler: null });
   // Läuft während des Abgleichs ein Neuzeichnen (empfangene Daten), steht die Meldung in einem neuen Element
   const meldungZiel = () => document.getElementById('sync-meldung') || meldung;
   const abmelden = beiStatus((st2) => {
     if (!meldung.isConnected) { abmelden(); return; }
-    if (st2.zustand === 'laeuft') meldung.textContent = st2.text;
-    else if (meldung.textContent === 'Gleiche ab …') meldung.textContent = st2.text;
+    if (st2.zustand === 'laeuft') meldung.textContent = tr(st2.text);
+    else if (meldung.textContent === tr('Gleiche ab …')) meldung.textContent = tr(st2.text);
   });
 
   // Auffälligkeit des letzten Abgleichs (ungültige Datensätze vom Server, Uhr des Geräts)
@@ -1577,16 +1579,16 @@ function ansichtDaten() {
   const hinweisZeigen = () => {
     const t = syncEinstellungen().hinweis;
     syncHinweis.hidden = !t;
-    syncHinweis.querySelector('p').textContent = t || '';
+    syncHinweis.querySelector('p').textContent = tr(t || '');
   };
   hinweisZeigen();
   const zaehlen = (s2) => alle(s2).length;
   const speicherZeile = h('p.klein.leise', { style: { margin: 0 } });
   const speicherAnzeigen = () => speicherStatus().then((st) => {
     const teile = [];
-    if (st.persistiert !== null) teile.push(`dauerhaft: ${st.persistiert ? 'ja' : 'nein'}`);
-    if (st.schaetzung && st.schaetzung.usage >= 0) teile.push(`belegt ${speicherGroesse(st.schaetzung.usage)}`);
-    speicherZeile.textContent = teile.length ? `Speicher ${teile.join(', ')}` : '';
+    if (st.persistiert !== null) teile.push(trf`dauerhaft: ${st.persistiert ? 'ja' : 'nein'}`);
+    if (st.schaetzung && st.schaetzung.usage >= 0) teile.push(trf`belegt ${speicherGroesse(st.schaetzung.usage)}`);
+    speicherZeile.textContent = tr(teile.length ? trf`Speicher ${teile.map((x) => tr(x)).join(', ')}` : '');
   });
   speicherAnzeigen();
   return {
@@ -1603,20 +1605,20 @@ function ansichtDaten() {
         syncHinweis,
         h('div.knopfreihe.knopf-stapel',
           knopf('Verbindung testen', async () => {
-            meldungZiel().textContent = 'Teste …';
+            meldungZiel().textContent = tr('Teste …');
             const r = await verbindungTesten(url.value, token.value.trim());
-            meldung.textContent = r.text;
+            meldung.textContent = tr(r.text);
             if (r.ok) { await speichernSync(); piSpracheMerken(r.info && r.info.sprache === true); }
           }, { icon: 'wolke' }),
           knopf('Jetzt abgleichen', async () => {
             const g = await speichernSync();
-            if (g.ok === false) { meldung.textContent = g.text; return; }
-            meldungZiel().textContent = 'Gleiche ab …';
+            if (g.ok === false) { meldung.textContent = tr(g.text); return; }
+            meldungZiel().textContent = tr('Gleiche ab …');
             const r = await synchronisieren();
             // Auffälligkeiten stehen im Hinweis darunter
-            meldungZiel().textContent = r.ok ? `${r.gesendet} gesendet, ${r.empfangen} empfangen.` : r.text;
+            meldungZiel().textContent = tr(r.ok ? trf`${r.gesendet} gesendet, ${r.empfangen} empfangen.` : r.text);
             hinweisZeigen();
-            if (r.ok) toast(`Abgeglichen: ${r.text}`, r.uebersprungen ? { dauer: 9000 } : undefined);
+            if (r.ok) toast(trf`Abgeglichen: ${r.text}`, r.uebersprungen ? { dauer: 9000 } : undefined);
           }, { art: 'btn-primaer', icon: 'sync' }),
           s.url ? knopf('Trennen', async () => {
             await syncEinstellungenSpeichern({ url: '', token: '', seq: 0, zuletzt: null, fehler: null, hinweis: null });
@@ -1628,8 +1630,8 @@ function ansichtDaten() {
         h('p.klein.leise', { style: { margin: 0 } }, 'Server umgezogen? Die neue Adresse im Browser öffnen, App installieren, dort Adresse und denselben Schlüssel eintragen, dann abgleichen. Steht oben „noch nicht abgeglichen“: vorher hier „Sicherung herunterladen“ und in der neuen App einspielen (Zusammenführen).'))),
       syncAktiv() ? abschnitt('Nach gelöschten Browserdaten', wiederverbindenKarte()) : null,
       abschnitt('Sicherung', h('div.karte.stapel',
-        h('p', { style: { margin: 0 } }, `Auf diesem Gerät: ${zaehlen('voelker')} Völker, ${zaehlen('eintraege')} Einträge, ${zaehlen('aufgaben')} Aufgaben, ${zaehlen('staende')} Stände.`),
-        geraet().letzteSicherung ? h('p.leise.klein', { style: { margin: 0 } }, `Letzte Sicherung: ${formatDatum(geraet().letzteSicherung)}`) : null,
+        h('p', { style: { margin: 0 } }, trf`Auf diesem Gerät: ${zaehlen('voelker')} Völker, ${zaehlen('eintraege')} Einträge, ${zaehlen('aufgaben')} Aufgaben, ${zaehlen('staende')} Stände.`),
+        geraet().letzteSicherung ? h('p.leise.klein', { style: { margin: 0 } }, trf`Letzte Sicherung: ${formatDatum(geraet().letzteSicherung)}`) : null,
         h('div.knopfreihe.knopf-stapel',
           knopf('Sicherung herunterladen', sicherungLaden, { icon: 'download' }),
           knopf('Sicherung einspielen', sicherungEinspielenDialog, { icon: 'upload' })))),
@@ -1654,7 +1656,7 @@ function ansichtDaten() {
           const auchEinstellungen = h('input', { type: 'checkbox' });
           const ok = await dialog({
             titel: 'Alle Daten löschen?',
-            text: `Völker, Einträge, Aufgaben, Stände und Betriebsangaben werden von diesem Gerät entfernt.${offen ? ` ${nichtAbgeglichen(offen)} und gehen verloren.` : ''}${pi ? ' Die Server-Verbindung bleibt erhalten – beim nächsten Abgleich kommen die Daten vom Server zurück.' : ''} Eine heruntergeladene Sicherung bleibt unberührt.`,
+            text: trf`Völker, Einträge, Aufgaben, Stände und Betriebsangaben werden von diesem Gerät entfernt.${offen ? trf` ${nichtAbgeglichen(offen)} und gehen verloren.` : ''}${pi ? ' Die Server-Verbindung bleibt erhalten – beim nächsten Abgleich kommen die Daten vom Server zurück.' : ''} Eine heruntergeladene Sicherung bleibt unberührt.`,
             inhalt: h('label.haken-zeile', auchEinstellungen, h('span', 'Auch Geräte-Einstellungen und Server-Verbindung entfernen')),
             knoepfe: [{ text: 'Abbrechen', wert: false }, { text: 'Alles löschen', wert: true, gefahr: true }],
           });
@@ -1691,24 +1693,25 @@ function ansichtEinstellungen() {
   const ziel = eingabe('einfuetterungZiel', b.einfuetterungZiel, { type: 'number', inputmode: 'decimal', min: 0, max: 50, step: 0.5 });
   const vet = textfeld('veterinaeramt', b.veterinaeramt, { rows: 2, placeholder: 'Name, Telefon' });
   const bsv = textfeld('bienensachverstaendiger', b.bienensachverstaendiger, { rows: 2, placeholder: 'Name, Telefon' });
+  const sprachwahl = segmente('sprache', [['auto', 'Auto'], ['de', 'Deutsch'], ['en', 'English']], spracheGewaehlt());
   const theme = segmente('theme', [['system', 'System'], ['hell', 'Hell'], ['dunkel', 'Dunkel']], g.theme);
   // In der Android-App heißt die „Browser“-Erkennung „Handy“ (android.js, HandyErkennung)
   const handy = Boolean(androidSpracheKlasse());
   const quelle = segmente('sprachquelle', [['auto', 'Auto'], ['browser', handy ? 'Handy' : 'Browser'], ['server', 'Server']], g.sprachquelle, { onchange: () => quelleZeigen() });
   // Datenschutz der Erkennung und welche gerade gilt – die Antwort des Servers kann noch unterwegs sein
   const quelleText = () => (handy
-    ? `Auto nimmt Whisper auf deinem Server, wenn er erreichbar ist, sonst die Erkennung des Handys ${androidSpracheOhneNetz() ? '(auf dem Gerät, auch ohne Netz)' : '(braucht auf diesem Handy Internet)'}.`
-    : `Auto nimmt Whisper auf deinem Server, wenn er erreichbar ist, sonst die Erkennung des Browsers. ${BROWSER_DATENSCHUTZ}`)
-    + ` Gerade aktiv: ${{ server: 'Server (Whisper)', browser: handy ? 'Handy' : 'Browser' }[erkennungsquelle(quelle.wert || 'auto')] || 'keine Spracherkennung'}.`;
+    ? trf`Auto nimmt Whisper auf deinem Server, wenn er erreichbar ist, sonst die Erkennung des Handys ${androidSpracheOhneNetz() ? '(auf dem Gerät, auch ohne Netz)' : '(braucht auf diesem Handy Internet)'}.`
+    : trf`Auto nimmt Whisper auf deinem Server, wenn er erreichbar ist, sonst die Erkennung des Browsers. ${BROWSER_DATENSCHUTZ}`)
+    + trf` Gerade aktiv: ${{ server: 'Server (Whisper)', browser: handy ? 'Handy' : 'Browser' }[erkennungsquelle(quelle.wert || 'auto')] || 'keine Spracherkennung'}.`;
   const quelleFeld = feld('Spracherkennung', quelle, quelleText());
-  const quelleZeigen = () => { const el = quelleFeld.querySelector('.feld-hinweis'); if (el) el.textContent = quelleText(); };
+  const quelleZeigen = () => { const el = quelleFeld.querySelector('.feld-hinweis'); if (el) el.textContent = tr(quelleText()); };
   // KI-Deutung: ohne eigene Wahl an, sobald der Server sie meldet; der Status kommt mit derselben Abfrage
   let kiGewaehlt = false;
   const ki = h('input', { type: 'checkbox', checked: kiAn(g, kiStatus()), onchange: () => { kiGewaehlt = true; } });
   const kiInfo = h('span');
   const kiZeigen = () => {
     const st = kiStatus();
-    kiInfo.textContent = `KI: ${kiStatusText(st, syncAktiv())}. `;
+    kiInfo.textContent = tr(trf`KI: ${kiStatusText(st, syncAktiv())}. `);
     if (!kiGewaehlt) ki.checked = kiAn(g, st);
   };
   kiZeigen();
@@ -1731,7 +1734,7 @@ function ansichtEinstellungen() {
   // Android-App: tägliche Erinnerung an fällige Aufgaben
   const erinnerung = h('input', { type: 'checkbox', checked: g.erinnerung === true });
   const erinnerungZeit = h('select', { 'aria-label': 'Uhrzeit der Erinnerung' },
-    Array.from({ length: 16 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`).map((z) => h('option', { value: z }, `${z} Uhr`)));
+    Array.from({ length: 16 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`).map((z) => h('option', { value: z }, trf`${z} Uhr`)));
   erinnerungZeit.value = g.erinnerungZeit || '08:00';
   const erinnerungProbe = async () => {
     if (!androidBenachrichtigungErlaubt() && !(await androidBenachrichtigungAnfragen())) {
@@ -1774,6 +1777,8 @@ function ansichtEinstellungen() {
       await geraetSpeichern({ erinnerung: an, erinnerungZeit: erinnerungZeit.value });
       erinnerungenMelden();
     }
+    // Andere Sprache: neu laden, damit alle Ansichten sie übernehmen
+    if (spracheWaehlen(sprachwahl.wert || 'auto')) { location.hash = '/mehr'; location.reload(); return; }
     toast('Einstellungen gespeichert');
     vibrieren('doppelt');
     if (ausgabe.checked && !g.sprachausgabe) sprechen('Freihand-Modus ist an.');
@@ -1801,7 +1806,7 @@ function ansichtEinstellungen() {
         h('label.haken-zeile', ton, h('span', 'Signalton beim Zuhören')),
         h('label.haken-zeile', vib, h('span', h('strong', 'Vibration: '), vibrationVerfuegbar() ? 'kurz bei erkannt, doppelt bei gespeichert, lang bei Fehler' : 'auf diesem Gerät nicht verfügbar')),
         fallbackHinweis),
-      gruppe('Darstellung', feld('Farbschema', theme)),
+      gruppe('Darstellung', feld('Sprache der App', sprachwahl, ENGLISCH ? 'Voice commands are only understood in German for now.' : null), feld('Farbschema', theme)),
       istStandalone() ? null : gruppe('App auf dem Startbildschirm', installPlatz(installHinweis))),
     leiste: h('div.formular-leiste', h('div.formular-leiste-innen', knopf('Speichern', speichern, { art: 'btn-primaer', icon: 'haken' }))),
     formular: true,
@@ -1853,11 +1858,11 @@ function zeichnen() {
     v = aufloesen(route);
   } catch (err) {
     console.error(err);
-    v = { titel: 'Fehler', inhalt: h('div.hinweis.hinweis-gefahr', icon('warnung', 20), h('p', `Diese Ansicht konnte nicht angezeigt werden: ${err.message}`)), tab: 'heute', zurueck: '/heute' };
+    v = { titel: 'Fehler', inhalt: h('div.hinweis.hinweis-gefahr', icon('warnung', 20), h('p', trf`Diese Ansicht konnte nicht angezeigt werden: ${err.message}`)), tab: 'heute', zurueck: '/heute' };
   }
   aktuelleAnsicht = v;
   eingabeOffen = false;
-  document.title = v.titel && v.titel !== 'Heute' ? `${v.titel} · HiveWhisper` : 'HiveWhisper · Imker-App';
+  document.title = tr(v.titel && v.titel !== 'Heute' ? `${v.titel} · HiveWhisper` : 'HiveWhisper · Imker-App');
   if (v.kopfVolk || v.kopfZusatz) kopfTitelSetzen(v.kopfTitel || v.titel, v.kopfVolk, v.kopfZusatz, { kompakt: v.kopfKompakt });
   else kopfTitelSetzen(v.titel || '');
   const zk = $('#zurueck');
@@ -1911,22 +1916,22 @@ function tabZahlen() {
   const t = heute();
   const n = alle('aufgaben').filter((a) => !a.erledigt && a.faellig && a.faellig <= t).length + sprachNachrichtenOffen();
   const el = $('#tab-zahl-aufgaben');
-  el.textContent = n > 99 ? '99+' : String(n);
+  el.textContent = tr(n > 99 ? '99+' : String(n));
   el.hidden = n === 0;
 }
 
 // Sprachnachrichten: erkannte zählen bei den Aufgaben mit (dort werden sie bearbeitet), wartende stehen im Namen des Mikrofons
 function sprachZahl() {
   const w = sprachNachrichtenWartend();
-  $('#mikro').setAttribute('aria-label', `Sprachbefehl (Taste M)${w ? ` · ${w} Sprachnachricht${w === 1 ? '' : 'en'} wartend` : ''}`);
+  $('#mikro').setAttribute('aria-label', tr(trf`Sprachbefehl (Taste M)${w ? trf` · ${w} Sprachnachricht${w === 1 ? '' : 'en'} wartend` : ''}`));
   tabZahlen();
 }
 
 function syncAnzeige(st = syncStatus()) {
   const k = $('#sync-knopf');
   k.dataset.zustand = st.zustand;
-  k.title = st.text;
-  k.setAttribute('aria-label', `Abgleich: ${st.text}`);
+  k.title = tr(st.text);
+  k.setAttribute('aria-label', tr(trf`Abgleich: ${st.text}`));
 }
 
 function geruestVerdrahten() {
@@ -1943,7 +1948,7 @@ function geruestVerdrahten() {
     const aufAufgaben = /^#\/aufgaben/.test(location.hash);
     if (aufAufgaben && !(aktuelleAnsicht && aktuelleAnsicht.formular) && !eingabeOffen && !sprachPanelOffen()) zeichnen();
     if (neu && !sprachPanelOffen()) {
-      toast(neu === 1 ? 'Sprachnachricht erkannt – unter Aufgaben bearbeiten.' : `${neu} Sprachnachrichten erkannt – unter Aufgaben bearbeiten.`,
+      toast(neu === 1 ? 'Sprachnachricht erkannt – unter Aufgaben bearbeiten.' : trf`${neu} Sprachnachrichten erkannt – unter Aufgaben bearbeiten.`,
         aufAufgaben ? { dauer: 6000 } : { aktion: 'Ansehen', beiAktion: () => gehe('/aufgaben'), dauer: 8000 });
     }
   });
@@ -1951,7 +1956,7 @@ function geruestVerdrahten() {
   $('#sync-knopf').addEventListener('click', async () => {
     if (!syncEinstellungen().url) { gehe('/daten'); return; }
     const r = await synchronisieren();
-    toast(r.ok ? `Abgeglichen: ${r.text}` : r.text);
+    toast(r.ok ? trf`Abgeglichen: ${r.text}` : r.text);
   });
   beiStatus(syncAnzeige);
   syncAnzeige();
@@ -2038,7 +2043,7 @@ function speicherSchuetzen() {
     try { localStorage.setItem('imker-hatDaten', '1'); } catch { /* ohne Marker */ }
     if (geraet().speicherAngefragt) return;
     const ok = await speicherDauerhaftAnfordern();
-    console.info(`Dauerhafter Speicher ${ok ? 'gewährt' : 'abgelehnt'}`);
+    console.info(trf`Dauerhafter Speicher ${ok ? 'gewährt' : 'abgelehnt'}`);
     await geraetSpeichern({ speicherAngefragt: true, speicherDauerhaft: ok });
     speicherInfo = await speicherStatus();
   };
@@ -2061,8 +2066,8 @@ function wiederverbindenKarte() {
   const pw = eingabe('kopplungPasswortNeu', '', { type: 'password', autocomplete: 'new-password', placeholder: 'mindestens 6 Zeichen' });
   const meldung = h('p.klein', { 'aria-live': 'polite', style: { margin: 0 } });
   const pruefen = () => kopplungPruefen().then((k) => {
-    if (!k) { zeile.textContent = 'Nur möglich, wenn die App direkt vom Server geöffnet wird.'; return; }
-    zeile.textContent = `Ohne Eingabe über Tailscale: ${k.konto ? 'ja, dieses Konto ist bekannt' : 'nein'} · Passwort: ${k.passwort ? 'festgelegt' : 'noch keins'}`;
+    if (!k) { zeile.textContent = tr('Nur möglich, wenn die App direkt vom Server geöffnet wird.'); return; }
+    zeile.textContent = tr(trf`Ohne Eingabe über Tailscale: ${k.konto ? 'ja, dieses Konto ist bekannt' : 'nein'} · Passwort: ${k.passwort ? 'festgelegt' : 'noch keins'}`);
   });
   const karte = h('div.karte.stapel',
     h('p', { style: { margin: 0 } }, 'Löschst du im Browser „Cookies und Websitedaten“, sind Verbindung und Einstellungen auf diesem Gerät weg. Die App verbindet sich dann beim nächsten Öffnen von selbst wieder – über dein Tailscale-Konto oder mit deinem eigenen Passwort. Deine Daten kommen vom Server zurück.'),
@@ -2070,9 +2075,9 @@ function wiederverbindenKarte() {
     feld('Eigenes Passwort zum Wiederverbinden', pw, 'Statt des langen Zugangsschlüssels. Der Server speichert nur eine Prüfsumme.'),
     h('div.knopfreihe.knopf-stapel',
       knopf('Passwort speichern', async () => {
-        if (pw.value.length < 6) { meldung.textContent = 'Das Passwort braucht mindestens 6 Zeichen.'; return; }
+        if (pw.value.length < 6) { meldung.textContent = tr('Das Passwort braucht mindestens 6 Zeichen.'); return; }
         const r = await passwortSetzen(pw.value);
-        meldung.textContent = r.ok ? 'Passwort gespeichert.' : r.text;
+        meldung.textContent = tr(r.ok ? 'Passwort gespeichert.' : r.text);
         if (r.ok) { pw.value = ''; toast('Passwort zum Wiederverbinden gespeichert'); pruefen(); }
       }, { art: 'btn-primaer', icon: 'schloss' })),
     meldung);
@@ -2084,7 +2089,7 @@ async function passwortAbfragen(k, fehlerText = '') {
   const pw = eingabe('kopplungPasswort', '', { type: 'password', autocomplete: 'current-password' });
   const wahl = await dialog({
     titel: 'Wieder mit dem Server verbinden',
-    text: `${fehlerText ? `${fehlerText} ` : ''}Die gespeicherte Verbindung ist weg (Browserdaten gelöscht?). Mit deinem Passwort verbindet sich die App wieder mit ${k.name} – deine Daten kommen zurück.`,
+    text: trf`${fehlerText ? trf`${fehlerText} ` : ''}Die gespeicherte Verbindung ist weg (Browserdaten gelöscht?). Mit deinem Passwort verbindet sich die App wieder mit ${k.name} – deine Daten kommen zurück.`,
     inhalt: feld('Passwort', pw),
     knoepfe: [{ text: 'Später', wert: false }, { text: 'Verbinden', wert: () => pw.value, primaer: true }],
     fokusFeld: true,
@@ -2098,12 +2103,12 @@ async function passwortAbfragen(k, fehlerText = '') {
 }
 
 async function nachWiederverbinden(r) {
-  toast(`${r.text} Deine Daten werden geladen …`);
+  toast(trf`${r.text} Deine Daten werden geladen …`);
   const s = await synchronisieren();
   await geraetZurueckholen().catch(() => false);
   piSpracheAbfragen();
   neuZeichnen();
-  toast(s.ok ? `${r.text} Deine Daten sind wieder da.` : `${r.text} ${s.text}`, { dauer: 6000 });
+  toast(s.ok ? trf`${r.text} Deine Daten sind wieder da.` : trf`${r.text} ${s.text}`, { dauer: 6000 });
 }
 
 // Beim Start ohne Verbindung: Kommt die App vom eigenen Server, ohne Eingabe (Tailscale-Konto) oder mit Passwort wiederverbinden
@@ -2136,7 +2141,7 @@ function fehlerAnzeigen() {
   const melden = (fehler) => {
     console.error(fehler);
     const text = fehler && fehler.message ? fehler.message : String(fehler);
-    toast(fehler && fehler.name === 'SpeicherFehler' ? text : `Etwas ist schiefgelaufen: ${text}`, { dauer: 6000 });
+    toast(fehler && fehler.name === 'SpeicherFehler' ? text : trf`Etwas ist schiefgelaufen: ${text}`, { dauer: 6000 });
   };
   window.addEventListener('unhandledrejection', (e) => melden(e.reason));
   // Ohne Fehlerobjekt (fremde Skripte, ResizeObserver) nur in der Konsole

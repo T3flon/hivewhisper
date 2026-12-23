@@ -10,6 +10,7 @@ import {
 import { koeniginWechselAnwenden, koeniginBeginn } from './volkaktionen.js';
 import { heute, neuZeichnen, BEUTENFARBEN, faulbrutWarnung } from './kern.js';
 import { vibrieren } from './haptik.js';
+import { tr, trf } from './i18n.js';
 
 // Neue Völker (ohne id) für die Ableger: fortlaufende Nummern, Farbe und Beute wie die Mutter (änderbar),
 // Königin passend zur Beweiselung; Schlupfjahr nur bei einer begatteten Königin, wenn es angegeben ist (jahr).
@@ -44,11 +45,11 @@ export function ablegerVoelker(mutter, voelker, { anzahl = 1, datum, standId = n
 export function mutterOhneKoenigin(mutter, datum, ablegerVolk) {
   const alt = mutter.koenigin || {};
   const { volk } = koeniginWechselAnwenden(mutter, { datum, grund: null, neu: { herkunft: 'Nachschaffung', rasse: alt.rasse } });
-  const k = alt.jahr ? `${alt.jahr}${koeniginFarbe(alt.jahr) ? ` (${koeniginFarbe(alt.jahr).name})` : ''}` : '';
-  return { volk, notiz: `Königin ${k ? `${k} ` : ''}in den Ableger Volk ${ablegerVolk.nummer} umgesetzt – das Volk zieht eine neue Königin nach` };
+  const k = alt.jahr ? trf`${alt.jahr}${koeniginFarbe(alt.jahr) ? trf` (${koeniginFarbe(alt.jahr).name})` : ''}` : '';
+  return { volk, notiz: trf`Königin ${k ? trf`${k} ` : ''}in den Ableger Volk ${ablegerVolk.nummer} umgesetzt – das Volk zieht eine neue Königin nach` };
 }
 
-const nummernText = (liste) => liste.map((v) => `Volk ${v.nummer}`).join(liste.length === 2 ? ' und ' : ', ');
+const nummernText = (liste) => liste.map((v) => trf`Volk ${v.nummer}`).join(liste.length === 2 ? ' und ' : ', ');
 
 // art: 'ableger' | 'zwischenableger' | 'brutableger'; ausDurchsicht: die Durchsicht des Muttervolkes hat Maßnahme
 // und Wiedervorlage schon festgehalten, dann bekommt die Mutter keine eigene Notiz/Aufgabe.
@@ -75,7 +76,7 @@ export async function ablegerDialog(mutter, { art = 'ableger', datum: datumStart
   const jahr = zaehler('abJahr', Number((datumStart || t).slice(0, 4)), { min: 2000, max: jahrMax });
   const feldJahr = feld('Schlupfjahr der Königin', jahr);
   const mk = mutter.koenigin || {};
-  const mutterHinweis = h('p.feld-hinweis', `Die Königin${mk.jahr ? ` (${mk.jahr})` : ''} zieht in den Ableger, das Muttervolk zieht eine neue nach. Sie bleibt in seiner Königinnen-Chronik vermerkt.`);
+  const mutterHinweis = h('p.feld-hinweis', trf`Die Königin${mk.jahr ? trf` (${mk.jahr})` : ''} zieht in den Ableger, das Muttervolk zieht eine neue nach. Sie bleibt in seiner Königinnen-Chronik vermerkt.`);
   const jahrZeigen = () => {
     feldJahr.hidden = beweiselung.wert !== 'begattet';
     mutterHinweis.hidden = beweiselung.wert !== 'mutterkoenigin';
@@ -86,7 +87,7 @@ export async function ablegerDialog(mutter, { art = 'ableger', datum: datumStart
   // Offener Faulbrut-Verdacht: Brutwaben in neue Völker tragen die Sporen weiter
   const verdacht = faulbrutVerdacht(eintraegeVon(alle('eintraege'), mutter.id), t);
   const seit = verdacht ? formatDatum(verdacht.datum, { jahr: verdacht.datum.slice(0, 4) !== t.slice(0, 4) }) : '';
-  const verdachtHinweis = verdacht ? faulbrutWarnung(`Faulbrut-Verdacht bei Volk ${mutter.nummer} seit ${seit}${seit.endsWith('.') ? '' : '.'} `,
+  const verdachtHinweis = verdacht ? faulbrutWarnung(trf`Faulbrut-Verdacht bei Volk ${mutter.nummer} seit ${seit}${seit.endsWith('.') ? '' : '.'} `,
     'Keine Ableger aus einem Verdachtsvolk bilden – mit den Waben gelangen die Sporen in die neuen Völker. Erst das Veterinäramt informieren und den Befund abwarten.') : null;
   // Spät oder früh im Jahr: Für eine Nachschaffung oder unbegattete Königin fehlen oft die Drohnen
   const saisonText = h('p.wachsen');
@@ -102,15 +103,15 @@ export async function ablegerDialog(mutter, { art = 'ableger', datum: datumStart
     const w = werte();
     const n = Number.isInteger(w.anzahl) && w.anzahl >= 1 && w.anzahl <= 4 ? w.anzahl : 1;
     const neu = ablegerVoelker(mutter, alle('voelker'), { ...w, anzahl: n, datum: /^\d{4}-\d{2}-\d{2}$/.test(w.datum) ? w.datum : t });
-    const standText = w.standId && hole('staende', w.standId) ? ` am Stand ${hole('staende', w.standId).name}` : '';
-    vorschau.textContent = `Neu: ${nummernText(neu)}${standText}. Jeder Ableger bekommt eine eigene Stockkarte mit diesen Erinnerungen:`;
+    const standText = w.standId && hole('staende', w.standId) ? trf` am Stand ${hole('staende', w.standId).name}` : '';
+    vorschau.textContent = tr(trf`Neu: ${nummernText(neu)}${standText}. Jeder Ableger bekommt eine eigene Stockkarte mit diesen Erinnerungen:`);
     const d = /^\d{4}-\d{2}-\d{2}$/.test(w.datum) ? w.datum : t;
     const saison = ablegerBegattungUnsicher(d, w.beweiselung);
     saisonHinweis.hidden = !saison;
-    saisonText.textContent = saison === 'spaet'
+    saisonText.textContent = tr(saison === 'spaet'
       ? 'Spät im Jahr fehlen oft Drohnen für die Begattung – bleibt die Königin unbegattet, wird das Volk drohnenbrütig. Besser einen Ableger mit begatteter Königin bilden oder die Bienen mit einem Volk vereinigen. (Richtwert der App: Ableger mit eigener Königinnenaufzucht etwa bis Ende Juli.)'
-      : saison === 'frueh' ? 'So früh im Jahr fliegen oft noch keine Drohnen für die Begattung. Besser mit dem Ableger warten oder eine begattete Königin zusetzen. (Richtwert der App: etwa ab Mitte April.)' : '';
-    plan.replaceChildren(...ablegerAufgaben(w.beweiselung, d, { art: w.art }).map((a) => h('li', h('strong', `${formatDatum(a.faellig, { jahr: false })}${a.faelligBis ? `–${formatDatum(a.faelligBis, { jahr: false })}` : ''}: `), a.titel)));
+      : saison === 'frueh' ? 'So früh im Jahr fliegen oft noch keine Drohnen für die Begattung. Besser mit dem Ableger warten oder eine begattete Königin zusetzen. (Richtwert der App: etwa ab Mitte April.)' : '');
+    plan.replaceChildren(...ablegerAufgaben(w.beweiselung, d, { art: w.art }).map((a) => h('li', h('strong', trf`${formatDatum(a.faellig, { jahr: false })}${a.faelligBis ? trf`–${formatDatum(a.faelligBis, { jahr: false })}` : ''}: `), a.titel)));
   };
   for (const el of [anzahl, artWahl, beweiselung, stand, datum]) {
     el.addEventListener('click', zeichnen);
@@ -119,7 +120,7 @@ export async function ablegerDialog(mutter, { art = 'ableger', datum: datumStart
   }
   zeichnen();
   const inhalt = h('div.stapel',
-    h('p.dialog-text', `Aus ${volkBezeichnung(mutter)}.`),
+    h('p.dialog-text', trf`Aus ${volkBezeichnung(mutter)}.`),
     verdachtHinweis,
     feld('Anzahl Ableger', anzahl),
     feld('Brutwaben je Ableger', brut),
@@ -139,20 +140,20 @@ export async function ablegerDialog(mutter, { art = 'ableger', datum: datumStart
     if (!(Number.isInteger(w.anzahl) && w.anzahl >= 1 && w.anzahl <= 4)) f = { text: 'Bitte 1 bis 4 Ableger angeben.', feld: anzahl };
     else if (!/^\d{4}-\d{2}-\d{2}$/.test(w.datum) || w.datum > addTage(t, 1)) f = { text: 'Bitte ein gültiges Datum wählen.', feld: datum };
     else if (w.brutwaben > 10 || w.futterwaben > 10) f = { text: 'Bitte höchstens 10 Waben je Ableger angeben.', feld: w.brutwaben > 10 ? brut : futter };
-    else if (w.beweiselung === 'begattet' && !(Number.isInteger(w.jahr) && w.jahr >= 2000 && w.jahr <= jahrMax)) f = { text: `Schlupfjahr bitte zwischen 2000 und ${jahrMax} angeben.`, feld: jahr };
+    else if (w.beweiselung === 'begattet' && !(Number.isInteger(w.jahr) && w.jahr >= 2000 && w.jahr <= jahrMax)) f = { text: trf`Schlupfjahr bitte zwischen 2000 und ${jahrMax} angeben.`, feld: jahr };
     else if (w.beweiselung === 'mutterkoenigin' && w.anzahl > 1) f = { text: 'Die Königin des Muttervolkes kann nur in einen Ableger – bitte 1 Ableger oder eine andere Beweiselung wählen.', feld: anzahl };
     else if (w.beweiselung === 'mutterkoenigin' && koeniginBeginn(hole('voelker', mutter.id) || mutter) > w.datum) f = { text: 'Das Datum liegt vor dem letzten Königinwechsel des Muttervolkes.', feld: datum };
     // Verdachtsvolk: nur nach ausdrücklicher Bestätigung (zweites Tippen)
     else if (verdacht && !bestaetigt) {
       bestaetigt = true;
       dialogPrimaerText('Trotzdem anlegen');
-      f = { text: `Volk ${mutter.nummer} hat einen offenen Faulbrut-Verdacht. Nur anlegen, wenn das Veterinäramt den Ableger erlaubt hat – dann „Trotzdem anlegen“ tippen.` };
+      f = { text: trf`Volk ${mutter.nummer} hat einen offenen Faulbrut-Verdacht. Nur anlegen, wenn das Veterinäramt den Ableger erlaubt hat – dann „Trotzdem anlegen“ tippen.` };
     }
     if (f) vibrieren('lang');
     return f;
   };
   let bestaetigt = false;
-  const r = await dialog({ titel: `Ableger bilden · Volk ${mutter.nummer}`, inhalt, pruefen, knoepfe: [{ text: 'Abbrechen', wert: null }, { text: 'Anlegen', primaer: true, wert: 'ok' }] });
+  const r = await dialog({ titel: trf`Ableger bilden · Volk ${mutter.nummer}`, inhalt, pruefen, knoepfe: [{ text: 'Abbrechen', wert: null }, { text: 'Anlegen', primaer: true, wert: 'ok' }] });
   if (r !== 'ok') return null;
   return ablegerSpeichern(hole('voelker', mutter.id) || mutter, werte(), { ausDurchsicht });
 }
@@ -178,7 +179,7 @@ async function ablegerSpeichern(mutter, w, { ausDurchsicht }) {
         ...(stand ? { standId: stand.id, standName: stand.name } : {}), ...(volk.beispiel ? { beispiel: true } : {}) }));
       for (const a of ablegerAufgaben(w.beweiselung, w.datum, { art: w.art })) {
         merken('aufgaben', await speichere('aufgaben', { titel: a.titel, faellig: a.faellig, volkId: volk.id, erledigt: false, quelle: 'ableger',
-          notiz: a.faelligBis ? `Zeitfenster bis ${formatDatum(a.faelligBis, { jahr: false })} (Tag ${a.tage}–${a.bis} nach der Bildung)` : '', ...(volk.beispiel ? { beispiel: true } : {}) }));
+          notiz: a.faelligBis ? trf`Zeitfenster bis ${formatDatum(a.faelligBis, { jahr: false })} (Tag ${a.tage}–${a.bis} nach der Bildung)` : '', ...(volk.beispiel ? { beispiel: true } : {}) }));
       }
     }
     if (w.beweiselung === 'mutterkoenigin' && voelker.length) {
@@ -195,7 +196,7 @@ async function ablegerSpeichern(mutter, w, { ausDurchsicht }) {
     if (!ausDurchsicht) {
       const je = ablegerWaben(w.brutwaben, w.futterwaben);
       merken('eintraege', await speichere('eintraege', { typ: 'notiz', volkId: mutter.id, datum: w.datum,
-        text: `${w.art === 'zwischenableger' ? 'Zwischenableger' : 'Ableger'} gebildet: ${nummernText(voelker)}${je ? ` (je ${je})` : ''}`, ...(mutter.beispiel ? { beispiel: true } : {}) }));
+        text: trf`${w.art === 'zwischenableger' ? 'Zwischenableger' : 'Ableger'} gebildet: ${nummernText(voelker)}${je ? trf` (je ${je})` : ''}`, ...(mutter.beispiel ? { beispiel: true } : {}) }));
       // Steht die Kontrolle schon aus der Durchsicht mit „Ableger gebildet“ an, nicht doppelt anlegen
       for (const f of mutterAufgabenNachAbleger(alle('aufgaben'), mutter.id, w.datum, w.art)) {
         merken('aufgaben', await speichere('aufgaben', { titel: f.titel, faellig: f.faellig, volkId: mutter.id, erledigt: false, quelle: 'durchsicht', ...(mutter.beispiel ? { beispiel: true } : {}) }));
@@ -211,7 +212,7 @@ async function ablegerSpeichern(mutter, w, { ausDurchsicht }) {
     return null;
   }
   vibrieren('doppelt');
-  toast(`${voelker.length === 1 ? 'Ableger' : `${voelker.length} Ableger`} angelegt: ${nummernText(voelker)}`, {
+  toast(trf`${voelker.length === 1 ? 'Ableger' : trf`${voelker.length} Ableger`} angelegt: ${nummernText(voelker)}`, {
     aktion: 'Rückgängig',
     dauer: 8000,
     nurHier: true,
@@ -233,7 +234,7 @@ export async function ablegerAnbieten(mutter, { art = 'ableger', datum = null } 
   await new Promise((r) => setTimeout(r, 450));
   if (!mutter) { if (danach) danach(); return null; }
   const ja = await dialog({
-    titel: `${art === 'zwischenableger' ? 'Zwischenableger' : 'Ableger'} jetzt als Volk anlegen?`,
+    titel: trf`${art === 'zwischenableger' ? 'Zwischenableger' : 'Ableger'} jetzt als Volk anlegen?`,
     text: 'Durchsicht gespeichert. Als eigenes Volk stehen Aufgaben, Behandlungen und Abstammung auf der richtigen Stockkarte. Das geht auch später mit „Ableger bilden“ auf der Stockkarte – bis dahin stehen die Ableger-Erinnerungen am Muttervolk.',
     knoepfe: [{ text: 'Später', wert: false }, { text: 'Anlegen', wert: true, primaer: true }],
   });
