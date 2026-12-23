@@ -4,6 +4,10 @@
   "after_dependencies": [
     "weather"
   ],
+  "categories": [
+    "garden_plants",
+    "productivity_information"
+  ],
   "codeowners": [
     "@T3flon"
   ],

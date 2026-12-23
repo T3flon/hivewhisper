@@ -134,7 +134,7 @@ class Server:
         subprocess.run(self._befehl("sicherung"), env=self.env, umask=0o077, timeout=600, check=False, **als("imker"))
 
 
-# --- Tailscale: eigenes Gerät im Netz des Besitzers, HTTPS mit gültigem Zertifikat, nie öffentlich (kein Funnel)
+# --- Tailscale: eigenes Gerät im Tailnet, HTTPS mit gültigem Zertifikat, nie öffentlich (kein Funnel)
 
 
 def ts(*args: str, timeout: float = 15) -> tuple[int | None, str]:
