@@ -4,7 +4,6 @@
  "title": "Bienen",
  "icon": "mdi:bee",
  "max_columns": 3,
- "background": "radial-gradient(ellipse at 30% 0%, #16213e 0%, #0b1020 55%, #05070d 100%)",
  "sections": [
   {
    "type": "grid",
@@ -52,8 +51,8 @@
      },
      "card_mod": {
       "style": {
-       ".": "ha-card { background: linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80)) !important; border: 1px solid rgba(137,180,250,.10) !important; border-radius: 16px !important; box-shadow: none !important; } ha-markdown { padding: 6px 14px 10px !important; }",
-       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid rgba(137,180,250,.10) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
+       ".": "ha-markdown { padding: 6px 14px 10px !important; }",
+       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid var(--divider-color) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
       }
      }
     },
@@ -76,8 +75,8 @@
      },
      "card_mod": {
       "style": {
-       ".": "ha-card { background: linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80)) !important; border: 1px solid rgba(137,180,250,.10) !important; border-radius: 16px !important; box-shadow: none !important; } ha-markdown { padding: 6px 14px 10px !important; }",
-       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid rgba(137,180,250,.10) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
+       ".": "ha-markdown { padding: 6px 14px 10px !important; }",
+       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid var(--divider-color) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
       }
      }
     }
@@ -104,8 +103,8 @@
      },
      "card_mod": {
       "style": {
-       ".": "ha-card { background: linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80)) !important; border: 1px solid rgba(137,180,250,.10) !important; border-radius: 16px !important; box-shadow: none !important; } ha-markdown { padding: 6px 14px 10px !important; }",
-       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid rgba(137,180,250,.10) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
+       ".": "ha-markdown { padding: 6px 14px 10px !important; }",
+       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid var(--divider-color) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
       }
      }
     },
@@ -125,7 +124,7 @@
       "action": "none"
      },
      "custom_fields": {
-      "verlauf": "[[[\n  const esc = (t) => String(t).replace(/[&<>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\n  const ab = Date.now() - 180 * 864e5;\n  const v = ((entity && entity.attributes.voelker) || []).map((x) => ({ n: (x.nummer + ' ' + x.name).trim(), kg: x.gewicht && x.gewicht.kg,\n    p: x.gewichte.map((g) => [new Date(g.datum + 'T12:00:00').getTime(), g.kg]).filter((g) => g[0] >= ab) })).filter((x) => x.p.length > 1);\n  if (!v.length) return 'Eine Kurve erscheint, sobald ein Volk zweimal gewogen wurde.';\n  const alle = v.flatMap((x) => x.p);\n  const t0 = Math.min(...alle.map((g) => g[0])), t1 = Math.max(...alle.map((g) => g[0]), t0 + 864e5);\n  const k0 = Math.min(...alle.map((g) => g[1])) - 1, k1 = Math.max(...alle.map((g) => g[1])) + 1;\n  const X = (t) => (4 + 92 * (t - t0) / (t1 - t0)).toFixed(1), Y = (k) => (30 - 26 * (k - k0) / (k1 - k0)).toFixed(1);\n  return '<div style=\"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;text-align:left\">' + v.map((x) =>\n    '<div><div style=\"font-size:13px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\">' + esc(x.n) + '</div>' +\n    '<svg viewBox=\"0 0 100 34\" style=\"width:100%;display:block\"><polyline fill=\"none\" stroke=\"#89b4fa\" stroke-width=\"2.5\" stroke-linejoin=\"round\" points=\"' +\n    x.p.map((g) => X(g[0]) + ',' + Y(g[1])).join(' ') + '\"/>' + x.p.map((g) => '<circle cx=\"' + X(g[0]) + '\" cy=\"' + Y(g[1]) + '\" r=\"2.6\" fill=\"#cdd6f4\"/>').join('') + '</svg>' +\n    '<div style=\"font-size:14px;font-weight:600\">' + String(x.kg).replace('.', ',') + ' kg</div></div>').join('') + '</div>';\n]]]"
+      "verlauf": "[[[\n  const esc = (t) => String(t).replace(/[&<>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\n  const ab = Date.now() - 180 * 864e5;\n  const v = ((entity && entity.attributes.voelker) || []).map((x) => ({ n: (x.nummer + ' ' + x.name).trim(), kg: x.gewicht && x.gewicht.kg,\n    p: x.gewichte.map((g) => [new Date(g.datum + 'T12:00:00').getTime(), g.kg]).filter((g) => g[0] >= ab) })).filter((x) => x.p.length > 1);\n  if (!v.length) return 'Eine Kurve erscheint, sobald ein Volk zweimal gewogen wurde.';\n  const alle = v.flatMap((x) => x.p);\n  const t0 = Math.min(...alle.map((g) => g[0])), t1 = Math.max(...alle.map((g) => g[0]), t0 + 864e5);\n  const k0 = Math.min(...alle.map((g) => g[1])) - 1, k1 = Math.max(...alle.map((g) => g[1])) + 1;\n  const X = (t) => (4 + 92 * (t - t0) / (t1 - t0)).toFixed(1), Y = (k) => (30 - 26 * (k - k0) / (k1 - k0)).toFixed(1);\n  return '<div style=\"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;text-align:left\">' + v.map((x) =>\n    '<div><div style=\"font-size:13px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\">' + esc(x.n) + '</div>' +\n    '<svg viewBox=\"0 0 100 34\" style=\"width:100%;display:block\"><polyline fill=\"none\" stroke=\"var(--primary-color)\" stroke-width=\"2.5\" stroke-linejoin=\"round\" points=\"' +\n    x.p.map((g) => X(g[0]) + ',' + Y(g[1])).join(' ') + '\"/>' + x.p.map((g) => '<circle cx=\"' + X(g[0]) + '\" cy=\"' + Y(g[1]) + '\" r=\"2.6\" fill=\"var(--primary-text-color)\"/>').join('') + '</svg>' +\n    '<div style=\"font-size:14px;font-weight:600\">' + String(x.kg).replace('.', ',') + ' kg</div></div>').join('') + '</div>';\n]]]"
      },
      "styles": {
       "card": [
@@ -134,12 +133,6 @@
        },
        {
         "padding": "12px 14px"
-       },
-       {
-        "background": "linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80))"
-       },
-       {
-        "border": "1px solid rgba(137,180,250,.10)"
        },
        {
         "cursor": "default"
@@ -189,8 +182,8 @@
      },
      "card_mod": {
       "style": {
-       ".": "ha-card { background: linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80)) !important; border: 1px solid rgba(137,180,250,.10) !important; border-radius: 16px !important; box-shadow: none !important; } ha-markdown { padding: 6px 14px 10px !important; }",
-       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid rgba(137,180,250,.10) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
+       ".": "ha-markdown { padding: 6px 14px 10px !important; }",
+       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid var(--divider-color) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
       }
      }
     },
