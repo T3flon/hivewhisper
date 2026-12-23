@@ -1,0 +1,224 @@
+{
+ "type": "sections",
+ "path": "bienen",
+ "title": "Bienen",
+ "icon": "mdi:bee",
+ "max_columns": 3,
+ "background": "radial-gradient(ellipse at 30% 0%, #16213e 0%, #0b1020 55%, #05070d 100%)",
+ "sections": [
+  {
+   "type": "grid",
+   "cards": [
+    {
+     "type": "heading",
+     "heading": "Bienen",
+     "icon": "mdi:bee",
+     "heading_style": "title"
+    },
+    {
+     "type": "tile",
+     "entity": "sensor.hivewhisper_aktive_volker",
+     "name": "Aktive Völker",
+     "icon": "mdi:beehive-outline",
+     "grid_options": {
+      "columns": 6
+     }
+    },
+    {
+     "type": "tile",
+     "entity": "sensor.hivewhisper_offene_aufgaben",
+     "name": "Aufgaben offen",
+     "icon": "mdi:clipboard-list-outline",
+     "grid_options": {
+      "columns": 6
+     }
+    },
+    {
+     "type": "heading",
+     "heading": "Aufgaben",
+     "icon": "mdi:clipboard-check-outline",
+     "heading_style": "title"
+    },
+    {
+     "type": "markdown",
+     "content": "{%- macro wann(d) -%}{%- set n = (as_datetime(d).date() - now().date()).days -%}{{ '⚠️ **überfällig**' if n < 0 else 'heute' if n == 0 else 'morgen' if n == 1 else 'in ' ~ n ~ ' Tagen' if n < 15 else as_datetime(d).strftime('%d.%m.') }}{%- endmacro -%}\n{% if is_state('sensor.hivewhisper_aktive_volker','unavailable') or is_state('sensor.hivewhisper_aktive_volker','unknown') %}Die Imker-App antwortet gerade nicht.{% else %}{% set a = state_attr('sensor.hivewhisper_offene_aufgaben','aufgaben') or [] %}{% if not a %}Keine offenen Aufgaben.{% else %}\n| Aufgabe | Fällig |\n|:--|--:|\n{% for x in a[:8] %}| {{ x.text | replace('|','/') | replace('\\n',' ') | replace('<','‹') }} | {{ wann(x.datum) if x.datum else '–' }} |\n{% endfor %}{% if a | length > 8 %}\nund {{ a | length - 8 }} weitere in der App{% endif %}{% endif %}{% endif %}",
+     "entity_id": [
+      "sensor.hivewhisper_offene_aufgaben",
+      "sensor.hivewhisper_aktive_volker"
+     ],
+     "grid_options": {
+      "columns": 12,
+      "rows": "auto"
+     },
+     "card_mod": {
+      "style": {
+       ".": "ha-card { background: linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80)) !important; border: 1px solid rgba(137,180,250,.10) !important; border-radius: 16px !important; box-shadow: none !important; } ha-markdown { padding: 6px 14px 10px !important; }",
+       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid rgba(137,180,250,.10) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
+      }
+     }
+    },
+    {
+     "type": "heading",
+     "heading": "Hinweise der App",
+     "icon": "mdi:information-outline",
+     "heading_style": "title"
+    },
+    {
+     "type": "markdown",
+     "content": "{% if is_state('sensor.hivewhisper_aktive_volker','unavailable') or is_state('sensor.hivewhisper_aktive_volker','unknown') %}Die Imker-App antwortet gerade nicht.{% else %}{% set h = state_attr('sensor.hivewhisper_hinweise','hinweise') or [] %}{% if not h %}Keine Hinweise.{% else %}\n| Hinweis | |\n|:--|--:|\n{% for x in h[:6] %}| {{ x.text | replace('|','/') | replace('\\n',' ') | replace('<','‹') }} | {{ {'dringend':'⛔ **dringend**','warnung':'⚠️ Warnung'}.get(x.stufe,'ℹ️ Hinweis') }} |\n{% endfor %}{% if h | length > 6 %}\nund {{ h | length - 6 }} weitere in der App{% endif %}{% endif %}{% endif %}",
+     "entity_id": [
+      "sensor.hivewhisper_hinweise",
+      "sensor.hivewhisper_aktive_volker"
+     ],
+     "grid_options": {
+      "columns": 12,
+      "rows": "auto"
+     },
+     "card_mod": {
+      "style": {
+       ".": "ha-card { background: linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80)) !important; border: 1px solid rgba(137,180,250,.10) !important; border-radius: 16px !important; box-shadow: none !important; } ha-markdown { padding: 6px 14px 10px !important; }",
+       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid rgba(137,180,250,.10) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "cards": [
+    {
+     "type": "heading",
+     "heading": "Völker",
+     "icon": "mdi:beehive-outline",
+     "heading_style": "title"
+    },
+    {
+     "type": "markdown",
+     "content": "{%- macro vor(d) -%}{%- set n = (now().date() - as_datetime(d).date()).days -%}{{ 'heute' if n == 0 else 'gestern' if n == 1 else 'vor ' ~ n ~ ' Tagen' if n < 60 else as_datetime(d).strftime('%d.%m.%y') }}{%- endmacro -%}\n{% if is_state('sensor.hivewhisper_aktive_volker','unavailable') or is_state('sensor.hivewhisper_aktive_volker','unknown') %}Die Imker-App antwortet gerade nicht.{% else %}\n| Volk | Durchsicht | Gewicht | Varroa |\n|:--|:--|:--|:--|\n{% for v in state_attr('sensor.hivewhisper_aktive_volker','voelker') or [] %}{% set d = (v.gewicht.kg - v.gewicht_vorher.kg) if v.gewicht and v.gewicht_vorher else 0 %}| {{ (v.nummer ~ ' ' ~ v.name) | replace('|','/') | replace('\\n',' ') | replace('<','‹') }} | {{ vor(v.durchsicht) if v.durchsicht else '–' }} | {{ ((v.gewicht.kg | string | replace('.',',')) ~ ' kg' ~ (' ↑' if d > 0 else ' ↓' if d < 0 else '')) if v.gewicht else '–' }} | {{ {'gruen':'✓ gering','gelb':'⚠️ erhöht','rot':'⛔ **hoch**'}.get(v.varroa.stufe,'–') ~ ' (' ~ as_datetime(v.varroa.datum).strftime('%d.%m.') ~ ')' if v.varroa else '–' }} |\n{% endfor %}{% endif %}",
+     "entity_id": [
+      "sensor.hivewhisper_aktive_volker"
+     ],
+     "grid_options": {
+      "columns": 12,
+      "rows": "auto"
+     },
+     "card_mod": {
+      "style": {
+       ".": "ha-card { background: linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80)) !important; border: 1px solid rgba(137,180,250,.10) !important; border-radius: 16px !important; box-shadow: none !important; } ha-markdown { padding: 6px 14px 10px !important; }",
+       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid rgba(137,180,250,.10) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
+      }
+     }
+    },
+    {
+     "type": "heading",
+     "heading": "Gewicht im letzten halben Jahr",
+     "icon": "mdi:scale",
+     "heading_style": "title"
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.hivewhisper_aktive_volker",
+     "show_icon": false,
+     "show_name": false,
+     "show_state": false,
+     "tap_action": {
+      "action": "none"
+     },
+     "custom_fields": {
+      "verlauf": "[[[\n  const esc = (t) => String(t).replace(/[&<>\"']/g, (c) => '&#' + c.charCodeAt(0) + ';');\n  const ab = Date.now() - 180 * 864e5;\n  const v = ((entity && entity.attributes.voelker) || []).map((x) => ({ n: (x.nummer + ' ' + x.name).trim(), kg: x.gewicht && x.gewicht.kg,\n    p: x.gewichte.map((g) => [new Date(g.datum + 'T12:00:00').getTime(), g.kg]).filter((g) => g[0] >= ab) })).filter((x) => x.p.length > 1);\n  if (!v.length) return 'Eine Kurve erscheint, sobald ein Volk zweimal gewogen wurde.';\n  const alle = v.flatMap((x) => x.p);\n  const t0 = Math.min(...alle.map((g) => g[0])), t1 = Math.max(...alle.map((g) => g[0]), t0 + 864e5);\n  const k0 = Math.min(...alle.map((g) => g[1])) - 1, k1 = Math.max(...alle.map((g) => g[1])) + 1;\n  const X = (t) => (4 + 92 * (t - t0) / (t1 - t0)).toFixed(1), Y = (k) => (30 - 26 * (k - k0) / (k1 - k0)).toFixed(1);\n  return '<div style=\"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;text-align:left\">' + v.map((x) =>\n    '<div><div style=\"font-size:13px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\">' + esc(x.n) + '</div>' +\n    '<svg viewBox=\"0 0 100 34\" style=\"width:100%;display:block\"><polyline fill=\"none\" stroke=\"#89b4fa\" stroke-width=\"2.5\" stroke-linejoin=\"round\" points=\"' +\n    x.p.map((g) => X(g[0]) + ',' + Y(g[1])).join(' ') + '\"/>' + x.p.map((g) => '<circle cx=\"' + X(g[0]) + '\" cy=\"' + Y(g[1]) + '\" r=\"2.6\" fill=\"#cdd6f4\"/>').join('') + '</svg>' +\n    '<div style=\"font-size:14px;font-weight:600\">' + String(x.kg).replace('.', ',') + ' kg</div></div>').join('') + '</div>';\n]]]"
+     },
+     "styles": {
+      "card": [
+       {
+        "border-radius": "16px"
+       },
+       {
+        "padding": "12px 14px"
+       },
+       {
+        "background": "linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80))"
+       },
+       {
+        "border": "1px solid rgba(137,180,250,.10)"
+       },
+       {
+        "cursor": "default"
+       }
+      ],
+      "grid": [
+       {
+        "grid-template-areas": "\"verlauf\""
+       },
+       {
+        "grid-template-columns": "1fr"
+       }
+      ],
+      "custom_fields": {
+       "verlauf": [
+        {
+         "white-space": "normal"
+        }
+       ]
+      }
+     },
+     "grid_options": {
+      "columns": 12,
+      "rows": "auto"
+     }
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "cards": [
+    {
+     "type": "heading",
+     "heading": "Wetter",
+     "icon": "mdi:weather-partly-cloudy",
+     "heading_style": "title"
+    },
+    {
+     "type": "markdown",
+     "content": "{% set t = state_attr('sensor.hivewhisper_flugwetter','tage') or [] %}{% if not t %}Keine Vorhersage.{% else %}\n| Tag | Wetter | Bienenflug |\n|:--|:--|--:|\n{% for x in t %}| {{ ['Heute','Morgen'][loop.index0] if loop.index0 < 2 and (as_datetime(x.datum).date() - now().date()).days == loop.index0 else ['Mo','Di','Mi','Do','Fr','Sa','So'][as_datetime(x.datum).weekday()] }} | {{ x.tmax if x.tmax is not none else '–' }} °C, {{ (x.regen | string | replace('.',',')) if x.regen is not none else '–' }} mm | {{ {'flugwetter':'✓ Flugwetter','bedingt':'◐ bedingt'}.get(x.flug,'✕ kein Flugwetter') }} |\n{% endfor %}{% endif %}",
+     "entity_id": [
+      "sensor.hivewhisper_flugwetter"
+     ],
+     "grid_options": {
+      "columns": 12,
+      "rows": "auto"
+     },
+     "card_mod": {
+      "style": {
+       ".": "ha-card { background: linear-gradient(150deg, rgba(40,52,90,.45), rgba(10,14,30,.80)) !important; border: 1px solid rgba(137,180,250,.10) !important; border-radius: 16px !important; box-shadow: none !important; } ha-markdown { padding: 6px 14px 10px !important; }",
+       "ha-markdown $": "table { width: 100%; border-collapse: collapse; font-size: 15px; } th { font-size: 12px; opacity: .75; font-weight: 500; text-align: left; padding: 2px 4px !important; border: none !important; } th:empty { display: none; } td { padding: 5px 4px !important; border: none !important; border-top: 1px solid rgba(137,180,250,.10) !important; line-height: 1.25; } td:last-child, th:last-child { white-space: nowrap; } p { margin: 6px 0; }"
+      }
+     }
+    },
+    {
+     "type": "heading",
+     "heading": "Dieses Jahr",
+     "icon": "mdi:calendar",
+     "heading_style": "title"
+    },
+    {
+     "type": "tile",
+     "entity": "sensor.hivewhisper_honig_dieses_jahr",
+     "name": "Honig",
+     "icon": "mdi:beehive-outline",
+     "grid_options": {
+      "columns": 6
+     }
+    },
+    {
+     "type": "tile",
+     "entity": "sensor.hivewhisper_futter_dieses_jahr",
+     "name": "Futter",
+     "icon": "mdi:cup-water",
+     "grid_options": {
+      "columns": 6
+     }
+    }
+   ]
+  }
+ ]
+}

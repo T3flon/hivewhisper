@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Das Bienen-Bild der Web-App (icons/icon-maskable-512.png), etwas verkleinert, damit nichts abgeschnitten wird -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/biene_icon"
+    android:inset="12%" />

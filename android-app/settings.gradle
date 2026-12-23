@@ -1,0 +1,19 @@
+// Woher Gradle die Werkzeuge (Android-Plugin) und Bibliotheken holt.
+// Die App selbst braucht keine fremden Bibliotheken – nur das, was in Android eingebaut ist.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'hivewhisper-app'
+include ':app'

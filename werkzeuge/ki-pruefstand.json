@@ -1,0 +1,75 @@
+{
+  "hinweis": "Prüfstand für die KI-Deutung (werkzeuge/ki-pruefstand.py). Völker per Nummer; felder: nur die geprüften Werte; rueckfragen: Felder, nach denen gefragt werden soll; notiz_ok/aufgabe_ok: zusätzliche Notizen/Erinnerungen zählen nicht als Fehler.",
+  "heute": "2026-11-07",
+  "voelker": [
+    { "nummer": "1", "name": "Frieda", "aktiv": true, "stand": "s1" },
+    { "nummer": "2", "name": "Berta", "aktiv": true, "stand": "s1" },
+    { "nummer": "3", "name": null, "aktiv": true, "stand": "s1" },
+    { "nummer": "4", "name": "Lotte", "aktiv": true, "stand": "s2" },
+    { "nummer": "5", "name": null, "aktiv": true, "stand": "s2" },
+    { "nummer": "6", "name": null, "aktiv": false, "stand": "s2" }
+  ],
+  "staende": [{ "id": "s1", "name": "Hausgarten" }, { "id": "s2", "name": "Obstwiese" }],
+  "saetze": [
+    { "text": "Volk 1 wiegt 32 Kilo, Königin gesehen.", "erwartet": [
+      { "voelker": ["1"], "typ": "gewicht", "felder": { "kg": 32 } },
+      { "voelker": ["1"], "typ": "durchsicht", "felder": { "koeniginGesehen": true } }] },
+    { "text": "Volk 2 Varroa 12 Milben in 3 Tagen", "erwartet": [
+      { "voelker": ["2"], "typ": "varroa", "felder": { "milben": 12, "tage": 3, "methode": "gemuell" } }] },
+    { "text": "Volk 1 2 3 und 4 mit Oxalsäure geträufelt, 30 Milliliter, Charge 4711", "erwartet": [
+      { "voelker": ["1", "2", "3", "4"], "typ": "behandlung", "felder": { "wirkstoff": "Oxalsäure", "anwendung": "Träufeln", "menge": 30, "einheit": "ml", "charge": "4711" } }] },
+    { "text": "Volk 3 äh nee Volk 5 hat verdeckelte Weiselzellen, Futter knapp", "erwartet": [
+      { "voelker": ["5"], "typ": "durchsicht", "felder": { "weiselzellen": "verdeckelt", "futter": "knapp" } }] },
+    { "text": "Alle Völker außer Volk 3 mit 5 Liter Zuckerwasser gefüttert", "erwartet": [
+      { "voelker": ["1", "2", "4", "5"], "typ": "fuetterung", "felder": { "menge": 6.5, "futterart": "Zuckerlösung 3:2" } }] },
+    { "text": "Gestern bei Volk 4 den Honigraum aufgesetzt", "erwartet": [
+      { "voelker": ["4"], "typ": "durchsicht", "datum": "2026-11-06", "felder": { "massnahmen": ["honigraum_auf"] } }] },
+    { "text": "Erinnere mich in einer Woche an die Varroakontrolle bei Volk 2", "erwartet": [
+      { "voelker": ["2"], "typ": "aufgabe", "felder": { "faellig": "2026-11-14" } }] },
+    { "text": "Volk 1, 2, 3 und 4 sind jeweils nur eine Melbe in den letzten drei Tagen gefallen. Also drei Melben in den letzten drei Tagen.", "erwartet": [
+      { "voelker": ["1", "2", "3", "4"], "typ": "varroa", "felder": { "tage": 3 } }], "rueckfragen": ["milben"] },
+    { "text": "Volk 3 gefüttert", "erwartet": [
+      { "voelker": ["3"], "typ": "fuetterung", "felder": {} }], "rueckfragen": ["menge"] },
+    { "text": "Volk 5 fadenziehende Brut, Verdacht auf Faulbrut", "erwartet": [
+      { "voelker": ["5"], "typ": "durchsicht", "felder": { "krankheit": ["faulbrut_verdacht"] } }], "notiz_ok": true },
+    { "text": "Volk 2 heute sehr stechlustig, Sanftmut zwei, Wabensitz drei", "erwartet": [
+      { "voelker": ["2"], "typ": "durchsicht", "felder": { "sanftmut": 2, "wabensitz": 3 } }], "notiz_ok": true },
+    { "text": "Volk 4 zehn Waben besetzt, sechs Brutwaben, Brutbild geschlossen", "erwartet": [
+      { "voelker": ["4"], "typ": "durchsicht", "felder": { "besetzteWaben": 10, "brutwaben": 6, "brutbild": "geschlossen" } }] },
+    { "text": "Bei Volk 1 Drohnenrahmen geschnitten und Mittelwände gegeben", "erwartet": [
+      { "voelker": ["1"], "typ": "durchsicht", "felder": { "massnahmen": ["drohnenrahmen_geschnitten", "mittelwaende"] } }] },
+    { "text": "Volk 2 Puderzuckermethode, 50 Gramm Bienen, 4 Milben", "erwartet": [
+      { "voelker": ["2"], "typ": "varroa", "felder": { "methode": "puderzucker", "gramm": 50, "milben": 4 } }] },
+    { "text": "Volk 1 zwölf Kilo Rapshonig geerntet, Wassergehalt 17,5", "erwartet": [
+      { "voelker": ["1"], "typ": "ernte", "felder": { "menge": 12, "wassergehalt": 17.5 } }] },
+    { "text": "Volk 9 wiegt 30 Kilo", "erwartet": [], "unklar": true },
+    { "text": "Weisellos, keine Stifte gesehen", "kontext": "3", "erwartet": [
+      { "voelker": ["3"], "typ": "durchsicht", "felder": { "weiselrichtig": false, "stifte": false } }] },
+    { "text": "Wiegt 31 Kilo, der Beutendeckel ist undicht, muss ich tauschen", "kontext": "4", "erwartet": [
+      { "voelker": ["4"], "typ": "gewicht", "felder": { "kg": 31 } },
+      { "voelker": ["4"], "typ": "notiz", "felder": {} }], "aufgabe_ok": true },
+    { "text": "Volk 1 mit Ameisensäure 60 Prozent im Verdunster behandelt", "erwartet": [
+      { "voelker": ["1"], "typ": "behandlung", "felder": { "wirkstoff": "Ameisensäure", "anwendung": "Verdunster" } }] },
+    { "text": "Volk 2 Brutraum erweitert", "erwartet": [
+      { "voelker": ["2"], "typ": "durchsicht", "felder": { "massnahmen": ["erweitert"] } }] },
+    { "text": "Volk 5 Varroa", "erwartet": [
+      { "voelker": ["5"], "typ": "varroa", "felder": {} }], "rueckfragen": ["milben"], "darf_fehlen": true },
+    { "text": "Volk 3 zwei Kilo Futterteig, Volk 4 auch", "erwartet": [
+      { "voelker": ["3", "4"], "typ": "fuetterung", "felder": { "menge": 2, "futterart": "Futterteig" } }] },
+    { "text": "Volk eins wiegt dreißig komma fünf Kilo", "erwartet": [
+      { "voelker": ["1"], "typ": "gewicht", "felder": { "kg": 30.5 } }] },
+    { "text": "Montag bei Volk 4 Varroa, 20 Milben in 4 Tagen", "erwartet": [
+      { "voelker": ["4"], "typ": "varroa", "datum": "2026-11-02", "felder": { "milben": 20, "tage": 4 } }] },
+    { "text": "Volk 3 Warroa 8 Melben in zwei Tagen", "erwartet": [
+      { "voelker": ["3"], "typ": "varroa", "felder": { "milben": 8, "tage": 2 } }] },
+    { "text": "Volk 1 zwei Kilo Futterteig, nee drei Kilo", "erwartet": [
+      { "voelker": ["1"], "typ": "fuetterung", "felder": { "menge": 3, "futterart": "Futterteig" } }] },
+    { "text": "Volk 2 wiegt 27 Kilo, Volk 4 29 Kilo und Volk 5 25", "erwartet": [
+      { "voelker": ["2"], "typ": "gewicht", "felder": { "kg": 27 } },
+      { "voelker": ["4"], "typ": "gewicht", "felder": { "kg": 29 } },
+      { "voelker": ["5"], "typ": "gewicht", "felder": { "kg": 25 } }] },
+    { "text": "Alle Völker am Hausgarten Futter reichlich, Volk 4 Futter knapp", "erwartet": [
+      { "voelker": ["1", "2", "3"], "typ": "durchsicht", "felder": { "futter": "reichlich" } },
+      { "voelker": ["4"], "typ": "durchsicht", "felder": { "futter": "knapp" } }] }
+  ]
+}

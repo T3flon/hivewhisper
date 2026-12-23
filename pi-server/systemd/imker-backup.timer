@@ -1,0 +1,10 @@
+[Unit]
+Description=Nächtliche Sicherung der Imker-App-Datenbank
+
+[Timer]
+OnCalendar=*-*-* 03:15
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

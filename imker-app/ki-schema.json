@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "hinweis": "Eintragsarten für die KI-Deutung (POST /api/deuten). Gemeinsame Quelle für App und Server; Feldnamen und Werte wie in der App gespeichert (js/formulare.js, js/logik.js, js/db.js), geprüft von tests/ki-schema.test.mjs. Felder mit \"ki\": false füllt die KI nicht.",
+  "typen": {
+    "durchsicht": {
+      "titel": "Durchsicht",
+      "beschreibung": "Befunde und Maßnahmen am Volk (auch einzelne Beobachtungen wie „Königin gesehen“ oder „Futter knapp“)",
+      "felder": {
+        "weiselrichtig": { "art": "janein", "beschreibung": "Volk weiselrichtig; false = weisellos" },
+        "koeniginGesehen": { "art": "janein", "beschreibung": "Königin gesehen" },
+        "stifte": { "art": "janein", "beschreibung": "Stifte (Eier) gesehen" },
+        "offeneBrut": { "art": "janein", "beschreibung": "offene Brut (Larven)" },
+        "verdeckelteBrut": { "art": "janein", "beschreibung": "verdeckelte Brut" },
+        "brutbild": { "art": "auswahl", "werte": ["geschlossen", "leicht_lueckig", "lueckig"], "beschreibung": "Brutbild" },
+        "besetzteWaben": { "art": "zahl", "ganz": true, "min": 0, "max": 40, "einheit": "Waben", "beschreibung": "von Bienen besetzte Waben (Volksstärke)" },
+        "brutwaben": { "art": "zahl", "ganz": true, "min": 0, "max": 30, "einheit": "Waben", "beschreibung": "Waben mit Brut" },
+        "futter": { "art": "auswahl", "werte": ["knapp", "ausreichend", "reichlich"], "beschreibung": "Futtervorrat im Volk" },
+        "platz": { "art": "auswahl", "werte": ["ausreichend", "eng"], "beschreibung": "Platz im Volk; eng = braucht Platz" },
+        "weiselzellen": {
+          "art": "auswahl",
+          "werte": ["keine", "naepfchen", "bestiftet", "offen", "verdeckelt", "nachschaffung"],
+          "namen": { "keine": "keine", "naepfchen": "Spielnäpfchen", "bestiftet": "bestiftet", "offen": "mit Larve", "verdeckelt": "verdeckelt", "nachschaffung": "Nachschaffungszellen" },
+          "beschreibung": "Weiselzellen (Schwarmzellen); „Weiselzellen nein“ = keine"
+        },
+        "krankheit": {
+          "art": "liste",
+          "werte": ["kalkbrut", "sackbrut", "verkrueppelte_fluegel", "kotspuren", "raeuberei", "wachsmotte", "faulbrut_verdacht", "drohnenbruetig"],
+          "namen": { "kalkbrut": "Kalkbrut", "sackbrut": "Sackbrut", "verkrueppelte_fluegel": "verkrüppelte Flügel (DWV)", "kotspuren": "Kotspuren", "raeuberei": "Räuberei", "wachsmotte": "Wachsmotte", "faulbrut_verdacht": "Faulbrut-Verdacht", "drohnenbruetig": "drohnenbrütig" },
+          "beschreibung": "Krankheitszeichen"
+        },
+        "sanftmut": { "art": "zahl", "ganz": true, "min": 1, "max": 4, "beschreibung": "4 sehr sanft, 3 sanft, 2 nervös, 1 bösartig" },
+        "wabensitz": { "art": "zahl", "ganz": true, "min": 1, "max": 4, "beschreibung": "4 fest, 3 ruhig, 2 laufend, 1 flüchtig" },
+        "schwarmtrieb": { "art": "zahl", "ganz": true, "min": 1, "max": 4, "beschreibung": "4 fehlt, 3 leicht lenkbar, 2 schwer lenkbar, 1 sehr stark" },
+        "massnahmen": {
+          "art": "liste",
+          "werte": ["honigraum_auf", "honigraum_ab", "erweitert", "mittelwaende", "drohnenrahmen_gegeben", "drohnenrahmen_geschnitten", "weiselzellen_gebrochen", "zwischenableger", "ableger_gebildet", "brutwaben_entnommen", "futterwaben_gegeben", "koenigin_zugesetzt", "eingeengt", "vereinigt", "absperrgitter"],
+          "namen": { "honigraum_auf": "Honigraum aufgesetzt", "honigraum_ab": "Honigraum abgenommen", "erweitert": "Brutraum erweitert", "mittelwaende": "Mittelwände gegeben", "drohnenrahmen_gegeben": "Drohnenrahmen gegeben", "drohnenrahmen_geschnitten": "Drohnenbrut geschnitten", "weiselzellen_gebrochen": "Weiselzellen gebrochen", "zwischenableger": "Zwischenableger gebildet", "ableger_gebildet": "Ableger gebildet", "brutwaben_entnommen": "Brutwaben entnommen", "futterwaben_gegeben": "Futterwaben gegeben", "koenigin_zugesetzt": "Königin zugesetzt", "eingeengt": "Eingeengt / Schied gesetzt", "vereinigt": "Vereinigt", "absperrgitter": "Absperrgitter eingelegt" },
+          "beschreibung": "durchgeführte Maßnahmen"
+        },
+        "notiz": { "art": "text", "max": 500, "beschreibung": "übrige Beobachtungen zu dieser Durchsicht" }
+      }
+    },
+    "varroa": {
+      "titel": "Varroa-Diagnose",
+      "beschreibung": "gezählte Milben",
+      "pflicht": ["milben"],
+      "felder": {
+        "methode": {
+          "art": "auswahl",
+          "werte": ["gemuell", "puderzucker", "auswaschen", "nachbehandlung"],
+          "namen": { "gemuell": "Gemülldiagnose (natürlicher Milbenfall, Standard)", "puderzucker": "Puderzuckermethode", "auswaschen": "Auswaschmethode", "nachbehandlung": "Milbenfall nach Behandlung" },
+          "beschreibung": "Methode"
+        },
+        "milben": { "art": "zahl", "ganz": true, "min": 0, "max": 50000, "einheit": "Milben", "beschreibung": "Zahl der Milben" },
+        "tage": { "art": "zahl", "ganz": true, "min": 1, "max": 30, "einheit": "Tage", "beschreibung": "Tage, über die gezählt wurde (gemuell, nachbehandlung)" },
+        "gramm": { "art": "zahl", "ganz": true, "min": 10, "max": 500, "einheit": "g", "beschreibung": "Bienenprobe (puderzucker, auswaschen)" },
+        "notiz": { "art": "text", "max": 500, "beschreibung": "Bemerkung" }
+      }
+    },
+    "behandlung": {
+      "titel": "Behandlung",
+      "beschreibung": "Varroa-Behandlung mit Tierarzneimittel oder biotechnisch",
+      "felder": {
+        "art": { "art": "auswahl", "werte": ["arzneimittel", "biotechnisch"], "beschreibung": "Tierarzneimittel oder biotechnisches Verfahren" },
+        "mittel": {
+          "art": "text", "max": 100,
+          "vorschlaege": ["Ameisensäure 60 % ad us. vet.", "Ameisensäure 85 % ad us. vet.", "Formivar 60", "Formivar 85", "MAQS", "Formicpro", "Oxuvar 5,7 %", "Oxybee", "Dany’s BienenWohl", "VarroMed", "Api-Bioxal", "Milchsäure 15 % ad us. vet.", "Thymovar", "Apiguard", "ApiLife Var"],
+          "beschreibung": "Handelsname des Arzneimittels, nur wenn genannt"
+        },
+        "wirkstoff": { "art": "text", "max": 100, "vorschlaege": ["Ameisensäure", "Oxalsäure", "Milchsäure", "Thymol"], "beschreibung": "Wirkstoff" },
+        "anwendung": { "art": "auswahl", "werte": ["Verdunster", "Träufeln", "Sprühen", "Verdampfen", "Streifen", "Schwammtuch", "Gel / Schale"], "beschreibung": "Art der Anwendung (sublimiert = Verdampfen)" },
+        "menge": { "art": "zahl", "min": 0, "max": 1000, "beschreibung": "Menge je Volk (Einheit in einheit)" },
+        "einheit": { "art": "auswahl", "werte": ["ml", "g", "Streifen", "Stück"], "beschreibung": "Einheit der Menge" },
+        "charge": { "art": "text", "max": 50, "beschreibung": "Chargennummer, wörtlich" },
+        "verfahren": {
+          "art": "auswahl",
+          "werte": ["drohnenbrut", "brutentnahme", "teilentnahme", "bannwabe", "brutpause", "kunstschwarm"],
+          "namen": { "drohnenbrut": "Drohnenbrut entnommen", "brutentnahme": "Totale Brutentnahme", "teilentnahme": "Teilweise Brutentnahme", "bannwabe": "Bannwabenverfahren", "brutpause": "Brutpause / Königin gekäfigt", "kunstschwarm": "Kunstschwarm" },
+          "beschreibung": "nur bei art biotechnisch"
+        },
+        "wartezeit": { "art": "zahl", "ganz": true, "min": 0, "max": 365, "einheit": "Tage", "ki": false, "beschreibung": "Wartezeit" },
+        "bis": { "art": "datum", "ki": false, "beschreibung": "Ende der Wartezeit" },
+        "bezugsquelle": { "art": "text", "max": 200, "ki": false, "beschreibung": "Bezugsquelle" },
+        "beleg": { "art": "text", "max": 100, "ki": false, "beschreibung": "Rechnungs-Nr." },
+        "anwender": { "art": "text", "max": 100, "ki": false, "beschreibung": "Anwender" },
+        "notiz": { "art": "text", "max": 500, "beschreibung": "Bemerkung" }
+      }
+    },
+    "fuetterung": {
+      "titel": "Fütterung",
+      "beschreibung": "Futter gegeben (nicht das Gewicht der Beute)",
+      "pflicht": ["menge"],
+      "felder": {
+        "futterart": { "art": "auswahl", "werte": ["Zuckerlösung 3:2", "Zuckerlösung 1:1", "Sirup (Invertzucker)", "Futterteig", "Futterwaben", "Eigener Honig"], "beschreibung": "Futterart; Zuckerwasser = Zuckerlösung 3:2" },
+        "menge": { "art": "zahl", "min": 0.1, "max": 50, "einheit": "kg", "beschreibung": "Menge je Volk in kg; 1 Liter Zuckerlösung oder Sirup ≈ 1,3 kg" },
+        "zweck": { "art": "auswahl", "werte": ["Einfütterung", "Reizfütterung", "Notfütterung", "Ableger / Jungvolk"], "beschreibung": "Zweck, nur wenn genannt" },
+        "notiz": { "art": "text", "max": 500, "beschreibung": "Bemerkung" }
+      }
+    },
+    "ernte": {
+      "titel": "Honigernte",
+      "beschreibung": "geernteter oder geschleuderter Honig",
+      "pflicht": ["menge"],
+      "felder": {
+        "sorte": { "art": "text", "max": 50, "vorschlaege": ["Frühtracht", "Raps", "Obstblüte", "Löwenzahn", "Robinie", "Linde", "Sommertracht", "Wald", "Heide", "Kastanie", "Blütenhonig"], "beschreibung": "Tracht oder Sorte" },
+        "menge": { "art": "zahl", "min": 0.1, "max": 2000, "einheit": "kg", "beschreibung": "Honigmenge" },
+        "waben": { "art": "zahl", "ganz": true, "min": 0, "max": 500, "einheit": "Waben", "beschreibung": "Honigwaben" },
+        "wassergehalt": { "art": "zahl", "min": 10, "max": 30, "einheit": "%", "beschreibung": "Wassergehalt, z. B. 17,2" },
+        "los": { "art": "text", "max": 50, "beschreibung": "Los-Nummer" },
+        "honigraumAb": { "art": "janein", "beschreibung": "Honigraum dabei abgenommen" },
+        "notiz": { "art": "text", "max": 500, "beschreibung": "Bemerkung" }
+      }
+    },
+    "gewicht": {
+      "titel": "Gewicht",
+      "beschreibung": "Gewicht der ganzen Beute (wiegt, Waage)",
+      "pflicht": ["kg"],
+      "felder": {
+        "kg": { "art": "zahl", "min": 1, "max": 150, "einheit": "kg", "beschreibung": "Gewicht der Beute" },
+        "notiz": { "art": "text", "max": 500, "beschreibung": "Bemerkung" }
+      }
+    },
+    "notiz": {
+      "titel": "Notiz",
+      "beschreibung": "Beobachtung, die zu keinem anderen Typ passt",
+      "pflicht": ["text"],
+      "felder": {
+        "text": { "art": "text", "max": 500, "beschreibung": "Inhalt, in ganzen Worten" }
+      }
+    },
+    "aufgabe": {
+      "titel": "Erinnerung",
+      "beschreibung": "Erinnerung oder Aufgabe für später („erinnere mich“, „nicht vergessen“); datum bleibt null",
+      "pflicht": ["titel"],
+      "felder": {
+        "titel": { "art": "text", "max": 200, "beschreibung": "kurz, z. B. „Füttern“" },
+        "faellig": { "art": "datum", "beschreibung": "fällig am (YYYY-MM-DD), nur wenn genannt" },
+        "notiz": { "art": "text", "max": 500, "beschreibung": "Bemerkung" }
+      }
+    }
+  },
+  "beispiele": {
+    "heute": "2026-10-27",
+    "staende": [{ "id": "s1", "name": "Hausgarten" }, { "id": "s2", "name": "Obstwiese" }],
+    "voelker": [
+      { "id": "a", "nummer": "1", "name": "Frieda", "aktiv": true, "stand": "s1" },
+      { "id": "b", "nummer": "2", "name": "Berta", "aktiv": true, "stand": "s1" },
+      { "id": "c", "nummer": "3", "name": null, "aktiv": true, "stand": "s1" },
+      { "id": "d", "nummer": "4", "name": "Lotte", "aktiv": true, "stand": "s2" },
+      { "id": "e", "nummer": "5", "name": null, "aktiv": true, "stand": "s2" },
+      { "id": "x", "nummer": "6", "name": null, "aktiv": false, "stand": "s2" }
+    ],
+    "liste": [
+      {
+        "text": "Volk 1 wiegt 32 Kilo, Königin gesehen. Volk 2 28 Kilo, Futter knapp. Volk 3 mit Oxalsäure geträufelt, 30 Milliliter, Charge 12345",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Volk 1 wiegt 32 Kilo", "typ": "gewicht", "volkIds": ["a"], "datum": null, "felder": { "kg": 32 } },
+          { "beleg": "Königin gesehen", "typ": "durchsicht", "volkIds": ["a"], "datum": null, "felder": { "koeniginGesehen": true } },
+          { "beleg": "Volk 2 28 Kilo", "typ": "gewicht", "volkIds": ["b"], "datum": null, "felder": { "kg": 28 } },
+          { "beleg": "Futter knapp", "typ": "durchsicht", "volkIds": ["b"], "datum": null, "felder": { "futter": "knapp" } },
+          { "beleg": "Volk 3 mit Oxalsäure geträufelt, 30 Milliliter, Charge 12345", "typ": "behandlung", "volkIds": ["c"], "datum": null, "felder": { "art": "arzneimittel", "wirkstoff": "Oxalsäure", "anwendung": "Träufeln", "menge": 30, "einheit": "ml", "charge": "12345" } }
+        ], "unklar": [], "rueckfragen": [] }
+      },
+      {
+        "text": "Volk 1 2 3 und 4 mit Oxalsäure geträufelt Charge 4711. Volk 5 wiegt 30 Kilo",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Volk 1 2 3 und 4 mit Oxalsäure geträufelt Charge 4711", "typ": "behandlung", "volkIds": ["a", "b", "c", "d"], "datum": null, "felder": { "art": "arzneimittel", "wirkstoff": "Oxalsäure", "anwendung": "Träufeln", "charge": "4711" } },
+          { "beleg": "Volk 5 wiegt 30 Kilo", "typ": "gewicht", "volkIds": ["e"], "datum": null, "felder": { "kg": 30 } }
+        ], "unklar": [], "rueckfragen": [] }
+      },
+      {
+        "text": "Gestern Volk 5 wiegt 30 Kilo mit 5 Kilo Futterteig gefüttert",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Gestern Volk 5 wiegt 30 Kilo", "typ": "gewicht", "volkIds": ["e"], "datum": "2026-10-26", "felder": { "kg": 30 } },
+          { "beleg": "mit 5 Kilo Futterteig gefüttert", "typ": "fuetterung", "volkIds": ["e"], "datum": "2026-10-26", "felder": { "menge": 5, "futterart": "Futterteig" } }
+        ], "unklar": [], "rueckfragen": [] }
+      },
+      {
+        "text": "Volk 2 äh nee Volk 4 hat Weiselzellen verdeckelt. Volk 1 wiegt 30 Kilo, nee, 31",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Volk 2 äh nee Volk 4 hat Weiselzellen verdeckelt", "typ": "durchsicht", "volkIds": ["d"], "datum": null, "felder": { "weiselzellen": "verdeckelt" } },
+          { "beleg": "Volk 1 wiegt 30 Kilo, nee, 31", "typ": "gewicht", "volkIds": ["a"], "datum": null, "felder": { "kg": 31 } }
+        ], "unklar": [], "rueckfragen": [] }
+      },
+      {
+        "text": "Faulbrut-Verdacht bei Volk 3. Volk 9 wiegt 30 Kilo.",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Faulbrut-Verdacht bei Volk 3", "typ": "durchsicht", "volkIds": ["c"], "datum": null, "felder": { "krankheit": ["faulbrut_verdacht"] } }
+        ], "unklar": ["Volk 9 wiegt 30 Kilo"], "rueckfragen": [] }
+      },
+      {
+        "text": "Alle Völker außer Volk 3 mit 5 Liter Zuckerwasser gefüttert. Volk 3 wiegt 30 Kilo",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Alle Völker außer Volk 3 mit 5 Liter Zuckerwasser gefüttert", "typ": "fuetterung", "volkIds": ["a", "b", "d", "e"], "datum": null, "felder": { "menge": 6.5, "futterart": "Zuckerlösung 3:2" } },
+          { "beleg": "Volk 3 wiegt 30 Kilo", "typ": "gewicht", "volkIds": ["c"], "datum": null, "felder": { "kg": 30 } }
+        ], "unklar": [], "rueckfragen": [] }
+      },
+      {
+        "text": "Volk eins wiegt zweiunddreißig Kilo. Völker 2 bis 3 Futter knapp, nicht vergessen, in drei Tagen füttern.",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Volk eins wiegt zweiunddreißig Kilo", "typ": "gewicht", "volkIds": ["a"], "datum": null, "felder": { "kg": 32 } },
+          { "beleg": "Völker 2 bis 3 Futter knapp", "typ": "durchsicht", "volkIds": ["b", "c"], "datum": null, "felder": { "futter": "knapp" } },
+          { "beleg": "nicht vergessen, in drei Tagen füttern", "typ": "aufgabe", "volkIds": ["b", "c"], "datum": null, "felder": { "titel": "Füttern", "faellig": "2026-10-30" } }
+        ], "unklar": [], "rueckfragen": [] }
+      },
+      {
+        "text": "Volk 4 Varroa 12 Milben in 3 Tagen, danach mit Ameisensäure 60 Prozent behandelt, Charge AS-2026",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Volk 4 Varroa 12 Milben in 3 Tagen", "typ": "varroa", "volkIds": ["d"], "datum": null, "felder": { "methode": "gemuell", "milben": 12, "tage": 3 } },
+          { "beleg": "mit Ameisensäure 60 Prozent behandelt, Charge AS-2026", "typ": "behandlung", "volkIds": ["d"], "datum": null, "felder": { "art": "arzneimittel", "mittel": "Ameisensäure 60 % ad us. vet.", "wirkstoff": "Ameisensäure", "charge": "AS-2026" } }
+        ], "unklar": [], "rueckfragen": [] }
+      },
+      {
+        "text": "Oxalsäure. Verdampft. 2 Gramm. Das Volk wiegt 31 Kilo. Beutendeckel undicht.",
+        "kontextVolk": "c",
+        "antwort": { "eintraege": [
+          { "beleg": "Oxalsäure. Verdampft. 2 Gramm.", "typ": "behandlung", "volkIds": ["c"], "datum": null, "felder": { "art": "arzneimittel", "wirkstoff": "Oxalsäure", "anwendung": "Verdampfen", "menge": 2, "einheit": "g" } },
+          { "beleg": "Das Volk wiegt 31 Kilo", "typ": "gewicht", "volkIds": ["c"], "datum": null, "felder": { "kg": 31 } },
+          { "beleg": "Beutendeckel undicht", "typ": "notiz", "volkIds": ["c"], "datum": null, "felder": { "text": "Beutendeckel undicht" } }
+        ], "unklar": [], "rueckfragen": [] }
+      },
+      {
+        "text": "Volk 2 Varroa, zwei Milben in drei Tagen, also sechs Milben. Volk 3 mit Futterteig gefüttert.",
+        "kontextVolk": null,
+        "antwort": { "eintraege": [
+          { "beleg": "Volk 2 Varroa, zwei Milben in drei Tagen, also sechs Milben", "typ": "varroa", "volkIds": ["b"], "datum": null, "felder": { "methode": "gemuell", "milben": 6, "tage": 3 } },
+          { "beleg": "Volk 3 mit Futterteig gefüttert", "typ": "fuetterung", "volkIds": ["c"], "datum": null, "felder": { "futterart": "Futterteig" } }
+        ], "unklar": [], "rueckfragen": [
+          { "frage": "Volk 2: Wie viele Milben sind in den 3 Tagen gefallen – 2 oder 6?", "eintrag": 0, "feld": "milben", "werte": [2, 6] },
+          { "frage": "Volk 3: Wie viel Futter in kg hast du gegeben?", "eintrag": 1, "feld": "menge", "werte": [] }
+        ] }
+      }
+    ]
+  }
+}

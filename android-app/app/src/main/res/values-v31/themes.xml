@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ab Android 12: zusätzlich der Startbildschirm (Splash) in der Hintergrundfarbe der App -->
+<resources>
+    <style name="Theme.HiveWhisper" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/hintergrund</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/hintergrund</item>
+    </style>
+</resources>

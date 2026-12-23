@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hauptknopf „Sprechen“: hell gefüllt (unterscheidet sich vom zweiten Knopf durch Füllung, nicht nur Farbe) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFF9E2AF" />
+    <corners android:radius="12dp" />
+</shape>

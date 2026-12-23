@@ -1,0 +1,99 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect the beekeeping server",
+        "data": {
+          "url": "Address of the beekeeping server",
+          "api_key": "Read-only key",
+          "wetter": "Weather"
+        },
+        "data_description": {
+          "url": "Without a path, for example http://127.0.0.1:8080",
+          "api_key": "Stored on the server in /etc/imker-app/lese-token",
+          "wetter": "For flying weather, may stay empty"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "data": {
+          "url": "Address of the beekeeping server",
+          "api_key": "Read-only key",
+          "wetter": "Weather"
+        },
+        "data_description": {
+          "url": "Without a path, for example http://127.0.0.1:8080",
+          "api_key": "Stored on the server in /etc/imker-app/lese-token",
+          "wetter": "For flying weather, may stay empty"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Enter a new read-only key",
+        "data": {
+          "url": "Address of the beekeeping server",
+          "api_key": "Read-only key",
+          "wetter": "Weather"
+        },
+        "data_description": {
+          "url": "Without a path, for example http://127.0.0.1:8080",
+          "api_key": "Stored on the server in /etc/imker-app/lese-token",
+          "wetter": "For flying weather, may stay empty"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Not a valid address",
+      "invalid_auth": "The read-only key is wrong",
+      "cannot_connect": "The server cannot be reached or is too old"
+    },
+    "abort": {
+      "already_configured": "This server is already set up",
+      "reconfigure_successful": "Saved",
+      "reauth_successful": "Saved"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "voelker": {
+        "name": "Active colonies"
+      },
+      "aufgaben": {
+        "name": "Open tasks"
+      },
+      "ueberfaellig": {
+        "name": "Overdue tasks"
+      },
+      "hinweise": {
+        "name": "Hints"
+      },
+      "honig": {
+        "name": "Honey this year"
+      },
+      "futter": {
+        "name": "Feed this year"
+      },
+      "gewicht": {
+        "name": "Weight"
+      },
+      "durchsicht": {
+        "name": "Last inspection"
+      },
+      "flugwetter": {
+        "name": "Flying weather",
+        "state": {
+          "flugwetter": "good",
+          "bedingt": "limited",
+          "kein_flugwetter": "none"
+        }
+      },
+      "varroa": {
+        "name": "Varroa",
+        "state": {
+          "gruen": "no danger",
+          "gelb": "elevated",
+          "rot": "acute danger"
+        }
+      }
+    }
+  }
+}

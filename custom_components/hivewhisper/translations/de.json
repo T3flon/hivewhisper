@@ -1,0 +1,99 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Imker-Server verbinden",
+        "data": {
+          "url": "Adresse des Imker-Servers",
+          "api_key": "Leseschlüssel",
+          "wetter": "Wetter"
+        },
+        "data_description": {
+          "url": "Ohne Unterordner, zum Beispiel http://127.0.0.1:8080",
+          "api_key": "Steht auf dem Server in /etc/imker-app/lese-token",
+          "wetter": "Für das Flugwetter, darf leer bleiben"
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "data": {
+          "url": "Adresse des Imker-Servers",
+          "api_key": "Leseschlüssel",
+          "wetter": "Wetter"
+        },
+        "data_description": {
+          "url": "Ohne Unterordner, zum Beispiel http://127.0.0.1:8080",
+          "api_key": "Steht auf dem Server in /etc/imker-app/lese-token",
+          "wetter": "Für das Flugwetter, darf leer bleiben"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neuen Leseschlüssel eintragen",
+        "data": {
+          "url": "Adresse des Imker-Servers",
+          "api_key": "Leseschlüssel",
+          "wetter": "Wetter"
+        },
+        "data_description": {
+          "url": "Ohne Unterordner, zum Beispiel http://127.0.0.1:8080",
+          "api_key": "Steht auf dem Server in /etc/imker-app/lese-token",
+          "wetter": "Für das Flugwetter, darf leer bleiben"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Keine gültige Adresse",
+      "invalid_auth": "Der Leseschlüssel ist falsch",
+      "cannot_connect": "Der Imker-Server ist nicht erreichbar oder zu alt"
+    },
+    "abort": {
+      "already_configured": "Dieser Server ist schon eingerichtet",
+      "reconfigure_successful": "Gespeichert",
+      "reauth_successful": "Gespeichert"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "voelker": {
+        "name": "Aktive Völker"
+      },
+      "aufgaben": {
+        "name": "Offene Aufgaben"
+      },
+      "ueberfaellig": {
+        "name": "Überfällige Aufgaben"
+      },
+      "hinweise": {
+        "name": "Hinweise"
+      },
+      "honig": {
+        "name": "Honig dieses Jahr"
+      },
+      "futter": {
+        "name": "Futter dieses Jahr"
+      },
+      "gewicht": {
+        "name": "Gewicht"
+      },
+      "durchsicht": {
+        "name": "Letzte Durchsicht"
+      },
+      "flugwetter": {
+        "name": "Flugwetter",
+        "state": {
+          "flugwetter": "Flugwetter",
+          "bedingt": "bedingt",
+          "kein_flugwetter": "kein Flugwetter"
+        }
+      },
+      "varroa": {
+        "name": "Varroa",
+        "state": {
+          "gruen": "keine Gefahr",
+          "gelb": "erhöhter Befall",
+          "rot": "akute Gefahr"
+        }
+      }
+    }
+  }
+}

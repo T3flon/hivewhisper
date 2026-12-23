@@ -1,0 +1,5 @@
+// Version des Android-Gradle-Plugins (baut aus dem Quelltext die APK-Datei).
+// Beim Wechsel auch die Gradle-Version in bauen.sh prüfen.
+plugins {
+    id 'com.android.application' version '9.5.3' apply false
+}

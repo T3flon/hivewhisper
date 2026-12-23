@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte der App (Name unter dem Symbol) -->
+<resources>
+    <string name="app_name">HiveWhisper</string>
+    <string name="widget_sprechen">Sprechen</string>
+    <string name="widget_aufgaben">Aufgaben</string>
+    <string name="widget_beschreibung">Sprechen und fällige Aufgaben auf einen Blick</string>
+</resources>

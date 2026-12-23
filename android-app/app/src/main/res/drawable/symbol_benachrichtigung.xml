@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kleines Symbol in der Statusleiste bei Erinnerungen: eine Bienenwabe (Android färbt es selbst ein) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,1.5 L21.1,6.75 L21.1,17.25 L12,22.5 L2.9,17.25 L2.9,6.75 Z M12,5.6 L6.4,8.8 L6.4,15.2 L12,18.4 L17.6,15.2 L17.6,8.8 Z" />
+</vector>

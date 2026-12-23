@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <!-- Wie der CSP-Kopf in .htaccess (frame-ancestors wirkt nur dort); gilt auch ohne Kopf, z. B. aus dem Offline-Speicher.
+       connect-src: Server über Tailscale oder eigene Subdomain, Wetter; localhost nur zum Entwickeln (siehe README) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://*.ts.net http://localhost:* http://127.0.0.1:*; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HiveWhisper · Imker-App</title>
+  <meta name="description" content="Digitale Stockkarte für Imker: Durchsicht, Varroa-Ampel, Behandlung, Fütterung, Ernte, Bestandsbuch und Sprachbefehle.">
+  <!-- Leistenfarbe schon beim Start passend: Android färbt die untere Leiste nur einmal (farbschema.js setzt die eigene Wahl) -->
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181825">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6e9ef">
+  <script src="js/farbschema.js"></script>
+  <!-- Eigener Dunkelmodus: Samsung Internet soll die Seite nicht zusätzlich invertieren -->
+  <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="HiveWhisper">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/geist.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="kopf">
+    <button id="zurueck" class="kopf-knopf" type="button" aria-label="Zurück" hidden><span data-icon="zurueck"></span></button>
+    <div class="kopf-marke" aria-hidden="true">
+      <span class="marke-plakette"><img src="icons/biene.svg" alt="" width="30" height="30"></span>
+      <span class="marke-text"><span class="marke-name">HiveWhisper</span><span class="marke-zusatz">Imker-App</span></span>
+    </div>
+    <h1 id="kopf-titel" class="kopf-titel">Imker-App</h1>
+    <button id="sync-knopf" class="kopf-knopf sync-punkt" type="button" aria-label="Abgleich"><span data-icon="sync"></span></button>
+  </header>
+
+  <main id="inhalt">
+    <noscript><p>Die Imker-App braucht JavaScript.</p></noscript>
+  </main>
+
+  <div id="leiste"></div>
+
+  <nav class="tabs" aria-label="Hauptnavigation">
+    <button class="tab" type="button" data-tab="heute" data-ziel="/heute"><span data-icon="heute"></span><span class="tab-text">Heute</span></button>
+    <button class="tab" type="button" data-tab="voelker" data-ziel="/voelker"><span data-icon="voelker"></span><span class="tab-text">Völker</span></button>
+    <button id="mikro" class="tab-mikro" type="button" aria-label="Sprachbefehl (Taste M)" data-modus="befehl" data-hoert="false">
+      <span class="tab-mikro-kreis"><span data-icon="mikro"></span></span>
+      <span class="tab-text tab-mikro-text">Sprechen</span>
+    </button>
+    <button class="tab" type="button" data-tab="aufgaben" data-ziel="/aufgaben"><span data-icon="aufgaben"></span><span class="tab-text">Aufgaben</span><span id="tab-zahl-aufgaben" class="tab-zahl" hidden></span></button>
+    <button class="tab" type="button" data-tab="mehr" data-ziel="/mehr"><span data-icon="mehr"></span><span class="tab-text">Mehr</span></button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="dialog-wurzel" class="dialog-wurzel" hidden></div>
+  <div id="sprach-wurzel" hidden></div>
+  <div id="scan-wurzel" hidden></div>
+</body>
+</html>

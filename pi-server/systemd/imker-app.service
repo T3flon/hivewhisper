@@ -1,0 +1,70 @@
+[Unit]
+Description=Imker-App-Server (HiveWhisper)
+Documentation=https://github.com/T3flon/hivewhisper/tree/main/pi-server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=imker
+Group=imker
+EnvironmentFile=/etc/imker-app/imker.env
+# Zugangsschlüssel als Credential statt in der Umgebung (install.sh legt die Datei an)
+LoadCredential=imker-token:/etc/imker-app/token
+Environment=IMKER_TOKEN_FILE=%d/imker-token
+# Leseschlüssel: öffnet nur /api/uebersicht (Home Assistant)
+LoadCredential=imker-lese-token:/etc/imker-app/lese-token
+Environment=IMKER_LESE_TOKEN_FILE=%d/imker-lese-token
+# Kein beschreibbares Home; -I: keine .pth-Dateien, kein PYTHON*-Einfluss
+Environment=HOME=/nonexistent
+ExecStart=/usr/bin/python3 -I /opt/imker-app/server.py
+Restart=on-failure
+RestartSec=5
+# Sauber beenden (Datenbank schließen); server.py fängt auch SIGTERM ab
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+# Absicherung: Der Dienst darf nur in sein Datenverzeichnis schreiben.
+# Gilt auch für ffmpeg und Whisper, die der Server startet.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/imker-app
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+# Nur Verbindungen von diesem Rechner (tailscale serve, Caddy). Zugriff aus dem
+# Heimnetz nur bewusst per Drop-in freigeben (README, „Zugriff im Heimnetz“).
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+# Grenzen für den Pi: Whisper "small" braucht knapp 1 GB (für "medium" setzt
+# whisper-installieren.sh ein Drop-in mit mehr Speicher)
+MemoryMax=1536M
+OOMPolicy=continue
+TasksMax=256
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Farben wie in der Web-App (Catppuccin Mocha) und Hintergrund des App-Symbols -->
+<resources>
+    <color name="hintergrund">#FF1E1E2E</color>
+    <color name="symbol_hintergrund">#FFF5B841</color>
+</resources>

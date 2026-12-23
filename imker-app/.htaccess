@@ -1,0 +1,39 @@
+# Imker-App: richtige Dateitypen, frische Updates und Sicherheits-Kopfzeilen (Apache beim Hoster)
+# Nur für ein eigenes Verzeichnis ohne WordPress gedacht, z. B. app.example.com – nicht ins WordPress-Verzeichnis
+# hochladen (siehe README, „Bereitstellen“). Die CSP steht gleichlautend auch in index.html.
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType text/javascript .js
+  AddType image/svg+xml .svg
+  AddType font/woff2 .woff2
+  AddCharset utf-8 .js .css .html .webmanifest
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  # connect-src: Pi über Tailscale (*.ts.net), Wetter von open-meteo.
+  # Liegt der Pi unter einer anderen Adresse, hier und in index.html ergänzen.
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://*.ts.net; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "microphone=(self), geolocation=(self), screen-wake-lock=(self), camera=(self), payment=(), usb=(), serial=(), bluetooth=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # HSTS gehört auf Domain-Ebene (gilt für den ganzen Host) – bewusst beim Hoster für die Subdomain einschalten:
+  # Header always set Strict-Transport-Security "max-age=31536000"
+  <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# Nur die App ausliefern: keine versteckten Dateien (.htaccess, .env …) und keine Anleitungen
+<IfModule mod_authz_core.c>
+  <FilesMatch "(^\.|\.md$)">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+
+Options -Indexes
+DirectoryIndex index.html

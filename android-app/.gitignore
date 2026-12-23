@@ -1,0 +1,11 @@
+# Wird von bauen.sh erzeugt: Pfad zum Android-SDK und Adresse des eigenen Servers – gehört nicht ins Repo
+local.properties
+# Build-Ergebnisse und Gradle-Zwischenstände
+.gradle/
+build/
+app/build/
+*.apk
+*.aab
+# Signaturschlüssel liegen außerhalb des Repos (~/android/schluessel)
+*.jks
+*.keystore

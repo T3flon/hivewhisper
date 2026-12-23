@@ -1,0 +1,42 @@
+# Zugangsdaten / Geheimnisse – niemals committen
+.env
+.env.*
+wp-config.php
+*Email Daten*.txt
+*passw*
+*.pem
+*.key
+
+# WordPress-Inhalte, die beim Hoster bleiben
+wp-content/uploads/
+wp-content/cache/
+wp-content/upgrade/
+wp-content/backups*/
+*.sql
+*.sql.gz
+
+# Abhängigkeiten / Build
+node_modules/
+vendor/
+!imker-app/js/vendor/
+dist/
+
+# Betriebssystem / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# Imker-Pi: Konfiguration mit Zugangsschlüssel, Datenbank, Sicherungen
+*.env
+*.db
+*.db-wal
+*.db-shm
+*-wal
+*-shm
+sicherungen/

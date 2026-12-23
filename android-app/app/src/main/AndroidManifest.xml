@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Steckbrief der App für Android: Name, Symbol, Berechtigungen und das eine Fenster (MainActivity).
+  Jede Berechtigung fragt Android erst, wenn die Web-App sie wirklich braucht (z. B. beim Tippen aufs Mikrofon).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Verbindung zum eigenen Server (über Tailscale) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Online/offline an die WebView melden (Netzstatus.java) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Spracheingabe: Aufnahme fürs Mikrofon, die Erkennung macht Whisper auf dem Server -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- QR-Codes an den Beuten scannen -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Lage eines Standes übernehmen -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Kurzes Vibrieren als Rückmeldung (Handschuhe!) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Erinnerung an fällige Aufgaben (Etappe 2); nach Neustart des Handys den Wecker neu stellen
+         (und den Auftrag für wartende Sprachnachrichten behalten, Etappe 7) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+
+    <!--
+      allowBackup="false": Android soll die App-Daten (darin der Zugangsschlüssel zum Server)
+      nicht in die Google-Cloud sichern. Die Völker liegen ohnehin auf dem eigenen Server.
+    -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/datenuebertragung"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.HiveWhisper">
+
+        <!--
+          configChanges: Dunkelmodus, Schriftgröße usw. wechseln, ohne die Seite neu zu laden
+          (sonst wäre ein halb ausgefülltes Formular weg).
+        -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!--
+              QR-Codes an den Beuten (https://<server>/#/qr/BV-…) in der App öffnen. Rechner und Port kommen
+              beim Bauen aus local.properties (nicht im Repo). Android fragt nicht von selbst: einmal unter
+              Einstellungen → Apps → HiveWhisper → „Standardmäßig öffnen“ → Link hinzufügen.
+            -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="${imkerHost}"
+                    android:port="${imkerPort}"
+                    android:path="/" />
+            </intent-filter>
+        </activity>
+
+        <!-- Widget für den Startbildschirm (StartWidget.java) -->
+        <receiver
+            android:name=".StartWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
+        <!--
+          Täglicher Wecker für die Erinnerung (siehe Erinnerungen.java).
+          exported="true", damit Android ihn nach Neustart/Update/Zeitwechsel aufrufen kann – diese
+          Meldungen darf nur Android selbst senden. Schlimmstenfalls könnte eine fremde App eine
+          Erinnerung auslösen; Daten gibt der Wecker nicht heraus.
+        -->
+        <receiver
+            android:name=".ErinnerungWecker"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          Sprachnachrichten im Hintergrund hochladen (SprachHochladen.java), auch bei geschlossener App.
+          Nur Android selbst (JobScheduler) darf ihn starten. Nach einem Neustart plant Android ihn von selbst
+          wieder ein (setPersisted, braucht RECEIVE_BOOT_COMPLETED oben).
+        -->
+        <service
+            android:name=".SprachHochladen"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+    </application>
+</manifest>

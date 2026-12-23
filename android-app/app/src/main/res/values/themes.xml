@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Aussehen des Fensters, bevor die Web-App da ist: dunkler Hintergrund statt weißem Blitz,
+  Status- und Navigationsleiste durchsichtig (die Farbe setzt Systemleisten.java passend zum Farbschema).
+-->
+<resources>
+    <style name="Theme.HiveWhisper" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/hintergrund</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,18 @@
+# Beispiel für /etc/caddy/Caddyfile – NUR falls Tailscale (README, Variante A) nicht geht.
+# ACHTUNG: Damit steht der Pi im öffentlichen Internet; allein der Zugangsschlüssel schützt
+# alle Daten (auch die Standorte der Stände). Siehe README, Variante B.
+# Voraussetzungen: IMKER_HOST=127.0.0.1 in /etc/imker-app/imker.env (Standard), der Router
+# leitet nur 80 und 443 weiter (niemals 8080). Caddy holt und erneuert das Zertifikat selbst.
+imker.example.com {
+	encode zstd gzip
+	# CSP, Permissions-Policy usw. sendet der Pi-Server selbst; hier nur, was zu TLS gehört
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy 127.0.0.1:8080
+}

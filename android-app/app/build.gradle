@@ -1,0 +1,70 @@
+// Bauplan der Android-App „HiveWhisper“.
+//
+// Die App ist eine Hülle: Sie zeigt die Web-App (Ordner imker-app/) vom eigenen Server an
+// und ergänzt, was nur Android kann. Fremde Bibliotheken braucht sie keine.
+//
+// Zwei Angaben stehen bewusst NICHT im Repo, sondern in local.properties (legt bauen.sh an):
+//   imker.url       Adresse der Imker-App im eigenen Tailnet, z. B. https://<rechner>.<tailnet>.ts.net/
+//   imker.signatur  Pfad zur Datei mit dem Signaturschlüssel (außerhalb des Repos)
+
+plugins {
+    id 'com.android.application'
+}
+
+def lokal = new Properties()
+def lokalDatei = rootProject.file('local.properties')
+if (lokalDatei.exists()) lokalDatei.withInputStream { lokal.load(it) }
+
+def imkerUrl = (lokal.getProperty('imker.url') ?: 'https://imker-app.invalid/').trim()
+
+android {
+    namespace = 'io.github.t3flon.hivewhisper'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.t3flon.hivewhisper'
+        minSdk = 30          // Android 11 und neuer
+        targetSdk = 36
+        // Version der Hülle – unabhängig von der Version der Web-App (die kommt vom Server)
+        versionCode = 9
+        versionName = '1.7.1'
+        buildConfigField 'String', 'IMKER_URL', "\"${imkerUrl}\""
+        // Für QR-Codes (AndroidManifest.xml): Rechner und Port der Server-Adresse
+        def adresse = new URI(imkerUrl)
+        manifestPlaceholders = [imkerHost: adresse.host, imkerPort: String.valueOf(adresse.port > 0 ? adresse.port : 443)]
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    signingConfigs {
+        release {
+            def pfad = lokal.getProperty('imker.signatur')
+            if (pfad && file(pfad).exists()) {
+                def s = new Properties()
+                file(pfad).withInputStream { s.load(it) }
+                storeFile = file(s.getProperty('storeFile'))
+                storePassword = s.getProperty('storePassword')
+                keyAlias = s.getProperty('keyAlias')
+                keyPassword = s.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Die große Lint-Prüfung beim Release-Bau kostet viel Rechenzeit und bringt bei dieser kleinen App wenig
+    lint {
+        checkReleaseBuilds = false
+    }
+}

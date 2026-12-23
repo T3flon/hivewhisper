@@ -1,0 +1,2592 @@
+/* HiveWhisper · Imker-App
+   Marke: Honig und Creme, hell und ruhig; im Dunkelmodus ein warmes Honigbraun.
+   Schrift: Geist wie auf der Website. Das Wabenmuster erscheint nur im Kopfbereich der Startseite.
+   Unten eine blickdichte Tab-Leiste mit dem Mikrofon in der Mitte. Große Flächen für Handschuhe. */
+:root {
+  --grund: #e6e9ef;
+  --kopf: #eff1f5;
+  --karte: #f7f8fa;
+  --karte-2: #dce0e8;
+  --feld: #ffffff;
+  --segment: transparent;
+  --fokus: #f7f8fa;
+  --tinte: #4c4f69;
+  --leise: #5c5f77;
+  --linie: #ccd0da;
+  --trenner: #dce0e8;
+  --linie-stark: #7c7f93;
+  --marke: #1e66f5;
+  --honig: #1e66f5;
+  --honig-druck: #1a56d6;
+  --honig-text: #1a56d6;
+  --honig-zart: #dbe5fb;
+  --auf-honig: #ffffff;
+  --wahl: #4c4f69;
+  --auf-wahl: #eff1f5;
+  --gut: #11707a;
+  --gut-zart: #d4ebe9;
+  --achtung: #8f5300;
+  --achtung-zart: #f6e6cd;
+  --gefahr: #c20e35;
+  --gefahr-zart: #f5d6dc;
+  --info-zart: #e3e9f7;
+  --flaeche-rot: #d20f39;
+  --auf-rot: #ffffff;
+  --flaeche-gelb: #df8e1d;
+  --auf-gelb: #11111b;
+  --flaeche-gruen: #11707a;
+  --auf-gruen: #ffffff;
+  --flaeche-achtung: #fe640b;
+  --auf-achtung: #11111b;
+  --ampel-aus: rgba(255, 255, 255, 0.22);
+  --ampel-gehaeuse: #4c4f69;
+  --plakette: #eff1f5;
+  --plakette-rand: #bcc0cc;
+  --wabe: rgba(124, 127, 147, 0.16);
+  --toast: #1e1e2e;
+  --auf-toast: #cdd6f4;
+  --toast-rand: transparent;
+  --toast-aktion: #89b4fa;
+  --schatten: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px rgba(16, 24, 40, 0.06);
+  --schatten-hoch: 0 1px 2px rgba(16, 24, 40, 0.08), 0 8px 24px rgba(16, 24, 40, 0.12);
+  --schleier: rgba(10, 15, 25, 0.42);
+  --puls: color-mix(in srgb, var(--flaeche-rot) 55%, transparent);
+  /* Statusflächen: ein Rand für Alarm (rot) und Achtung (orange) */
+  --status-rand: 2px;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5f77' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --haken-maske: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E");
+  --warn-maske: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M12 5v9M12 19.5v.01'/%3E%3C/svg%3E");
+  --waben-maske: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='31.18' height='54' viewBox='0 0 31.18 54' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M15.59 0L31.18 9V27L15.59 36L0 27V9Z M15.59 36V54'/%3E%3C/svg%3E");
+  --font: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius: 12px;
+  --radius-klein: 8px;
+  --tab-hoehe: 64px;
+  --kopf-hoehe: 56px;
+  --mikro-ueberstand: 12px;
+  --haarlinie: #ccd0da;
+  --symbol: #5c5f77;
+  --flaeche-tief: #eff1f5;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --grund: #181825;
+    --kopf: #181825;
+    --karte: #1e1e2e;
+    --karte-2: #313244;
+    --feld: #11111b;
+    --segment: transparent;
+    --fokus: #1e1e2e;
+    --tinte: #cdd6f4;
+    --leise: #a6adc8;
+    --linie: #313244;
+    --trenner: #313244;
+    --linie-stark: #6c7086;
+    --marke: #89b4fa;
+    --honig: #1e66f5;
+    --honig-druck: #1a56d6;
+    --honig-text: #89b4fa;
+    --honig-zart: #24304d;
+    --auf-honig: #ffffff;
+    --wahl: #cdd6f4;
+    --auf-wahl: #11111b;
+    --gut: #94e2d5;
+    --gut-zart: #1b2e31;
+    --achtung: #f9e2af;
+    --achtung-zart: #2f2b25;
+    --gefahr: #f38ba8;
+    --gefahr-zart: #33212c;
+    --info-zart: #212637;
+    --flaeche-rot: #f38ba8;
+    --auf-rot: #11111b;
+    --flaeche-gelb: #f9e2af;
+    --auf-gelb: #11111b;
+    --flaeche-gruen: #94e2d5;
+    --auf-gruen: #11111b;
+    --flaeche-achtung: #fab387;
+    --auf-achtung: #11111b;
+    --ampel-aus: rgba(255, 255, 255, 0.2);
+    --ampel-gehaeuse: #11111b;
+    --plakette: #cdd6f4;
+    --plakette-rand: #45475a;
+    --wabe: rgba(166, 173, 200, 0.10);
+    --toast: #cdd6f4;
+    --auf-toast: #1e1e2e;
+    --toast-rand: transparent;
+    --toast-aktion: #1a56d6;
+    --schatten: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --schatten-hoch: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5);
+    --schleier: rgba(0, 0, 0, 0.6);
+    --puls: rgba(243, 139, 168, 0.6);
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a6adc8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    --haarlinie: #313244;
+    --symbol: #a6adc8;
+    --flaeche-tief: #181825;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --grund: #181825;
+  --kopf: #181825;
+  --karte: #1e1e2e;
+  --karte-2: #313244;
+  --feld: #11111b;
+  --segment: transparent;
+  --fokus: #1e1e2e;
+  --tinte: #cdd6f4;
+  --leise: #a6adc8;
+  --linie: #313244;
+  --trenner: #313244;
+  --linie-stark: #6c7086;
+  --marke: #89b4fa;
+  --honig: #1e66f5;
+  --honig-druck: #1a56d6;
+  --honig-text: #89b4fa;
+  --honig-zart: #24304d;
+  --auf-honig: #ffffff;
+  --wahl: #cdd6f4;
+  --auf-wahl: #11111b;
+  --gut: #94e2d5;
+  --gut-zart: #1b2e31;
+  --achtung: #f9e2af;
+  --achtung-zart: #2f2b25;
+  --gefahr: #f38ba8;
+  --gefahr-zart: #33212c;
+  --info-zart: #212637;
+  --flaeche-rot: #f38ba8;
+  --auf-rot: #11111b;
+  --flaeche-gelb: #f9e2af;
+  --auf-gelb: #11111b;
+  --flaeche-gruen: #94e2d5;
+  --auf-gruen: #11111b;
+  --flaeche-achtung: #fab387;
+  --auf-achtung: #11111b;
+  --ampel-aus: rgba(255, 255, 255, 0.2);
+  --ampel-gehaeuse: #11111b;
+  --plakette: #cdd6f4;
+  --plakette-rand: #45475a;
+  --wabe: rgba(166, 173, 200, 0.10);
+  --toast: #cdd6f4;
+  --auf-toast: #1e1e2e;
+  --toast-rand: transparent;
+  --toast-aktion: #1a56d6;
+  --schatten: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --schatten-hoch: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5);
+  --schleier: rgba(0, 0, 0, 0.6);
+  --puls: rgba(243, 139, 168, 0.6);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a6adc8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --haarlinie: #313244;
+  --symbol: #a6adc8;
+  --flaeche-tief: #181825;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; height: 100%; }
+/* Formulare: Fokus und „ins Bild holen“ halten Abstand zu Kopf und fester Speichern-/Tab-Leiste */
+html:has(> body.formular-seite) {
+  scroll-padding-top: calc(var(--kopf-hoehe) + env(safe-area-inset-top, 0px) + 12px);
+  scroll-padding-bottom: calc(var(--tab-hoehe) + var(--mikro-ueberstand) + 150px + env(safe-area-inset-bottom, 0px));
+}
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--grund);
+  color: var(--tinte);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.45;
+  font-feature-settings: 'tnum' 0;
+  -webkit-tap-highlight-color: transparent;
+  overflow-wrap: break-word;
+}
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { -webkit-user-select: none; user-select: none; }
+a { color: var(--honig-text); }
+:focus-visible { outline: 3px solid var(--marke); outline-offset: 2px; }
+.ic { flex: none; }
+.nur-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.am-stueck { white-space: nowrap; }
+
+/* ---------- Kopfleiste ---------- */
+.kopf {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: calc(var(--kopf-hoehe) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+  background: var(--kopf);
+  border-bottom: 1px solid var(--linie);
+}
+.kopf-titel {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-left: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Hält auch absolut positionierte Screenreader-Texte im Kopf, sonst entsteht seitlicher Überlauf */
+  position: relative;
+}
+#zurueck:not([hidden]) + .kopf-marke + .kopf-titel { padding-left: 0; }
+/* Erfassungsformulare: Titel und das Volk als farbige Beutenkachel – keine Verwechslung am Stand */
+.kopf-titel-volk { display: flex; align-items: center; gap: 10px; text-overflow: clip; }
+/* Langer Titel („Varroa-Diagnose bearbeiten“) kürzt sich, die Beutenkachel bleibt immer sichtbar */
+.kopf-titel-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kopf-titel-volk > .kopf-volk { flex: none; }
+.kopf-volk { display: inline-flex; align-items: center; gap: 7px; min-width: 0; padding: 3px 10px 3px 3px; border-radius: 12px; background: var(--honig-zart); font-size: 1.0625rem; font-weight: 750; }
+.kopf-volk-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kopf-knopf {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.kopf-knopf:hover { background: var(--karte-2); }
+.sync-punkt { position: relative; }
+.sync-punkt::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--kopf);
+  background: var(--linie-stark);
+}
+.sync-punkt[data-zustand='ok']::after { background: var(--gut); }
+.sync-punkt[data-zustand='offen']::after, .sync-punkt[data-zustand='laeuft']::after, .sync-punkt[data-zustand='offline']::after { background: var(--honig); }
+.sync-punkt[data-zustand='fehler']::after { background: var(--gefahr); }
+.sync-punkt[data-zustand='laeuft'] .ic { animation: drehen 1.2s linear infinite; }
+@keyframes drehen { to { transform: rotate(360deg); } }
+
+/* Marke: Biene auf heller Plakette, Wortmarke */
+.kopf-marke { display: none; flex: 1; min-width: 0; align-items: center; gap: 10px; padding-left: 8px; }
+.seite-heute .kopf-marke { display: flex; }
+.seite-heute .kopf-titel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0; flex: none; }
+.seite-heute .kopf { border-bottom-color: transparent; transition: border-color 0.15s, box-shadow 0.15s; }
+/* Beim Scrollen bekommt die Kopfleiste auch auf „Heute“ ihre Trennlinie */
+.seite-heute.gescrollt .kopf { border-bottom-color: var(--linie); box-shadow: 0 2px 10px rgba(16, 24, 40, 0.08); }
+/* Willkommen: die große Plakette steht im Kopfbereich der Seite, oben nicht doppelt */
+.seite-willkommen .kopf-marke { visibility: hidden; }
+.marke-plakette {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--plakette);
+  box-shadow: inset 0 0 0 2px var(--plakette-rand), 0 1px 3px rgba(16, 24, 40, 0.18);
+}
+.marke-plakette img { display: block; width: 66%; height: 66%; transform: translateY(1px); }
+.marke-text { display: grid; line-height: 1.1; min-width: 0; }
+.marke-name { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--marke); white-space: nowrap; }
+.marke-zusatz { font-size: 0.8125rem; font-weight: 600; color: var(--leise); white-space: nowrap; letter-spacing: 0.01em; }
+
+/* ---------- Seite ---------- */
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(var(--tab-hoehe) + var(--mikro-ueberstand) + 40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.seite-heute main { padding-top: 0; }
+.formular-seite main { padding-bottom: calc(var(--tab-hoehe) + var(--mikro-ueberstand) + 140px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- Tab-Leiste mit Mikrofon in der Mitte ---------- */
+.tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
+  background: var(--kopf);
+  border-top: 1px solid var(--linie);
+  box-shadow: 0 -2px 12px rgba(16, 24, 40, 0.05);
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: var(--tab-hoehe);
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--leise);
+  cursor: pointer;
+  position: relative;
+}
+.tab .ic { width: 54px; height: 30px; padding: 3px 15px; border-radius: 999px; box-sizing: border-box; transition: background-color 0.15s; }
+.tab-text { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0; white-space: nowrap; }
+.tab[aria-current='page'] { color: var(--honig-text); }
+.tab[aria-current='page'] .ic { background: var(--honig-zart); color: var(--marke); }
+.tab[aria-current='page'] .tab-text { font-weight: 750; }
+.tab-zahl {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 8px);
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  /* Fällige und überfällige Aufgaben: Achtung-Orange wie überall; Rot bleibt Alarmen am Volk vorbehalten */
+  background: var(--flaeche-achtung);
+  color: var(--auf-achtung);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--kopf);
+}
+
+.tab-mikro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: calc(var(--tab-hoehe) + var(--mikro-ueberstand));
+  padding: 0 0 7px;
+  margin-top: calc(-1 * var(--mikro-ueberstand));
+  border: 0;
+  background: none;
+  color: var(--leise);
+  cursor: pointer;
+  min-width: 0;
+}
+.tab-mikro-kreis {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--honig);
+  color: var(--auf-honig);
+  /* Marken-Amber als Ring */
+  box-shadow: inset 0 0 0 2px var(--marke), 0 0 0 4px var(--kopf), 0 6px 16px rgba(16, 24, 40, 0.32);
+  transition: background-color 0.15s, transform 0.1s;
+}
+.tab-mikro:focus-visible { outline: none; }
+.tab-mikro:focus-visible .tab-mikro-kreis { outline: 3px solid var(--marke); outline-offset: 3px; }
+.tab-mikro:active .tab-mikro-kreis { background: var(--honig-druck); transform: scale(0.96); }
+.tab-mikro-text { font-size: 0.8125rem; font-weight: 650; line-height: 1.15; }
+.tab-mikro[data-modus='diktat'] .tab-mikro-text { color: var(--tinte); }
+.tab-mikro[data-hoert='true'] .tab-mikro-kreis {
+  background: var(--flaeche-rot);
+  color: var(--auf-rot);
+  animation: pulsieren-rot 1.4s ease-in-out infinite;
+}
+.tab-mikro[data-hoert='true'] .tab-mikro-text { color: var(--gefahr); font-weight: 750; }
+@keyframes pulsieren-rot {
+  0%, 100% { box-shadow: 0 0 0 4px var(--kopf), 0 0 0 4px var(--puls); }
+  50% { box-shadow: 0 0 0 4px var(--kopf), 0 0 0 14px transparent; }
+}
+
+/* ---------- Typo & Bausteine ---------- */
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.abschnitt { display: grid; gap: 12px; margin-top: 30px; }
+.abschnitt:first-child { margin-top: 4px; }
+.abschnitt-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.abschnitt-kopf .abschnitt-link { position: relative; min-height: 0; min-width: 0; justify-content: flex-end; }
+.abschnitt-kopf .abschnitt-link::after { content: ''; position: absolute; inset: -12px -8px; }
+.abschnitt-titel { font-size: 1.125rem; font-weight: 750; letter-spacing: -0.01em; color: var(--tinte); }
+.abschnitt-link, .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--honig-text);
+  text-decoration: underline;
+  text-decoration-color: var(--honig);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.text-link .ic { text-decoration: none; }
+.leise { color: var(--leise); }
+.klein { font-size: 0.9rem; }
+.zahl { font-variant-numeric: tabular-nums; }
+.stapel { display: grid; gap: 10px; }
+.zeile { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.zeile-fest { display: flex; align-items: center; gap: 12px; }
+.wachsen { flex: 1; min-width: 0; }
+.ohne-rand { margin: 0; }
+
+.karte {
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.karte-klickbar { cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; display: block; }
+.karte-klickbar:hover { border-color: var(--linie-stark); }
+.karte-klickbar:active { transform: scale(0.995); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 10px 18px;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius-klein);
+  background: var(--karte-2);
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--tinte);
+  /* Lange Beschriftungen brechen um, statt die Karte über den Rand zu schieben */
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
+  line-height: 1.25;
+  max-width: 100%;
+}
+.btn:hover { border-color: var(--honig-druck); }
+/* Mit Symbol bleiben Symbol und Text eine Gruppe; bricht der Text um, steht er links neben dem Symbol */
+.btn > .ic + span { text-align: left; text-wrap: pretty; }
+.btn:active { transform: scale(0.98); }
+.btn-primaer { background: var(--honig); border-color: var(--honig); color: var(--auf-honig); font-weight: 750; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.2); }
+.btn-primaer:hover { background: var(--honig-druck); border-color: var(--honig-druck); }
+.btn-gefahr { background: var(--flaeche-rot); border-color: var(--flaeche-rot); color: var(--auf-rot); }
+.btn-leise { border-color: transparent; background: transparent; }
+.btn-leise:hover { background: var(--karte-2); border-color: transparent; }
+/* Nebenaktion (z. B. Löschen im Dialog): dezent, links unten, nie neben „Abbrechen“ */
+.btn-neben { border-color: transparent; background: transparent; color: var(--gefahr); padding-inline: 10px; font-weight: 650; }
+.btn-neben:hover { background: var(--gefahr-zart); border-color: transparent; }
+.btn-neben-neutral { color: var(--honig-text); }
+.btn-neben-neutral:hover { background: var(--karte-2); }
+/* Gefahr in Karten: umrandet wie die Geschwister-Knöpfe, rote Schrift und roter Rand */
+.btn-gefahr-rand { background: transparent; border: 1.5px solid var(--flaeche-rot); color: var(--gefahr); }
+.btn-gefahr-rand:hover { background: var(--gefahr-zart); border-color: var(--flaeche-rot); }
+.btn-voll { width: 100%; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn[aria-label]:not(:has(span)) { padding: 10px; min-width: 50px; }
+.knopfreihe { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Hinweis mit zwei Aktionen: Umriss-Knöpfe, die bei Handybreite untereinander die volle Breite nehmen */
+.knopfreihe-voll > .btn { flex: 1 1 200px; }
+/* Gestapelte Aktionen in Karten: alle gleich breit */
+.karte .knopfreihe > .btn, .karte.stapel > .btn { flex: 1 1 100%; width: 100%; }
+/* Aktionszeile oben: Hauptaktion füllt, Nebenaktion bündig rechts */
+.aktionszeile { display: grid; grid-auto-flow: column; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; }
+.knopfreihe + :is(.karte, .stapel, .liste-gruppiert, .tabelle-rahmen, .leer, .abschnitt) { margin-top: 22px; }
+
+.pille {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 650;
+  background: var(--karte-2);
+  color: var(--leise);
+  white-space: nowrap;
+}
+.pille-gut { background: var(--gut-zart); color: var(--gut); }
+.pille-achtung { background: var(--achtung-zart); color: var(--achtung); }
+.pille-gefahr { background: var(--gefahr-zart); color: var(--gefahr); }
+.pille-honig { background: var(--honig-zart); color: var(--honig-text); }
+/* Alarm: gefüllt, mit Warnsymbol – Farbe ist nie das einzige Signal */
+.pille-alarm { background: var(--flaeche-rot); color: var(--auf-rot); font-weight: 700; padding-left: 8px; }
+.pille-alarm .ic { width: 15px; height: 15px; }
+.pille-achtung-voll { background: var(--flaeche-achtung); color: var(--auf-achtung); font-weight: 700; padding-left: 8px; }
+.punkt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.punkt-gruen { background: var(--flaeche-gruen); }
+.punkt-gelb { background: var(--flaeche-gelb); }
+.punkt-rot { background: var(--flaeche-rot); }
+
+.hinweis {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--info-zart);
+  border: 1px solid var(--linie);
+}
+.hinweis > .ic { color: var(--marke); margin-top: 1px; }
+.hinweis-achtung { background: var(--achtung-zart); border-color: transparent; }
+.hinweis-achtung > .ic { color: var(--achtung); }
+.hinweis-gefahr { background: var(--gefahr-zart); border-color: transparent; }
+.hinweis-gefahr > .ic { color: var(--gefahr); }
+.hinweis p { margin: 0; }
+/* Update-Band über dem Inhalt: gleiche Breite und Ränder wie <main>, Knopf rutscht bei Platzmangel darunter */
+.update-band {
+  width: min(728px, calc(100% - 2 * max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
+  margin: 12px auto 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.update-band > p { flex: 1 1 12em; min-width: 0; font-weight: 650; }
+.update-band > .btn { flex: none; margin-left: auto; }
+/* Auf „Heute“ schließt der Kopfbereich ohne hellen Spalt an die Heldenfläche an */
+.seite-heute .update-band { margin-bottom: 10px; box-shadow: 0 0 0 100vmax var(--kopf); clip-path: inset(-12px -100vmax -10px -100vmax); }
+
+.vorschau-band {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin-top: 18px;
+  border-radius: var(--radius-klein);
+  background: var(--info-zart);
+  border: 1px solid color-mix(in srgb, var(--linie) 70%, transparent);
+  color: var(--tinte);
+  font-size: 0.9375rem;
+}
+main > div > .vorschau-band:first-child { margin-top: 0; margin-bottom: 18px; }
+.vorschau-band .ic { color: var(--marke); margin-top: 1px; }
+
+/* ---------- Startseite: Kopfbereich mit Wabenmuster und Fokus-Karte ---------- */
+.held { margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); }
+.held-flaeche {
+  position: relative;
+  padding: 6px 20px 64px;
+  background: var(--kopf);
+  overflow: hidden;
+  isolation: isolate;
+}
+.held-flaeche::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--wabe);
+  -webkit-mask-image: var(--waben-maske), radial-gradient(130% 110% at 100% 10%, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 72%);
+  mask-image: var(--waben-maske), radial-gradient(130% 110% at 100% 10%, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 72%);
+  -webkit-mask-repeat: repeat, no-repeat;
+  mask-repeat: repeat, no-repeat;
+  -webkit-mask-size: 31.18px 54px, 100% 100%;
+  mask-size: 31.18px 54px, 100% 100%;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.held-flaeche:last-child { padding-bottom: 26px; }
+/* Datum einzeilig und knapp: am Stand zählt, was ansteht, nicht das Datum */
+.held-datum { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+.held-phase { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: 0.9375rem; font-weight: 650; }
+.held-phase > span:not(.held-phase-punkt) { display: inline-flex; align-items: center; }
+.held-phase-punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--honig); box-shadow: 0 0 0 3px var(--honig-zart); flex: none; }
+.held-phase-leise { color: var(--leise); font-weight: 600; }
+.held-phase-leise::before { content: '·'; margin-right: 10px; color: var(--leise); }
+
+.held > .fokus, .held > .fokus-bereich {
+  position: relative;
+  width: calc(100% - 2 * max(16px, env(safe-area-inset-left, 0px)));
+  margin: -44px auto 0;
+}
+.fokus-bereich { display: grid; gap: 8px; }
+.fokus {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid var(--linie);
+  border-radius: 20px;
+  background: var(--fokus);
+  box-shadow: var(--schatten-hoch);
+  text-align: left;
+  color: var(--tinte);
+  cursor: pointer;
+}
+div.fokus { cursor: default; }
+.fokus-label {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 7px;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--honig-text);
+}
+.fokus-label::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--honig); }
+.fokus-ruhig .fokus-label { color: var(--gut); }
+.fokus-ruhig .fokus-label::before { background: var(--flaeche-gruen); }
+.fokus-zeile { display: flex; align-items: center; gap: 14px; }
+.fokus-zeile > .ic { color: var(--leise); }
+/* Pfeil oben rechts in der Label-Zeile: der Text bekommt die volle Breite (Handlung einzeilig) */
+.fokus-zeile > .ic:last-child { position: absolute; top: 14px; right: 12px; }
+.fokus-zeile { gap: 14px; }
+.fokus-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--honig-zart);
+  color: var(--honig-text);
+}
+.fokus-ruhig .fokus-icon { background: var(--gut-zart); color: var(--gut); }
+.fokus-beuten { display: flex; flex: none; }
+.fokus-beuten .beute + .beute { margin-left: -12px; box-shadow: 0 0 0 2px var(--fokus), inset 0 -5px 0 rgba(0, 0, 0, 0.14); }
+.fokus-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fokus-text strong { font-size: 1.125rem; font-weight: 750; line-height: 1.25; letter-spacing: -0.01em; }
+.fokus-unter { font-size: 0.9375rem; color: var(--leise); }
+/* Statusflächen – überall dasselbe System:
+   Alarm = zartrote Fläche + 2px roter Rand, Achtung = zartorange Fläche + 2px oranger Rand. */
+:is(.fokus[data-stufe='dringend'], .alarm-zeile, .todo[data-stufe='dringend'], .kennzahl[data-stufe='rot'], .volk-kachel[data-stufe='rot'], .sprach-alarm) {
+  background: var(--gefahr-zart);
+  border: var(--status-rand) solid var(--flaeche-rot);
+}
+:is(.fokus[data-stufe='warnung'], .todo[data-stufe='warnung'], .kennzahl[data-stufe='gelb'], .volk-kachel[data-stufe='gelb']) {
+  background: var(--achtung-zart);
+  border: var(--status-rand) solid var(--flaeche-achtung);
+}
+.kennzahl[data-stufe='gruen'] { background: var(--gut-zart); border-color: color-mix(in srgb, var(--flaeche-gruen) 45%, transparent); }
+/* Dringend: Label als gefüllte Marke – auch in der Sonne eindeutig */
+.fokus[data-stufe='dringend'] .fokus-label { padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--flaeche-rot); color: var(--auf-rot); }
+.fokus[data-stufe='dringend'] .fokus-label::before { background: var(--auf-rot); }
+.fokus[data-stufe='dringend'] .fokus-unter { color: var(--tinte); }
+.fokus[data-stufe='dringend'] .fokus-zeile > .ic { color: var(--gefahr); }
+/* Lead: die farbige Beute mit kleinem roten Warn-Badge – am Stand sucht man zuerst die Beute */
+.beuten-alarm { position: relative; display: inline-flex; flex: none; }
+.beuten-alarm .beute + .beute { margin-left: -12px; box-shadow: 0 0 0 2px var(--fokus), inset 0 -5px 0 rgba(0, 0, 0, 0.14); }
+.alarm-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--flaeche-rot);
+  color: var(--auf-rot);
+  box-shadow: 0 0 0 2px var(--gefahr-zart);
+}
+.alarm-badge .ic { width: 14px; height: 14px; stroke-width: 2.4; }
+/* Überfällig: Achtung-Amber, Rot bleibt echter Gefahr vorbehalten */
+.fokus[data-stufe='warnung'] .fokus-label { color: var(--achtung); }
+.fokus[data-stufe='warnung'] .fokus-label::before { background: var(--flaeche-achtung); }
+.fokus[data-stufe='warnung'] .fokus-icon { background: var(--achtung-zart); color: var(--achtung); }
+
+/* Weitere Alarme direkt unter der Fokus-Karte */
+.alarm-liste { display: grid; gap: 6px; }
+.alarm-kopf { font-size: 0.8125rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gefahr); padding: 2px 4px 0; }
+.alarm-zeile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.alarm-zeile > .ic { color: var(--gefahr); }
+.alarm-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--flaeche-rot); color: var(--auf-rot); }
+.alarm-text { flex: 1; min-width: 0; display: grid; gap: 0; }
+.alarm-text strong { font-weight: 750; line-height: 1.25; }
+.alarm-text span { font-size: 0.9375rem; color: var(--tinte); }
+:is(.alarm-zeile, .todo) .beuten-alarm .alarm-badge { width: 20px; height: 20px; top: -6px; right: -6px; }
+
+/* ---------- Willkommen: gebrandeter Kopf, Karte ragt in den Kopf hinein ---------- */
+.held-willkommen .held-flaeche { display: grid; justify-items: center; text-align: center; padding: 18px 20px 66px; }
+.marke-plakette-gross { width: 92px; height: 92px; box-shadow: inset 0 0 0 3px var(--plakette-rand), 0 4px 14px rgba(16, 24, 40, 0.22); }
+.willkommen-titel { margin-top: 14px; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+/* Bewusste Zeilen: „Willkommen“ / „bei HiveWhisper“, „Deine digitale Stockkarte“ */
+.willkommen-zeile { display: block; }
+.willkommen-titel .marke-name { font-size: inherit; letter-spacing: inherit; }
+.willkommen-unter { margin-top: 4px; font-size: 1rem; font-weight: 600; color: var(--leise); }
+.willkommen-karte { gap: 16px; padding: 18px 16px 16px; }
+.willkommen-text { font-size: 1.0625rem; line-height: 1.45; }
+.willkommen-punkte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.willkommen-punkte li { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: clamp(0.875rem, 3.8vw, 1rem); font-weight: 650; white-space: nowrap; }
+.willkommen-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--honig-zart); color: var(--marke); }
+
+/* ---------- Beutenkachel: Nummer in Beutenfarbe ---------- */
+.beute {
+  --beute: #c89b62;
+  --beute-schrift: #1e1a14;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 12px 12px 9px 9px;
+  background: var(--beute);
+  color: var(--beute-schrift);
+  font-weight: 800;
+  font-size: 1.9rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.beute::after {
+  /* Flugloch */
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 30%;
+  right: 30%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.beute-gross { width: 88px; height: 88px; font-size: 3rem; border-radius: 16px 16px 12px 12px; box-shadow: inset 0 -9px 0 rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 6px 16px rgba(16, 24, 40, 0.18); }
+.beute-gross::after { height: 6px; bottom: 4px; }
+.beute-mittel { width: 46px; height: 46px; font-size: 1.5rem; border-radius: 10px 10px 8px 8px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.beute-mittel::after { height: 3px; bottom: 2px; }
+.beute-klein { width: 40px; height: 40px; font-size: 1.3rem; border-radius: 9px 9px 7px 7px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.beute-klein::after { height: 3px; bottom: 2px; }
+.beute-mini { width: 32px; height: 32px; font-size: 1.05rem; border-radius: 8px 8px 6px 6px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.beute-mini::after { height: 2px; bottom: 2px; }
+.beute-mini .beute-nummer { transform: translateY(-1px); }
+.beute-nummer { transform: translateY(-2px); }
+.beute-inaktiv { filter: grayscale(1); }
+/* Kleine Beutenkachel als Knopf: 44 × 44 Trefferfläche, auch mit Handschuhen */
+.beute-knopf { display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.beute-knopf:hover { background: var(--karte-2); }
+.beuten-reihe { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -4px; }
+
+/* Aufzählung „a · b · c“: jedes Teil bricht nur als Ganzes um; der Trennpunkt am Zeilenanfang liegt im
+   abgeschnittenen Rand – so hängt nie ein Punkt am Zeilenende. */
+.teile { display: inline-flex; flex-wrap: wrap; align-items: baseline; margin-left: -0.9em; clip-path: inset(-4px -4px -4px 0.9em); max-width: calc(100% + 0.9em); }
+/* Jedes Teil ist eine kleine Flex-Zeile: bricht ein langes Teil selbst um, bleibt die Folgezeile rechts vom Trennpunkt */
+.teile > * { display: inline-flex; min-width: 0; max-width: 100%; }
+.teile > *::before { flex: none; }
+.teile > *::before { content: '·'; display: inline-block; width: 0.9em; text-align: center; color: var(--leise); }
+.volk-meta.teile, .aufgabe-meta.teile, .kennzahl-zusatz > .teile, .chronik-text > .teile { display: flex; }
+.koenigin { display: inline-flex; align-items: flex-start; gap: 8px; }
+.koenigin-text.teile { display: inline-flex; }
+.koenigin-punkt {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--linie-stark);
+  flex: none;
+  margin-top: 0.22em;
+}
+/* Keine Zeichenfarbe (noch keine neue / unbekannte Königin): gestrichelt statt eines leeren Rings wie bei Weiß */
+.koenigin-punkt[data-leer] { box-shadow: none; border: 1.5px dashed var(--leise); background: transparent; }
+
+/* ---------- Völker ---------- */
+.volk-name { font-weight: 700; font-size: 1.0625rem; letter-spacing: -0.01em; }
+.volk-meta { font-size: 0.9375rem; color: var(--leise); }
+.volk-meta > .koenigin { display: inline-flex; }
+.volk-pillen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+.volk-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.volk-kachel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--karte);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.volk-kachel:hover { border-color: var(--linie-stark); }
+.volk-kachel:active { transform: scale(0.99); }
+.volk-kachel-kopf { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.volk-kachel-kopf .volk-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Zustand als kurzes Label statt unbeschriftetem Punkt */
+.volk-signal { display: inline-flex; align-items: center; gap: 6px; justify-self: start; max-width: 100%; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 0.875rem; font-weight: 700; line-height: 1.3; }
+.volk-signal > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.volk-signal-rot { background: var(--flaeche-rot); color: var(--auf-rot); }
+.volk-signal-gelb { background: var(--achtung-zart); color: var(--achtung); }
+.volk-signal-gruen { background: var(--gut-zart); color: var(--gut); }
+.volk-kachel[data-stufe] { padding: 11px; }
+.volk-kachel-info { display: grid; gap: 0; min-width: 0; }
+.volk-kachel-label { font-size: 0.8125rem; color: var(--leise); font-weight: 550; }
+.volk-kachel-wert { font-size: 0.9375rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Gruppierte Listen mit eingerückten Trennlinien */
+.liste-gruppiert {
+  display: grid;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.liste-gruppiert > * + * {
+  background-image: linear-gradient(var(--linie), var(--linie));
+  background-repeat: no-repeat;
+  background-size: calc(100% - var(--einzug, 64px)) 1px;
+  background-position: right top;
+}
+.volk-karte {
+  --einzug: 82px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 12px 14px 14px;
+  border: 0;
+  background-color: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.volk-karte:hover { background-color: var(--karte-2); }
+/* Alarmzeilen wie auf „Heute“: roter Balken links und zarte Tönung; Achtung mit orangem Balken */
+.volk-karte[data-stufe='rot'] { background-color: var(--gefahr-zart); box-shadow: inset 5px 0 0 var(--flaeche-rot); }
+.volk-karte[data-stufe='gelb'] { box-shadow: inset 5px 0 0 var(--flaeche-achtung); }
+.filter-zeile { display: flex; margin-top: 14px; }
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px 8px 12px;
+  border: 1.5px solid var(--flaeche-rot);
+  border-radius: 999px;
+  background: var(--gefahr-zart);
+  color: var(--gefahr);
+  font-weight: 700;
+  cursor: pointer;
+}
+.filter-chip[aria-pressed='true'] { background: var(--flaeche-rot); color: var(--auf-rot); }
+.filter-zeile + .abschnitt { margin-top: 18px; }
+.volk-karte .wachsen { display: grid; gap: 3px; }
+.volk-karte > .ic { color: var(--leise); }
+
+.volk-kopf { display: flex; gap: 16px; align-items: center; }
+.volk-kopf h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+.volk-kopf-name { display: block; font-size: 1.125rem; font-weight: 650; letter-spacing: -0.01em; color: var(--leise); }
+.volk-koenigin { margin-top: 12px; font-size: 0.9375rem; }
+
+.schnell { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.schnell-knopf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 92px;
+  padding: 14px 7px 12px;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius);
+  background: var(--karte);
+  font-weight: 650;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.schnell-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--honig-zart); color: var(--honig-text); }
+.schnell-knopf:hover { border-color: var(--linie-stark); }
+.schnell-knopf:active { transform: scale(0.98); }
+.schnell-haupt { background: var(--honig); border-color: var(--honig); color: var(--auf-honig); font-weight: 750; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.2); }
+.schnell-haupt .schnell-icon { background: rgba(255, 255, 255, 0.45); color: var(--auf-honig); }
+.schnell-knopf { position: relative; min-width: 0; }
+.schnell-text { max-width: 100%; text-align: center; line-height: 1.2; font-size: clamp(0.8125rem, 3.75vw, 0.9375rem); letter-spacing: -0.01em; overflow-wrap: normal; hyphens: auto; }
+/* Marke als Reiter auf der Oberkante: verdeckt das Symbol nicht */
+.schnell-marke { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); padding: 1px 9px; border-radius: 999px; background: var(--auf-honig); color: var(--honig); font-size: 0.75rem; font-weight: 750; line-height: 1.45; white-space: nowrap; box-shadow: 0 0 0 2px var(--grund); }
+/* Alarm: die nötige Erfassung (z. B. Behandlung bei Varroa rot) rot gefüllt mit Warnsymbol */
+.schnell-alarm { background: var(--flaeche-rot); border-color: var(--flaeche-rot); color: var(--auf-rot); font-weight: 750; }
+.schnell-alarm .schnell-icon { background: rgba(255, 255, 255, 0.2); color: var(--auf-rot); }
+.schnell-alarm .schnell-marke { background: var(--auf-rot); color: var(--flaeche-rot); }
+.schnell-alarm:hover { border-color: var(--flaeche-rot); filter: brightness(1.06); }
+.schnell-haupt:hover { background: var(--honig-druck); border-color: var(--honig-druck); }
+/* Notiz: schmale Zeile über die volle Breite unter den sechs Kacheln (Symbol links, Text daneben) */
+.schnell-breit { grid-column: 1 / -1; flex-direction: row; min-height: 56px; padding: 8px 14px; gap: 12px; }
+.schnell-breit .schnell-icon { width: 36px; height: 36px; }
+.schnell-breit .schnell-marke { left: auto; right: 14px; transform: none; }
+
+.kennzahlen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kennzahl {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 14px 14px 14px 16px;
+  min-width: 0;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+/* Status: Statusflächen-System (siehe oben) */
+.kennzahl[data-stufe] { padding: 13px 13px 13px 15px; }
+.kennzahl-label { display: flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--leise); }
+/* Wert schrumpft auf schmalen Geräten, die Einheit bricht unter die Zahl statt abgeschnitten zu werden */
+.kennzahl-wert { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; margin-top: 4px; font-size: clamp(1.45rem, 7.4vw, 1.95rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.kennzahl-zahl { white-space: nowrap; }
+.kennzahl-wert-text { font-size: clamp(1.125rem, 5.6vw, 1.3rem); letter-spacing: -0.015em; line-height: 1.2; padding-block: 0.17em; }
+.kennzahl-wert-text .kennzahl-zahl { white-space: normal; }
+.kennzahl-einheit { font-size: 0.95rem; font-weight: 650; letter-spacing: 0; color: var(--leise); white-space: nowrap; }
+.kennzahl-zusatz { font-size: 0.875rem; color: var(--leise); line-height: 1.35; }
+/* Ungerade Zahl von Kacheln: die letzte (Beurteilung) über die ganze Breite */
+.kennzahlen > .kennzahl:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Wetter je Stand: Kacheln heute/morgen mit Flugwetter-Ampel (Punkt neben dem Tag + Text, Farbe nie allein) */
+.wetter-band { display: grid; gap: 10px; min-width: 0; }
+.wetter-tag { grid-template-columns: minmax(0, 1fr); }
+.wetter-flug { margin-top: 4px; font-weight: 650; line-height: 1.3; hyphens: auto; }
+.wetter-fuss { display: flex; align-items: center; gap: 6px; margin: 0; }
+.wetter-fuss > .ic { color: var(--marke); flex: none; }
+@media print { .wetter-band, .wetter-behandlung { display: none !important; } }
+
+/* ---------- Empfehlungen & Aufgaben ---------- */
+.todo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
+  padding: 14px 16px;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+}
+.todo > :first-child { grid-row: span 2; align-self: start; }
+.todo > .ic { color: var(--honig-text); margin-top: 1px; }
+.todo[data-stufe='dringend'] > .ic { color: var(--gefahr); }
+.todo[data-stufe='warnung'] > .ic { color: var(--achtung); }
+.todo-titel { font-weight: 700; align-self: center; }
+.todo:has(> .todo-voelker) { grid-template-columns: minmax(0, 1fr); }
+.todo > .todo-voelker { order: 1; grid-row: auto; display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 -6px -4px; }
+.todo:has(> .todo-voelker) .todo-text { grid-column: 1; }
+
+div.todo { cursor: default; }
+/* Aktion in der Karte: führt direkt zur passenden Erfassung */
+.todo-aktion {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-klein);
+  background: var(--karte);
+  border: 1.5px solid var(--linie-stark);
+  font-weight: 750;
+  color: var(--tinte);
+}
+.todo[data-stufe='dringend'] .todo-aktion, .fokus[data-stufe='dringend'] .todo-aktion { background: var(--flaeche-rot); border-color: var(--flaeche-rot); color: var(--auf-rot); }
+.todo[data-stufe='warnung'] .todo-aktion, .fokus[data-stufe='warnung'] .todo-aktion { background: var(--flaeche-achtung); border-color: var(--flaeche-achtung); color: var(--auf-achtung); }
+.todo-aktion > span { flex: 0 1 auto; }
+.todo-text { grid-column: 2; font-size: 0.9375rem; color: var(--leise); }
+.todo[data-stufe='dringend'] .todo-text, .todo[data-stufe='warnung'] .todo-text { color: var(--tinte); opacity: 0.86; }
+/* Aktionen einer Empfehlung: Hauptaktion über die volle Breite, darunter „Später“ und „Als Aufgabe merken“ */
+.todo-knoepfe { grid-column: 1 / -1; order: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.todo-knoepfe > .todo-aktion { grid-column: 1 / -1; margin-top: 0; width: 100%; cursor: pointer; text-decoration: none; }
+/* Nummer des Veterinäramts über Abgleich oder Sicherung geändert: unter den Knöpfen, volle Breite */
+.todo-knoepfe > .nummer-geaendert { grid-column: 1 / -1; }
+.nummer-geaendert { color: var(--tinte); }
+.todo-neben { min-height: 46px; padding: 8px 10px; gap: 6px; font-size: 0.9375rem; background: var(--karte); }
+.todo-knoepfe:not(:has(> [data-aktion='spaeter'])) > .todo-neben { grid-column: 1 / -1; }
+/* „Als Aufgabe merken“ passt erst ab etwa 460 px einzeilig in die halbe Karte – darunter „Merken“ */
+.todo-neben-kurz { display: none; }
+@media (max-width: 459px) {
+  .todo-knoepfe:has(> [data-aktion='spaeter']) .todo-neben-lang { display: none; }
+  .todo-knoepfe:has(> [data-aktion='spaeter']) .todo-neben-kurz { display: inline; }
+}
+/* Fokus-Karte aus einer Empfehlung: Kartenkörper führt zur Stockkarte, darunter dieselben Knöpfe wie bei „Zu tun“ */
+.fokus-mit-knoepfen { cursor: default; }
+.fokus-koerper { position: static; display: grid; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fokus-mit-knoepfen > .todo-knoepfe { margin-top: 4px; }
+.todo-titel-knopf { display: flex; align-items: center; min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.todo-titel-knopf:hover { text-decoration: underline; text-decoration-color: var(--honig); text-underline-offset: 3px; }
+
+/* Stockkarte: Aktionen am Volk und Königinnen-Chronik */
+.volk-aktionen { margin-top: 22px; }
+/* Selten gebraucht, darum unter „Zu tun“: Zeilen über die volle Breite, Beschriftung einzeilig */
+.volk-aktionen > .btn { flex: 1 1 100%; justify-content: flex-start; min-height: 48px; padding: 8px 14px; font-size: 0.9375rem; }
+.volk-dringend { margin-top: 16px; }
+/* Inaktives Volk: Band mit Status, Datum und Ursache; der Knopf rutscht bei Platzmangel darunter */
+.volk-inaktiv { margin-top: 14px; align-items: center; flex-wrap: wrap; }
+.volk-inaktiv > p { flex: 1 1 12em; min-width: 0; }
+.volk-inaktiv > .btn { flex: none; margin-left: auto; }
+.koenigin-zeile { --einzug: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; padding: 12px 16px; }
+.koenigin-zeile > .koenigin-punkt { grid-row: span 3; margin-top: 0.3em; }
+.koenigin-zeile-titel { font-weight: 700; }
+.koenigin-zeile-text { grid-column: 2; font-size: 0.9375rem; color: var(--leise); }
+.koenigin-zeile-text.teile { display: flex; }
+
+.aufgabe {
+  --einzug: 58px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 4px;
+  background-color: var(--karte);
+}
+.stapel > .aufgabe { border: 1px solid var(--linie); border-radius: var(--radius); }
+.haken-knopf {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.haken-kasten {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--linie-stark);
+  color: transparent;
+  background: var(--feld);
+}
+.haken-knopf:hover .haken-kasten { border-color: var(--honig-druck); }
+.aufgabe[data-erledigt='true'] .haken-kasten { background: var(--flaeche-gruen); border-color: var(--flaeche-gruen); color: var(--auf-gruen); }
+.aufgabe[data-erledigt='true'] .aufgabe-titel { text-decoration: line-through; color: var(--leise); }
+.aufgabe-text { flex: 1; min-width: 0; background: none; border: 0; text-align: left; padding: 10px 0; cursor: pointer; }
+.aufgabe-titel { font-weight: 650; display: block; }
+.aufgabe-meta { font-size: 0.9375rem; color: var(--leise); }
+/* Direkte Aktion einer Aufgabe (z. B. „Wiegen“ bei „Futtervorrat wiegen“) */
+.aufgabe-aktion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--linie-stark);
+  border-radius: var(--radius-klein);
+  background: var(--feld);
+  color: var(--tinte);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.aufgabe-aktion .ic { color: var(--honig-text); }
+@media (hover: hover) { .aufgabe-aktion:hover { border-color: var(--honig-druck); } }
+.faellig-ueber { color: var(--achtung); font-weight: 700; }
+.faellig-heute { color: var(--achtung); font-weight: 700; }
+.erledigt-liste { margin-top: 30px; display: grid; gap: 12px; }
+.erledigt-liste > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; }
+.erledigt-liste > summary::-webkit-details-marker { display: none; }
+.aufklapp-pfeil { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--karte-2); color: var(--leise); transition: transform 0.15s; }
+.aufklapp-pfeil .ic { transform: rotate(90deg); }
+details[open] > summary .aufklapp-pfeil { transform: rotate(180deg); }
+
+/* ---------- Stockkarte als Zeitleiste ---------- */
+.chronik {
+  display: grid;
+  padding: 6px 12px;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+}
+.chronik-eintrag {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  align-items: start;
+  padding: 12px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.chronik-eintrag::before {
+  /* Verbindungslinie zwischen den Symbolen */
+  content: '';
+  position: absolute;
+  left: 23px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--linie);
+}
+.chronik-eintrag:first-child::before { top: 30px; }
+.chronik-eintrag:last-child::before { bottom: calc(100% - 30px); }
+.chronik-eintrag:only-child::before { display: none; }
+.chronik-eintrag:hover { background: var(--karte-2); }
+.chronik-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--honig-zart);
+  color: var(--honig-text);
+  box-shadow: 0 0 0 4px var(--karte);
+  grid-row: span 2;
+}
+.chronik-titel { font-weight: 700; padding-top: 1px; hyphens: auto; -webkit-hyphens: auto; }
+.chronik-datum { font-size: 0.875rem; color: var(--leise); white-space: nowrap; font-variant-numeric: tabular-nums; padding-top: 3px; }
+.chronik-text { grid-column: 2 / 4; font-size: 0.9375rem; color: var(--leise); }
+/* Per Sprache erfasst: der erkannte Wortlaut, klein und zurückhaltend */
+.chronik-gesprochen, .gesprochen { display: flex; align-items: flex-start; gap: 6px; font-size: 0.875rem; font-style: italic; color: var(--leise); overflow-wrap: anywhere; }
+.chronik-gesprochen { grid-column: 2 / 4; margin-top: 2px; }
+.chronik-gesprochen .ic, .gesprochen .ic { flex: none; margin-top: 2px; }
+.gesprochen { margin: 0; padding: 0 4px; }
+
+/* ---------- Formulare ---------- */
+.formular { display: grid; gap: 16px; }
+.gruppe {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--karte);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.gruppe > legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--tinte);
+}
+.feld { display: grid; gap: 8px; min-width: 0; }
+.feld-label { font-weight: 650; font-size: 0.9375rem; }
+.feld-hinweis { margin: 0; font-size: 0.875rem; color: var(--leise); }
+.feld-paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.eingabe {
+  width: 100%;
+  min-height: 50px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--linie-stark);
+  border-radius: var(--radius-klein);
+  background-color: var(--feld);
+  font-size: 1rem;
+}
+textarea.eingabe { min-height: 96px; resize: vertical; line-height: 1.4; }
+select.eingabe {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 20px 20px;
+  padding-right: 40px;
+  text-overflow: ellipsis;
+}
+input[type='date'].eingabe { min-width: 0; }
+.eingabe:focus { border-color: var(--honig-druck); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--honig) 40%, transparent); }
+.eingabe::placeholder { color: var(--leise); opacity: 0.8; }
+.eingabe[aria-invalid='true'] { border-color: var(--achtung); }
+
+/* Auswahl – zwei bewusste Formen:
+   Segment (Einzelwahl) = abgerundetes Rechteck in einer Spur, gewählt mit Haken-Plakette innen oben rechts;
+   Chip (Mehrfachwahl) = Pille mit Kreis vor dem Wort, gewählt mit Haken im Kreis.
+   Gewählt = dunkle Fläche (hell) bzw. Creme (dunkel). Breite und Schriftstärke ändern sich nie, nichts springt.
+   Ränder in --linie-stark: Knopfgrenzen bleiben auch bei Blendung sichtbar (≥ 3:1). */
+.segmente {
+  display: grid;
+  grid-auto-flow: column;
+  /* Spalten nie schmaler als das längste Wort: kein „ausreichen-d“ */
+  grid-auto-columns: minmax(min-content, 1fr);
+  gap: 5px;
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--karte-2);
+  box-shadow: inset 0 0 0 1px var(--linie);
+}
+.segment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  /* Text sitzt etwas tiefer: die Haken-Plakette oben rechts überdeckt so nie die Beschriftung */
+  padding: 10px 10px 6px;
+  border: 1px solid var(--linie-stark);
+  border-radius: 11px;
+  background: var(--segment);
+  font-weight: 650;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: manual;
+  text-wrap: balance;
+}
+.segment-text { min-width: 0; }
+.segment:disabled, .chip:disabled { border-style: dashed; background: transparent; color: var(--leise); cursor: not-allowed; }
+.segment-sperre { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; }
+.segment-sperre .ic { flex: none; margin-top: 1px; }
+@media (hover: hover) { .segment:hover:not(:disabled), .chip:hover:not(:disabled) { border-color: var(--honig-druck); } }
+.segment[aria-checked='true'], .chip[aria-pressed='true'] { background: var(--wahl); border-color: var(--wahl); color: var(--auf-wahl); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
+.segment[aria-checked='true']::after {
+  /* Haken als Plakette innen in der Ecke: kostet keine Breite, überlappt keinen Nachbarn */
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--honig);
+  pointer-events: none;
+}
+.segment[aria-checked='true']::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  background: var(--auf-honig);
+  -webkit-mask: var(--haken-maske) center / 9px 9px no-repeat;
+  mask: var(--haken-maske) center / 9px 9px no-repeat;
+  pointer-events: none;
+}
+.segment.seg-ja[aria-checked='true'] { background: var(--flaeche-gruen); border-color: var(--flaeche-gruen); color: var(--auf-gruen); }
+/* Warnung und Alarm: eigene Farbe UND eigenes Zeichen (! statt Haken) */
+.segment.seg-achtung[aria-checked='true'] { background: var(--flaeche-achtung); border-color: var(--flaeche-achtung); color: var(--auf-achtung); }
+.segment.seg-gefahr[aria-checked='true'], .segment.seg-nein[aria-checked='true'] { background: var(--flaeche-rot); border-color: var(--flaeche-rot); color: var(--auf-rot); }
+.segment.seg-achtung[aria-checked='true']::before, .segment.seg-gefahr[aria-checked='true']::before {
+  -webkit-mask-image: var(--warn-maske);
+  mask-image: var(--warn-maske);
+  -webkit-mask-size: 11px 11px;
+  mask-size: 11px 11px;
+}
+.segment.seg-achtung[aria-checked='true']::after { background: var(--auf-achtung); }
+.segment.seg-achtung[aria-checked='true']::before { background: var(--flaeche-achtung); }
+.segment.seg-gefahr[aria-checked='true']::after, .segment.seg-nein[aria-checked='true']::after { background: var(--auf-rot); }
+.segment.seg-gefahr[aria-checked='true']::before, .segment.seg-nein[aria-checked='true']::before { background: var(--flaeche-rot); }
+.segmente-umbruch { display: flex; flex-wrap: wrap; }
+.segmente-umbruch .segment { flex: 1 1 auto; padding: 8px 22px 8px 14px; }
+.segmente-umbruch .segment .segment-text { padding-left: 8px; }
+/* Beutenfarbe: echtes Farbfeld vor dem Namen */
+.segmente-farben .segment-text { display: inline-flex; align-items: center; gap: 8px; padding-left: 0; }
+.farb-feld { width: 20px; height: 20px; flex: none; border-radius: 6px 6px 4px 4px; background: var(--farbe); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28), inset 0 -3px 0 rgba(0, 0, 0, 0.14); }
+.segment[aria-checked='true'] .farb-feld { box-shadow: 0 0 0 2px var(--auf-wahl), inset 0 -3px 0 rgba(0, 0, 0, 0.14); }
+.segmente-raster { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.segmente-zahlen .segment { font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+
+.ja-nein-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 172px; gap: 12px; align-items: center; padding-top: 12px; border-top: 1px solid var(--linie); }
+legend + .ja-nein-zeile, .gruppe > .ja-nein-zeile:first-of-type { border-top: 0; padding-top: 0; }
+.ja-nein-zeile .feld-label { font-weight: 600; font-size: 1rem; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Völkerwahl nach Stand: je Stand ein „alle am Stand …“ und darunter seine Völker */
+.chips-gruppen { display: grid; gap: 10px; }
+.chips-gruppe { display: grid; gap: 4px; }
+.chips-gruppe-link { justify-self: start; gap: 6px; text-align: left; }
+.chips-gruppe-link .ic { flex: none; }
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border: 1px solid var(--linie-stark);
+  border-radius: 999px;
+  background: var(--segment);
+  font-weight: 650;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  text-align: left;
+}
+.chip[aria-pressed] { padding-left: 10px; }
+.chip[aria-pressed]::before {
+  /* Mehrfachwahl: Kreis vor dem Wort, gewählt mit Haken – immer da, damit nichts springt */
+  content: '';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--linie-stark);
+}
+.chip[aria-pressed='true']::before {
+  box-shadow: none;
+  background: var(--honig) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23261a0c' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 13px 13px no-repeat;
+}
+
+.zaehler {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 54px;
+  align-items: stretch;
+  border: 1.5px solid var(--linie-stark);
+  border-radius: var(--radius-klein);
+  background: var(--feld);
+  overflow: hidden;
+}
+.zaehler:focus-within { border-color: var(--honig-druck); box-shadow: 0 0 0 3px color-mix(in srgb, var(--honig) 40%, transparent); }
+.zaehler-knopf {
+  min-height: 52px;
+  border: 0;
+  background: var(--karte-2);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--tinte);
+}
+.zaehler-knopf:first-child { border-right: 1px solid var(--linie); }
+.zaehler-knopf:last-child { border-left: 1px solid var(--linie); }
+.zaehler-knopf:hover { background: var(--honig-zart); }
+.zaehler-knopf:active { background: var(--honig); color: var(--auf-honig); }
+/* Zahl und Einheit stehen gemeinsam in der Mitte */
+.zaehler-mitte { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; cursor: text; }
+.zaehler-mitte .zaehler-wert:only-child { width: 100%; }
+.zaehler .zaehler-wert {
+  min-height: 52px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  padding: 8px 0;
+  min-width: 2ch;
+  max-width: 100%;
+}
+.zaehler .zaehler-wert:focus { box-shadow: none; }
+.zaehler-wert::-webkit-outer-spin-button, .zaehler-wert::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.zaehler-einheit { color: var(--leise); font-size: 1rem; font-weight: 650; white-space: nowrap; }
+.zaehler-knopf { touch-action: manipulation; -webkit-touch-callout: none; }
+/* Schnellwahl unter dem Zähler: vier gleich breite Chips */
+.zaehler-gruppe { display: grid; gap: 8px; }
+.zaehler-vorschlaege { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.zaehler-vorschlaege .chip { justify-content: center; min-width: 0; min-height: 44px; padding: 6px 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Aus dem letzten Eintrag übernommen: Wert gesetzt, aber leiser, bis man ihn bestätigt oder ändert */
+.zaehler-uebernommen .zaehler-wert { color: var(--leise); font-weight: 600; }
+.uebernommen-hinweis { display: flex; align-items: center; gap: 6px; }
+.uebernommen-hinweis[hidden] { display: none; }
+
+.haken-zeile { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+/* Eigene Haken-Kästchen statt Systemstil */
+.haken-zeile input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  flex: none;
+  border: 2px solid var(--linie-stark);
+  border-radius: 7px;
+  background: var(--feld);
+  cursor: pointer;
+}
+.haken-zeile input[type='checkbox']::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: var(--auf-wahl);
+  -webkit-mask: var(--haken-maske) center / contain no-repeat;
+  mask: var(--haken-maske) center / contain no-repeat;
+  transform: scale(0);
+}
+.haken-zeile input[type='checkbox']:checked { background: var(--wahl); border-color: var(--wahl); }
+.haken-zeile input[type='checkbox']:checked::before { transform: scale(1); }
+.haken-zeile input[type='checkbox']:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.formular-leiste {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tab-hoehe) + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  background: var(--kopf);
+  border-top: 1px solid var(--linie);
+  /* Mindestens 16 px zwischen Speichern und der Mikrofon-Trefferfläche: ein zu tiefer Tipp startet kein Diktat */
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(var(--mikro-ueberstand) + 18px) max(16px, env(safe-area-inset-left, 0px));
+}
+.formular-seite .tabs { border-top-color: transparent; box-shadow: none; }
+.formular-leiste-innen { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+.formular-leiste .btn-primaer { flex: 1; min-width: 0; min-height: 52px; font-size: 1.0625rem; }
+/* Kompakte Live-Ampel neben Speichern, solange das Ergebnis nicht im Bild ist */
+.leiste-ampel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 52px;
+  padding: 6px 14px 6px 10px;
+  border: 1.5px solid var(--linie-stark);
+  border-radius: var(--radius-klein);
+  background: var(--karte);
+  font-weight: 800;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.leiste-ampel-lampe { width: 22px; height: 22px; border-radius: 50%; background: var(--linie); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18); }
+.leiste-ampel[data-stufe='rot'] { border-color: var(--flaeche-rot); background: var(--gefahr-zart); }
+.leiste-ampel[data-stufe='rot'] .leiste-ampel-lampe { background: var(--flaeche-rot); }
+.leiste-ampel[data-stufe='gelb'] .leiste-ampel-lampe { background: var(--flaeche-gelb); }
+.leiste-ampel[data-stufe='gruen'] .leiste-ampel-lampe { background: var(--flaeche-gruen); }
+
+/* Wann & welches Volk – eingeklappt eine Zeile, ein Tipp klappt Datum und Auswahl auf */
+.wann-zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px 10px 12px;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--karte);
+  text-align: left;
+  cursor: pointer;
+}
+.wann-zeile:hover { border-color: var(--linie-stark); }
+.wann-kachel { display: grid; place-items: center; flex: none; color: var(--honig-text); }
+.wann-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.wann-text strong { font-weight: 750; }
+.wann-text span { color: var(--leise); font-weight: 600; }
+.wann-aendern { flex: none; font-size: 0.9375rem; font-weight: 700; color: var(--honig-text); text-decoration: underline; text-decoration-color: var(--honig); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+/* Nachweis (Bezugsquelle, Beleg) – aufklappbar, später am Schreibtisch ergänzen */
+.nachweis { border-top: 1px solid var(--linie); padding-top: 4px; }
+.nachweis-kopf { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; font-weight: 650; font-size: 0.9375rem; }
+.nachweis-kopf::-webkit-details-marker { display: none; }
+.nachweis-kopf small { display: block; font-weight: 500; font-size: 0.875rem; color: var(--leise); }
+.nachweis-inhalt { padding-top: 8px; gap: 16px; }
+
+/* Standrundgang: Kopf über dem Durchsichtsformular, Fortschritt je Volk, Zusammenfassung */
+.abschnitt-links { display: inline-flex; gap: 22px; }
+/* Starten füllt die Zeile, „Freihändig“ steht kompakt daneben (Symbol über dem Wort) */
+.rundgang-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.karte .rundgang-start > .btn, .rundgang-start > .btn { width: auto; padding-inline: 12px; }
+.rundgang-start > .rundgang-freihand { flex-direction: column; gap: 2px; min-width: 88px; padding: 6px 10px; font-size: 0.9375rem; line-height: 1.15; }
+@media (max-width: 400px) { .rundgang-start > .btn-primaer > .ic { display: none; } }
+.stand-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; margin-top: -4px; }
+.reihenfolge-liste { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.reihenfolge-zeile { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 4px 4px 8px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--karte-2); }
+.reihenfolge-zeile > .wachsen { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.reihenfolge-knopf { flex: none; width: 48px; min-height: 48px; padding: 0; }
+.reihenfolge-knopf:hover:not(:disabled) { border-color: var(--honig-druck); }
+.reihenfolge-knopf:disabled { opacity: 0.35; }
+.rundgang-kopf {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+}
+.rundgang-kopf-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.rundgang-kopf-pillen { display: inline-flex; flex-wrap: wrap; gap: 6px; min-width: 0; margin-left: auto; }
+.rundgang-kopf-pillen:empty { display: none; }
+.rundgang-stand { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; font-weight: 700; color: var(--honig-text); }
+.rundgang-kopf .pille .ic { width: 15px; height: 15px; }
+.rundgang-voelker { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 0 -4px; padding: 0; list-style: none; }
+.rundgang-volk {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+.rundgang-volk:hover:not(:disabled) { background: var(--karte-2); }
+.rundgang-volk[aria-current='step'] { border-color: var(--wahl); cursor: default; opacity: 1; }
+.rundgang-volk[data-status='gespeichert']:not([aria-current]) .beute,
+.rundgang-volk[data-status='uebersprungen']:not([aria-current]) .beute { filter: saturate(0.3); }
+.rundgang-marke {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--karte);
+  background: var(--flaeche-gruen);
+  color: var(--auf-gruen);
+}
+.rundgang-volk[data-status='uebersprungen'] .rundgang-marke { background: var(--flaeche-achtung); color: var(--auf-achtung); }
+.rundgang-marke .ic { stroke-width: 3; }
+.rundgang-titel { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.rundgang-position, .rundgang-name { font-size: 1rem; font-weight: 650; letter-spacing: 0; }
+.rundgang-name { display: block; margin-top: 2px; }
+.rundgang-position { color: var(--leise); white-space: nowrap; }
+.rundgang-vorher { font-size: 0.9375rem; color: var(--leise); }
+.rundgang-mehr { margin-top: -4px; }
+.rundgang-mehr-kopf { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; font-size: 0.9375rem; color: var(--leise); }
+.rundgang-mehr-kopf::-webkit-details-marker { display: none; }
+.rundgang-mehr-zahl { font-weight: 650; color: var(--honig-text); white-space: nowrap; }
+.rundgang-mehr-inhalt { display: grid; gap: 8px; padding-bottom: 4px; }
+.rundgang-aufgaben { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+.rundgang-aufgaben li { display: flex; align-items: flex-start; gap: 8px; }
+.rundgang-aufgaben .ic { flex: none; margin-top: 2px; color: var(--honig-text); }
+/* Überspringen füllt, Beenden bleibt daneben – auch bei 320 px eine Zeile */
+.rundgang-knoepfe { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.rundgang-knoepfe > .btn { padding-inline: 14px; }
+@media (max-width: 359px) { .rundgang-knoepfe > .btn { padding-inline: 10px; } .rundgang-knoepfe > .btn > .ic { display: none; } }
+.rundgang-ende-kopf { display: flex; align-items: center; gap: 14px; }
+.rundgang-ende-kopf .fokus-icon { background: var(--flaeche-gruen); color: var(--auf-gruen); }
+.rundgang-ende-titel { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+.rundgang-ende .abschnitt { margin-top: 16px; }
+.rundgang-ende .teile { display: flex; }
+.rundgang-zeile {
+  --einzug: 68px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px 10px 14px;
+  border: 0;
+  background-color: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.rundgang-zeile:hover { background-color: var(--karte-2); }
+.rundgang-zeile > .ic { flex: none; color: var(--leise); }
+.rundgang-zeile-name { min-width: 0; font-weight: 650; }
+.rundgang-zeile-name .teile { flex-wrap: wrap; }
+.rundgang-zeile .pille { flex: none; white-space: nowrap; }
+@media (max-width: 359px) {
+  .rundgang-zeile { gap: 10px; padding-right: 10px; }
+  .rundgang-zeile > .ic { display: none; }
+}
+.rundgang-erinnerung { --einzug: 48px; display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; }
+.rundgang-erinnerung > .ic { flex: none; margin-top: 2px; color: var(--honig-text); }
+.rundgang-erinnerung strong { display: block; font-weight: 650; }
+.rundgang-ende-knoepfe { margin-top: 8px; }
+
+.geaendert-blitz { animation: blitz 1.4s ease-out; }
+@keyframes blitz { 0% { box-shadow: 0 0 0 4px var(--honig); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* Varroa-Ergebnis: ganze Fläche in Ampelfarbe, große Zahl, kleine Einheit */
+.ergebnis {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px 18px;
+  border-radius: var(--radius);
+  background: var(--karte-2);
+  box-shadow: inset 0 0 0 1px var(--linie);
+}
+.ergebnis-kopf { display: flex; align-items: center; gap: 12px; }
+.ergebnis-phase { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.ergebnis-ampel { display: inline-flex; gap: 6px; padding: 6px 8px; border-radius: 999px; background: var(--ampel-gehaeuse); flex: none; }
+.ergebnis-ampel i { width: 22px; height: 22px; border-radius: 50%; background: var(--ampel-aus); }
+.ergebnis[data-stufe='rot'] .ampel-rot { background: #ff5a4a; box-shadow: 0 0 8px #ff5a4a; }
+.ergebnis[data-stufe='gelb'] .ampel-gelb { background: #ffc93a; box-shadow: 0 0 8px #ffc93a; }
+.ergebnis[data-stufe='gruen'] .ampel-gruen { background: #3cc8b0; box-shadow: 0 0 8px #3cc8b0; }
+.ergebnis-zahl { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.ergebnis-wert { font-size: 3.4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.ergebnis-einheit { font-size: 1.1rem; font-weight: 650; }
+.ergebnis-stufe { display: flex; align-items: center; gap: 8px; font-size: 1.1875rem; font-weight: 800; }
+.ergebnis-empfehlung { font-size: 1rem; }
+.ergebnis-quelle { font-size: 0.8125rem; }
+.ergebnis-leer { color: var(--leise); }
+/* Alle drei Stufen im selben System: Fläche in Ampelfarbe, innen ein 2-px-Rand in der dunkleren Stufenfarbe.
+   Die Unterscheidung zu Honig-Knöpfen leisten Ampel-Leuchten, Warnsymbol und Text. */
+.ergebnis[data-stufe='rot'], .ergebnis[data-stufe='gelb'], .ergebnis[data-stufe='gruen'] { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.22); }
+.ergebnis[data-stufe='rot'] { background: var(--flaeche-rot); color: var(--auf-rot); }
+.ergebnis[data-stufe='gelb'] { background: var(--flaeche-gelb); color: var(--auf-gelb); }
+.ergebnis[data-stufe='gruen'] { background: var(--flaeche-gruen); color: var(--auf-gruen); }
+.ergebnis[data-stufe='gelb'] .ergebnis-ampel { background: rgba(16, 24, 40, 0.92); }
+/* Kompakt im Sprachblatt, mit Abstand zu „Speichern“ */
+.ergebnis-kompakt { padding: 12px 14px 14px; gap: 4px; margin-bottom: 6px; }
+.ergebnis-kompakt .ergebnis-wert { font-size: 2.2rem; }
+.ergebnis-kompakt .ergebnis-ampel i { width: 18px; height: 18px; }
+.ergebnis-kompakt .ergebnis-stufe { font-size: 1.0625rem; }
+
+/* ---------- Diktat im Formular: eine Zeile – Statuspunkt, zuletzt Erkanntes, × ---------- */
+.diktat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 10px;
+  padding: 0 0 0 14px;
+  border-radius: var(--radius-klein);
+  background: var(--honig-zart);
+  max-width: 760px;
+  min-height: 44px;
+}
+.diktat[data-hoert='true'] { box-shadow: inset 0 0 0 2px var(--flaeche-rot); }
+.diktat-punkt { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--leise); }
+.diktat[data-hoert='true'] .diktat-punkt { background: var(--flaeche-rot); animation: punkt-puls 1.3s ease-in-out infinite; }
+@keyframes punkt-puls { 0%, 100% { box-shadow: 0 0 0 0 var(--puls); } 50% { box-shadow: 0 0 0 5px transparent; } }
+.diktat-zeile { flex: 1; min-width: 0; font-size: 1rem; font-weight: 650; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.diktat[data-hilfe='true'] .diktat-zeile { white-space: normal; padding-block: 6px; }
+.diktat-zu { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--honig-text); cursor: pointer; }
+
+/* ---------- Sprach-Blatt ---------- */
+.sprach-panel { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; }
+.sprach-schleier { position: absolute; inset: 0; background: var(--schleier); }
+.sprach-blatt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px));
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  background: var(--karte);
+  box-shadow: var(--schatten-hoch);
+}
+.sprach-griff { flex: none; width: 44px; height: 5px; border-radius: 3px; background: var(--linie-stark); opacity: 0.6; margin: 0 auto 6px; }
+.sprach-kopf { flex: none; display: flex; align-items: center; gap: 8px; }
+.sprach-kopf h2 { font-size: 1.2rem; font-weight: 750; }
+/* Oben und seitlich Luft, damit der Puls-Ring des Mikrofons nie am Scrollrand abgeschnitten wird */
+.sprach-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; gap: 14px; align-content: start; padding: 22px 0 12px; overscroll-behavior: contain; }
+.sprach-mitte { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 0 0 6px; }
+.sprach-status { font-size: 1rem; font-weight: 700; color: var(--honig-text); margin-top: 10px; }
+.sprach-status[data-zustand='hoert'] { color: var(--gefahr); }
+.sprach-status[data-zustand='fertig'] { color: var(--leise); font-weight: 600; }
+.sprach-mikro {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--honig);
+  color: var(--auf-honig);
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.3);
+  transition: width 0.15s, height 0.15s;
+}
+.sprach-blatt:has(.sprach-ergebnis > *) .sprach-mikro { width: 60px; height: 60px; }
+.sprach-blatt:has(.sprach-ergebnis > *) .sprach-mikro .ic { width: 26px; height: 26px; }
+.sprach-mikro[data-hoert='true'] { background: var(--flaeche-rot); color: var(--auf-rot); animation: pulsieren 1.3s ease-in-out infinite; }
+/* Gestoppte Nachricht wird noch erkannt: Tippen startet nichts Neues */
+.sprach-mikro[aria-disabled='true'] { opacity: .55; cursor: progress; }
+@keyframes pulsieren { 0%, 100% { box-shadow: 0 0 0 0 var(--puls); } 50% { box-shadow: 0 0 0 16px transparent; } }
+.sprach-live { font-size: 1.125rem; font-weight: 700; min-height: 1.5em; }
+.sprach-live:empty { display: none; }
+/* Ganze Nachricht: Mitschrift beim Zuhören, links bündig und scrollbar; noch nicht Endgültiges heller */
+.sprach-mitschrift {
+  justify-self: stretch;
+  margin: 2px 0 0;
+  max-height: 34dvh;
+  overflow-y: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--linie);
+  border-radius: 14px;
+  background: var(--feld);
+  color: var(--tinte);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.sprach-mitschrift:empty { display: none; }
+/* Jede Sprechpause beginnt eine neue Zeile */
+.sprach-mitschrift > span { display: block; }
+.sprach-mitschrift-zwischen { color: var(--leise); }
+/* Nach dem Deuten: der Wortlaut zum Nachlesen, kleiner – die Karten darunter sind die Hauptsache */
+.sprach-mitschrift-fertig { max-height: 6.6em; padding: 8px 12px; font-size: 0.9375rem; color: var(--leise); }
+.sprach-tipp { margin: 0; color: var(--leise); font-size: 1rem; }
+.sprach-tipp:empty { display: none; }
+.sprach-ergebnis { display: grid; gap: 10px; }
+.sprach-ergebnis:empty { display: none; }
+.sprach-ergebnis > .karte { background: var(--feld); }
+.sprach-aktionen { display: grid; gap: 10px; }
+.sprach-aktionen > .btn-primaer { width: 100%; }
+/* Zwei gleichwertige Nebenaktionen: gleicher Rahmen, gleich breit, einzeilig */
+.knopf-paar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.knopf-paar .btn { padding-inline: 10px; font-size: 1rem; white-space: nowrap; }
+.sprach-aktionen > .btn:not(.btn-primaer) { width: 100%; }
+/* Gegenkontrolle der Volksnummer: große Beute, Nummer groß daneben */
+.sprach-volk { display: flex; align-items: center; gap: 14px; }
+.sprach-volk .beute { width: 60px; height: 60px; font-size: 2rem; }
+.sprach-volk-nummer { display: block; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.sprach-volk-zusatz { display: block; font-size: 1rem; color: var(--leise); }
+/* Alarmzeile über „Speichern“, analog zur Varroa-Ampel */
+.sprach-alarm { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; color: var(--tinte); }
+.sprach-alarm > .ic { color: var(--gefahr); margin-top: 1px; }
+/* Rückfragen im Ergebnis (Tage, unbekanntes Volk, fehlende Angaben): Achtung-Hinweis mit Chips */
+.sprach-frage { padding: 12px 14px; }
+.sprach-frage > .stapel { flex: 1 1 auto; min-width: 0; gap: 10px; }
+.sprach-frage .chip { background: var(--karte); }
+.sprach-fuss { flex: none; display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--linie); }
+/* Was keine Regel erkannt hat, geht als Notiz mit – vor dem Speichern sichtbar */
+.sprach-rest { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--info-zart); color: var(--tinte); font-size: 1rem; line-height: 1.4; }
+.sprach-rest > .ic { flex: none; margin-top: 2px; color: var(--honig-text); }
+.sprach-rest > p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.sprach-rest-titel { font-weight: 700; }
+/* KI-Deutung neben den Regeln: ruhige Statuszeile, Hinweis mit Umschalter „Regeln | KI“, Vermerke an den Karten.
+   Bedeutung tragen Text und Symbol, nie die Farbe allein */
+.ki-zeile { display: grid; gap: 8px; }
+.ki-zeile[hidden] { display: none; }
+.ki-zeile[data-zustand='laeuft'] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 4px 4px 4px 12px; border: 1px dashed var(--linie-stark); border-radius: var(--radius-klein); }
+.ki-zeile[data-zustand='laeuft'] .btn { min-height: 48px; }
+.ki-laeuft { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--leise); font-variant-numeric: tabular-nums; }
+.ki-punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--honig); animation: ki-puls 1.4s ease-in-out infinite; }
+@keyframes ki-puls { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .ki-punkt { animation: none; } }
+.ki-leise, .ki-marke { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--leise); font-size: 0.9375rem; line-height: 1.35; }
+.ki-leise .ic, .ki-marke .ic, .ki-anders .ic { flex: none; margin-top: 2px; }
+.ki-anders { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 7px 10px; border-left: 4px solid var(--achtung); border-radius: 6px; background: var(--achtung-zart); color: var(--tinte); font-size: 0.9375rem; line-height: 1.35; overflow-wrap: anywhere; }
+.ki-anders .ic { color: var(--achtung); }
+.ki-unterschiede .segmente { max-width: 320px; }
+.ki-angezeigt { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+.sprach-eintrag[data-ki='nurRegeln'] { border-style: dashed; }
+.chronik-deutung { font-style: normal; }
+/* Mehrere Völker und Themen: eine Gruppe je Volk, darin eine Karte je Eintrag (Haken = speichern) */
+.sprach-mehrere { gap: 14px; padding: 14px 12px; }
+.sprach-mehrere-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--honig-zart); color: var(--honig-text); }
+.sprach-gruppe { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--linie); }
+.sprach-gruppe-volk .beute { width: 48px; height: 48px; font-size: 1.6rem; }
+.sprach-gruppe-volk .sprach-volk-nummer { font-size: 1.5rem; }
+.sprach-eintrag { display: grid; gap: 8px; padding: 6px 12px 12px; border: 1px solid var(--linie-stark); border-radius: var(--radius-klein); background: var(--karte); }
+.sprach-eintrag[data-gewaehlt='false'] { border-style: dashed; background: transparent; }
+.sprach-eintrag[data-gewaehlt='false'] :is(.erkannt-liste, .sprach-eintrag-notiz) { opacity: 0.62; }
+.sprach-eintrag-kopf { display: flex; align-items: center; gap: 8px; }
+.sprach-eintrag-wahl { flex: 1 1 auto; min-width: 0; min-height: 48px; }
+.sprach-eintrag-wahl strong { font-size: 1.0625rem; overflow-wrap: anywhere; }
+.sprach-eintrag-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--honig-zart); color: var(--honig-text); }
+.sprach-eintrag-aendern {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--linie-stark);
+  border-radius: 50%;
+  background: var(--feld);
+  color: var(--tinte);
+  cursor: pointer;
+}
+.sprach-eintrag-aendern[aria-expanded='true'] { background: var(--wahl); border-color: var(--wahl); color: var(--auf-wahl); }
+.sprach-eintrag-notiz:empty, .sprach-eintrag-problem:empty { display: none; }
+.sprach-eintrag-bearbeiten { padding-top: 10px; border-top: 1px dashed var(--linie); }
+.sprach-eintrag-bearbeiten > .btn { justify-self: start; }
+.sprach-beispiele summary { list-style: none; }
+.sprach-beispiele summary::-webkit-details-marker { display: none; }
+.erkannt-liste { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Erkannte Werte sind das, was vor dem Speichern geprüft wird: Fließtextgröße; lange Notizen brechen um */
+.erkannt-liste .pille { font-size: 1rem; padding: 5px 12px; border-radius: 18px; white-space: normal; max-width: 100%; text-wrap: pretty; }
+.sprach-blatt .chip, .sprach-blatt .leise.klein { font-size: 1rem; }
+.beispiel-liste { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.beispiel-liste button { width: 100%; min-height: 44px; text-align: left; border: 0; background: var(--karte-2); border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: 0.9375rem; }
+.beispiel-liste button:hover { background: var(--honig-zart); }
+.tipp-zeile { display: flex; gap: 8px; }
+.tipp-zeile .eingabe { flex: 1; min-width: 0; }
+.tipp-zeile .btn { background: var(--honig); border-color: var(--honig); color: var(--auf-honig); min-width: 52px; }
+
+/* ---------- Dialog & Toast ---------- */
+.dialog-wurzel { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; }
+.dialog-hintergrund { position: absolute; inset: 0; background: var(--schleier); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.dialog {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 86dvh;
+  overflow-y: auto;
+  background: var(--karte);
+  border-radius: 22px;
+  padding: 22px 20px 20px;
+  display: grid;
+  gap: 14px;
+  box-shadow: var(--schatten-hoch);
+}
+.dialog h2 { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.01em; }
+.dialog-text { margin: 0; color: var(--leise); }
+.dialog:focus { outline: none; }
+.dialog-form { display: contents; }
+.dialog-knoepfe { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 4px; }
+.dialog-knoepfe-einzeln { grid-auto-columns: auto; justify-content: end; }
+.dialog-knoepfe .btn { padding-inline: 12px; }
+/* Drei und mehr Aktionen (z. B. Sicherung einspielen): untereinander, Hauptaktion oben */
+.dialog-knoepfe-viele { grid-auto-flow: row; grid-auto-columns: auto; }
+.dialog-knoepfe-viele .btn-primaer { order: -1; }
+/* Abbrechen immer zuletzt: Hauptaktion → weitere Aktionen → Abbrechen, nie Abbrechen zwischen zwei Aktionen */
+.dialog-knoepfe-viele [data-abbrechen] { order: 1; }
+.dialog-neben { display: flex; justify-content: flex-start; margin: -2px 0 -8px -10px; padding-top: 8px; border-top: 1px solid var(--trenner); }
+
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--tab-hoehe) + var(--mikro-ueberstand) + 20px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--toast);
+  color: var(--auf-toast);
+  border: 1px solid var(--toast-rand);
+  font-weight: 600;
+  box-shadow: var(--schatten-hoch);
+}
+.formular-seite .toast { bottom: calc(var(--tab-hoehe) + var(--mikro-ueberstand) + 96px + env(safe-area-inset-bottom, 0px)); }
+.toast-text { flex: 1; }
+.toast-symbol { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--toast-aktion); color: var(--toast); }
+.toast-aktion { flex: none; border: 0; background: none; color: var(--toast-aktion); font-weight: 800; cursor: pointer; padding: 8px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 400px) {
+  /* Schmal: mehr Platz für den Text, damit „Durchsicht gelöscht · Rückgängig“ einzeilig bleibt */
+  .toast { gap: 8px; padding-inline: 12px; }
+  .toast-aktion { padding-inline: 4px; }
+  /* Mit „Rückgängig“ trägt die Aktion die Bedeutung – das Symbol weicht, der Text bleibt einzeilig */
+  .toast-mit-aktion .toast-symbol { display: none; }
+}
+
+/* ---------- Menü, Leere, Tabellen ---------- */
+.menue { display: grid; background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); overflow: hidden; }
+.menue-punkt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  min-height: 64px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+.menue-punkt + .menue-punkt {
+  background-image: linear-gradient(var(--linie), var(--linie));
+  background-repeat: no-repeat;
+  background-size: calc(100% - 64px) 1px;
+  background-position: right top;
+}
+.menue-punkt:hover { background-color: var(--karte-2); }
+.menue-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--honig-zart); color: var(--honig-text); }
+.menue-punkt > .ic:last-child { color: var(--leise); }
+.menue-text { flex: 1; min-width: 0; display: grid; gap: 1px; font-weight: 650; }
+.menue-text small { color: var(--leise); font-size: 0.875rem; font-weight: 500; }
+
+.marke-karte {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--kopf);
+  border: 1px solid var(--linie);
+  overflow: hidden;
+  isolation: isolate;
+}
+.marke-karte::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--wabe);
+  -webkit-mask-image: var(--waben-maske), linear-gradient(to left, #000, transparent 70%);
+  mask-image: var(--waben-maske), linear-gradient(to left, #000, transparent 70%);
+  -webkit-mask-size: 31.18px 54px, 100% 100%;
+  mask-size: 31.18px 54px, 100% 100%;
+  -webkit-mask-repeat: repeat, no-repeat;
+  mask-repeat: repeat, no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.marke-karte .marke-plakette { width: 54px; height: 54px; }
+.marke-karte .marke-name { font-size: 1.35rem; line-height: 1.1; }
+.marke-karte .marke-zusatz { font-size: 0.875rem; margin-top: 2px; white-space: normal; }
+.marke-link { min-height: 44px; font-size: 0.9375rem; }
+.mehr-fuss { display: grid; justify-items: center; gap: 2px; margin-top: 22px; text-align: center; font-size: 0.875rem; color: var(--leise); }
+.mehr-lizenz { font-size: 0.8125rem; max-width: 36ch; }
+
+/* Aufklappbare Karten (Gesundheit): ganze Kopfzeile antippbar, Pfeil zeigt den Zustand */
+.aufklapp { padding: 0; }
+.aufklapp-kopf { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 12px 12px 12px 16px; cursor: pointer; list-style: none; font-weight: 700; }
+.aufklapp-kopf::-webkit-details-marker { display: none; }
+.aufklapp-titel { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.aufklapp-inhalt { padding: 0 16px 16px; }
+
+.leer { text-align: center; padding: 28px 18px; background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); display: grid; gap: 8px; justify-items: center; }
+.leer-titel { margin: 0; font-weight: 750; font-size: 1.125rem; }
+.leer-text { margin: 0; color: var(--leise); max-width: 46ch; }
+.leer-aktionen { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+
+.tabelle-rahmen {
+  overflow-x: auto;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  /* Schatten am Rand zeigen, dass sich die Tabelle seitlich schieben lässt */
+  background:
+    linear-gradient(to right, var(--karte) 30%, transparent) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--karte) 30%, transparent) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(16, 24, 40, 0.3), transparent) left center / 16px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(16, 24, 40, 0.34), transparent) right center / 18px 100% no-repeat scroll,
+    var(--karte);
+}
+/* Erste Spalte bleibt beim seitlichen Schieben stehen */
+.tabelle-rahmen :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--karte); box-shadow: inset -1px 0 0 var(--linie); }
+.tabelle-rahmen th:first-child { background: var(--karte-2); }
+/* Folgen rechts noch Spalten, läuft die Tabelle sichtbar aus – kein harter Schnitt mitten im Wort */
+.tabelle-rahmen[data-mehr-rechts='true'] { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 44px); mask-image: linear-gradient(to left, transparent 0, #000 44px); }
+.druck-kopf { display: none; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--linie); vertical-align: top; }
+th { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--leise); white-space: nowrap; background: var(--karte-2); }
+td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+.tabelle-eng td { white-space: nowrap; }
+/* Bestandsbuch: fehlende Charge als Text mit Warnsymbol, antippbar zum Nachtragen */
+.charge-fehlt {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0; padding: 6px 12px;
+  border: 1.5px solid var(--achtung); border-radius: var(--radius-klein); background: var(--achtung-zart);
+  color: var(--achtung); font: inherit; font-weight: 700; cursor: pointer;
+}
+.charge-fehlt:disabled { cursor: default; }
+.tabelle-vergleich td:first-child { white-space: nowrap; font-weight: 650; }
+.tabelle-vergleich td.zahl, .tabelle-vergleich th.zahl { width: 1%; white-space: nowrap; }
+
+.werkzeug-zeile { display: grid; grid-auto-flow: column; grid-template-columns: 104px; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 10px; }
+.jahr-wahl { width: 104px; flex: none; }
+.werkzeug-zeile .btn { padding-inline: 12px; white-space: nowrap; }
+.werkzeug-zeile + * { margin-top: 12px; }
+
+.monate-rahmen { margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); }
+.monate {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 16px 6px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  scroll-padding-inline: 40px;
+}
+.monate::-webkit-scrollbar { display: none; }
+.monat-knopf {
+  position: relative;
+  flex: none;
+  min-width: 56px;
+  min-height: 46px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--linie);
+  background: var(--karte);
+  font-weight: 650;
+  cursor: pointer;
+}
+.monat-knopf[aria-pressed='true'] { background: var(--wahl); color: var(--auf-wahl); border-color: var(--wahl); font-weight: 750; }
+.monat-knopf[data-jetzt='true']::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--honig);
+  box-shadow: 0 0 0 2px var(--grund);
+}
+.monat-kopf { display: grid; gap: 8px; margin-top: 16px; }
+.monat-kopf .abschnitt-titel { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--honig-text); }
+
+.liste-punkte { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.liste-punkte li::marker { color: var(--honig-druck); }
+ul.liste-punkte.karte { padding-left: 2.2em; }
+.monat-kern { margin: 0; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.3; }
+.monat-karte { display: grid; gap: 12px; }
+.monat-karte .monat-kern { font-size: 1.15rem; }
+
+.ampel-tabelle td:first-child { white-space: nowrap; }
+
+.balken { display: grid; gap: 10px; }
+.balken-zeile { display: grid; grid-template-columns: 64px minmax(0, 1fr) 70px; gap: 10px; align-items: center; font-size: 0.9375rem; }
+.balken-spur { height: 18px; background: var(--karte-2); border-radius: 6px; overflow: hidden; }
+.balken-wert { height: 100%; background: var(--honig); border-radius: 6px; }
+
+.diagramm svg { width: 100%; height: auto; display: block; }
+.diagramm text { fill: var(--leise); font-size: 11px; font-family: var(--font); }
+
+@media (min-width: 640px) {
+  .kennzahlen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kennzahlen > .kennzahl:last-child:nth-child(odd) { grid-column: auto; }
+  .kennzahlen > .kennzahl:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+  .schnell { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .volk-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 792px) {
+  .held { margin-inline: -16px; }
+  .held-flaeche { border-radius: 0 0 28px 28px; }
+}
+@media (max-width: 370px) {
+  .ja-nein-zeile { grid-template-columns: 1fr; }
+  .feld-paar { grid-template-columns: 1fr; }
+  .held-datum { font-size: 1.375rem; }
+  .willkommen-titel { font-size: 1.5rem; }
+}
+@media (max-width: 399px) {
+  /* Werkzeugzeile (Jahr · CSV · Drucken): kompakter, damit beide Knöpfe einzeilig in ihre Spalte passen */
+  .werkzeug-zeile { grid-template-columns: 92px; gap: 8px; }
+  .werkzeug-zeile .jahr-wahl { width: 92px; }
+  .jahr-wahl select.eingabe { padding-left: 12px; padding-right: 32px; background-position: right 8px center; }
+  /* Aktionszeile (z. B. „Neue Aufgabe“ + „Kalender“): etwas schmaleres Polster, beide Labels einzeilig */
+  .aktionszeile > .btn { padding-inline: 14px; }
+  .werkzeug-zeile .btn { padding-inline: 8px; gap: 6px; }
+  .kennzahl-label { letter-spacing: 0.04em; }
+}
+@media (max-width: 429px) {
+  /* Formular „… bearbeiten“: im Kopf nur die Beutenkachel, damit der Titel ganz bleibt */
+  .kopf-titel-kompakt .kopf-volk { padding: 3px; }
+  .kopf-titel-kompakt .kopf-volk-name { display: none; }
+}
+@media (max-width: 359px) {
+  .werkzeug-zeile .btn:has(> span) > .ic { display: none; }
+  /* Löschen, Ampel und Speichern in einer Zeile: Speichern ohne Haken-Symbol, damit das Wort ganz bleibt */
+  .formular-leiste .leiste-ampel ~ .btn-primaer { padding-inline: 12px; }
+  .formular-leiste .leiste-ampel:not([hidden]) ~ .btn-primaer > .ic { display: none; }
+  /* Abschnittslink kurz („Alle“), damit die Überschrift samt Zahl auf einer Zeile bleibt */
+  .breit-nur { display: none; }
+  /* Zu schmal für zwei einzeilige Knöpfe: Haupt- und Nebenaktion untereinander, beide volle Breite */
+  .aktionszeile { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+  .tab-text { font-size: 0.75rem; letter-spacing: -0.01em; }
+  .tab .ic { width: 46px; padding-inline: 11px; }
+  .tab-mikro-text { font-size: 0.75rem; }
+  /* Schmal: im Kopf nur die Beutenkachel mit Nummer, der Name stünde abgeschnitten da */
+  .kopf-volk { padding: 3px; }
+  .kopf-volk-name { display: none; }
+  /* Bearbeiten mit Löschen, Ampel und Speichern: Ampel etwas schmaler, damit nichts über den Rand ragt */
+  .leiste-ampel { gap: 6px; padding-inline: 8px 10px; }
+  .schnell { gap: 8px; }
+  .schnell-knopf { padding-inline: 6px; }
+  .kennzahlen { gap: 8px; }
+  .kennzahl { padding: 12px 10px 12px 12px; }
+  .kennzahl[data-stufe] { padding: 11px 9px 11px 11px; }
+  .kennzahl-label { font-size: 0.6875rem; letter-spacing: 0.05em; }
+  .segmente-zahlen .segment { padding-inline: 4px; }
+  /* Fünf Zahlen-Segmente (z. B. „keine · 7 · 9 · 14 · 21“) bleiben so je mindestens 44 px breit */
+  .segmente-zahlen { gap: 2px; padding: 3px; }
+  /* Schnellwahl unter dem Zähler: nur die Zahl, die Einheit steht im Feld darüber */
+  .zaehler-vorschlaege .chip-einheit { display: none; }
+  /* „knapp / ausreichend / reichlich“ passt so in die Karte, ohne Wörter zu trennen */
+  .segmente:not(.segmente-umbruch):not(.segmente-zahlen) .segment { padding-inline: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Druck (Bestandsbuch) ---------- */
+@media print {
+  @page { margin: 12mm; }
+  /* Papier ist immer hell: Farbwerte unabhängig vom Farbschema der Anzeige */
+  :root, :root:not([data-theme='light']), :root[data-theme='dark'] {
+    --grund: #fff; --karte: #fff; --karte-2: #eee; --feld: #fff; --tinte: #000; --leise: #444;
+    --linie: #999; --trenner: #999; --linie-stark: #666; --honig-text: #1a55b8; color-scheme: light;
+  }
+  .kopf, .tabs, .tab-mikro, .formular-leiste, .nicht-drucken, .toast, .vorschau-band { display: none !important; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  main { padding: 0; max-width: none; }
+  .karte { border: 0; padding: 0; background: none; }
+  /* Druckkopf mit Marke: Biene, Wortmarke, Imkerei */
+  .druck-kopf { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1.5px solid #b06800; }
+  .druck-kopf .marke-plakette { width: 34px; height: 34px; box-shadow: inset 0 0 0 1.5px #e9b04a; }
+  .druck-kopf .marke-name { color: #b06800; font-size: 14pt; margin: 0; }
+  .druck-kopf .marke-zusatz { color: #444; font-size: 9pt; margin: 0; }
+  .tabelle-rahmen { border: 0; overflow: visible; background: none; -webkit-mask-image: none !important; mask-image: none !important; }
+  table { border-collapse: collapse; }
+  .tabelle-rahmen :is(th, td):first-child { position: static; box-shadow: none; background: none; }
+  td { background: none; color: #000; }
+  th, .tabelle-rahmen th:first-child { background: #eee; color: #000; }
+  th, td, tr:last-child td { border: 1px solid #999; }
+  .charge-fehlt { min-height: 0; margin: 0; padding: 0 4px; border: 1px solid #000; background: none; color: #000; }
+}
+
+/* Durchsicht: Krankheitszeichen – der anzeigepflichtige Faulbrut-Verdacht ist gewählt rot */
+.chip.chip-gefahr[aria-pressed='true'] { background: var(--flaeche-rot); border-color: var(--flaeche-rot); color: var(--auf-rot); }
+.hinweis-gefahr .btn-gefahr { justify-self: start; }
+/* Empfehlung mit mehreren Aktionen (Faulbrut: anrufen, Mehr dazu): nur die erste ist farbig hervorgehoben */
+.todo-knoepfe > .todo-aktion + .todo-aktion { background: var(--karte); border-color: var(--linie-stark); color: var(--tinte); }
+/* Stockkarte: Abstammung und Ableger als Links unter der Königin */
+.volk-abstammung { margin-top: 4px; font-size: 0.9375rem; }
+.volk-abstammung > p { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; }
+.volk-abstammung .text-link { min-width: 0; }
+
+/* ---------- QR-Codes an den Beuten ---------- */
+.qr-kennung { font-family: ui-monospace, 'Roboto Mono', 'Droid Sans Mono', Menlo, Consolas, monospace; font-weight: 700; letter-spacing: 0.06em; }
+.qr-zeile { margin-top: 10px; }
+.qr-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 12px; max-width: 100%;
+  border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--karte); color: var(--tinte);
+  font: inherit; font-size: 0.9375rem; cursor: pointer;
+}
+.qr-chip:hover { background: var(--karte-2); }
+.qr-chip > .ic:first-child { color: var(--honig-text); flex: none; }
+.qr-chip > .ic:last-child:not(:first-child) { color: var(--leise); }
+.qr-kopf { display: flex; gap: 12px; align-items: flex-start; }
+.qr-kopf h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.qr-kopf p { margin: 4px 0 0; }
+.qr-kopf-symbol { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--honig-zart); color: var(--honig-text); }
+.qr-eingabe { font-family: ui-monospace, 'Roboto Mono', 'Droid Sans Mono', Menlo, Consolas, monospace; font-size: 1.25rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.qr-eingabe::placeholder { text-transform: none; }
+.qr-bogen { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; margin-top: 18px; }
+/* Papier: auch im Dunkelmodus schwarz auf weiß – so lässt sich ein Code auch vom Bildschirm scannen */
+.qr-etikett {
+  display: grid; justify-items: center; align-content: start; gap: 6px; margin: 0; padding: 12px 10px;
+  background: #fff; color: #111; border: 1px solid var(--linie); border-radius: var(--radius-klein); text-align: center;
+}
+.qr-etikett figcaption { display: grid; gap: 2px; }
+.qr-grafik { display: block; width: 100%; max-width: 168px; height: auto; aspect-ratio: 1; }
+.qr-etikett .qr-kennung { font-size: 1.25rem; }
+.qr-etikett-volk { font-size: 0.8125rem; color: #333; overflow-wrap: anywhere; }
+.qr-platzhalter {
+  display: grid; place-items: center; width: 100%; max-width: 168px; aspect-ratio: 1; padding: 10px;
+  border: 2px dashed #777; color: #333; font-size: 0.8125rem;
+}
+@media print {
+  /* A4 mit 12 mm Rand: 3 × 4 Etiketten zu 60 × 62 mm; der Code ist ohne Ruhezone mindestens 3 cm groß */
+  .qr-bogen { grid-template-columns: repeat(3, 60mm); gap: 3mm; justify-content: start; margin: 0; }
+  .qr-etikett { width: 60mm; height: 62mm; padding: 2.5mm 2mm; gap: 1mm; border: 0.3mm dashed #999; border-radius: 0; break-inside: avoid; overflow: hidden; }
+  .qr-grafik, .qr-platzhalter { width: 40mm; height: 40mm; max-width: none; }
+  .qr-etikett .qr-kennung { font-size: 18pt; }
+  .qr-etikett-volk { font-size: 9pt; }
+}
+
+/* ---------- QR-Scan in der App ---------- */
+/* Sprachfenster: „QR“ rechts neben dem Mikrofon, das Mikrofon bleibt in der Mitte */
+.sprach-mikro-reihe { justify-self: stretch; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+.sprach-qr { justify-self: start; min-height: 52px; min-width: 52px; padding: 8px 14px; gap: 6px; border-radius: 26px; font-size: 1.0625rem; }
+.sprach-qr > .ic { color: var(--honig-text); }
+.sprach-erkannt { justify-self: stretch; display: grid; gap: 12px; margin-bottom: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--gut-zart); border: 1px solid var(--linie); text-align: left; }
+.sprach-erkannt strong { font-size: 1.0625rem; line-height: 1.3; }
+.sprach-erkannt > .btn { width: 100%; }
+/* Völker: „QR-Aufkleber scannen“ unter „Volk anlegen“ und „Stände“, erst ab 520 px in derselben Zeile */
+@media (max-width: 519px) {
+  .voelker-aktionen { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) auto; }
+  .voelker-aktionen > .voelker-qr { grid-column: 1 / -1; }
+}
+@media (max-width: 359px) { .voelker-aktionen { grid-template-columns: minmax(0, 1fr); } }
+/* Heute: „QR“ bei „Deine Völker“ – Trefferfläche mindestens 48 px hoch */
+.abschnitt-kopf .qr-link { gap: 4px; }
+.abschnitt-kopf .qr-link::after { inset: -14px -10px; }
+
+/* Vollbild-Kamera: immer dunkel (wie ein Sucher), Texte und Knöpfe mit Schatten-Verlauf lesbar */
+.scan { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto 1fr auto; background: #000; color: #fff; overflow: hidden; }
+.scan-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-oben { grid-row: 1; position: relative; display: grid; gap: 6px; justify-items: center; text-align: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 28px; background: linear-gradient(rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0)); }
+.scan-titel { display: inline-flex; align-items: center; gap: 8px; font-size: 1.125rem; font-weight: 750; }
+.scan-hinweis { font-size: 1.0625rem; font-weight: 600; text-wrap: balance; text-shadow: 0 1px 3px #000; }
+/* Sucher: vier weiße Ecken mit dunklem Saum, auf hellem und dunklem Bild sichtbar */
+.scan-rahmen { position: absolute; left: 50%; top: 46%; width: min(68vw, 46dvh, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.scan-rahmen > span { position: absolute; width: 22%; height: 22%; border: 0 solid #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)); }
+.scan-rahmen > span:nth-child(1) { top: 0; left: 0; border-top-width: 5px; border-left-width: 5px; border-top-left-radius: 14px; }
+.scan-rahmen > span:nth-child(2) { top: 0; right: 0; border-top-width: 5px; border-right-width: 5px; border-top-right-radius: 14px; }
+.scan-rahmen > span:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 5px; border-left-width: 5px; border-bottom-left-radius: 14px; }
+.scan-rahmen > span:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 5px; border-right-width: 5px; border-bottom-right-radius: 14px; }
+.scan:not([data-zustand='sucht']) .scan-rahmen { display: none; }
+.scan-meldung { grid-row: 2; position: relative; align-self: center; padding: 0 16px; overflow-y: auto; max-height: 100%; }
+.scan-karte { display: grid; gap: 12px; max-width: 520px; margin: 0 auto; padding: 16px; border-radius: var(--radius); background: var(--karte); color: var(--tinte); box-shadow: var(--schatten-hoch); }
+.scan-karte strong { font-size: 1.125rem; line-height: 1.3; }
+.scan-karte .zeile-fest > .ic { flex: none; color: var(--achtung); }
+.scan-karte .btn { width: 100%; }
+.scan-fremd-text { padding: 10px 12px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--feld); font-family: ui-monospace, 'Roboto Mono', 'Droid Sans Mono', Menlo, Consolas, monospace; font-size: 0.9375rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30dvh; overflow-y: auto; user-select: text; }
+.scan-unten { grid-row: 3; position: relative; display: flex; gap: 12px; padding: 32px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.78)); }
+.scan-unten > .btn { min-height: 56px; font-size: 1.125rem; }
+.scan-abbrechen { flex: 1 1 auto; }
+.scan-licht { flex: none; }
+/* Licht an: hell gefüllt – der Zustand steht zusätzlich im Text („Licht an“) */
+.scan-licht[aria-pressed='true'] { background: #fff; border-color: #fff; color: #000; }
+
+/* ==========================================================================
+   Gestaltung „Sachlich“: ruhige Arbeits-App – wenige Schriftgrößen, Halbfett statt Fett, 4/8-px-Raster,
+   Radien 8–12 px, flache Flächen mit Haarlinien, Symbole ohne bunte Plaketten, satter Hauptknopf.
+   Steht bewusst am Ende: verfeinert die Grundregeln oben bei gleicher Spezifität.
+   ========================================================================== */
+/* ---------- Schrift: fünf Größen (13 · 15 · 17 · 20 · 28 px), Gewichte 400 / 500 / 600 ---------- */
+body { font-size: 17px; line-height: 1.45; }
+strong, b, th { font-weight: 600; }
+:is(.kopf-titel, .kopf-volk, .marke-name, .abschnitt-titel, .btn-primaer, .pille-alarm, .pille-achtung-voll, .held-datum,
+  .fokus-text strong, .alarm-text strong, .willkommen-titel, .volk-name, .volk-signal, .filter-chip, .volk-kopf h1,
+  .schnell-haupt, .schnell-alarm, .kennzahl-wert, .todo-titel, .todo-aktion, .koenigin-zeile-titel, .aufgabe-aktion,
+  .faellig-ueber, .faellig-heute, .chronik-titel, .gruppe > legend, .zaehler .zaehler-wert, .leiste-ampel, .wann-text strong,
+  .wann-aendern, .rundgang-titel, .rundgang-stand, .rundgang-ende-titel, .ergebnis-wert, .ergebnis-stufe, .sprach-kopf h2,
+  .sprach-live, .sprach-volk-nummer, .sprach-rest-titel, .dialog h2, .toast-aktion, .aufklapp-kopf, .leer-titel,
+  .monat-knopf[aria-pressed='true'], .monat-kern, .scan-titel, .tab-mikro[data-hoert='true'] .tab-mikro-text,
+  .sprach-status, .charge-fehlt, .menue-text, .aufgabe-titel, .feld-label, .btn, .segment, .chip) { font-weight: 600; }
+:is(.tab-text, .tab-mikro-text, .volk-kachel-wert, .held-phase, .pille, .wann-text span, .rundgang-zeile-name,
+  .reihenfolge-zeile > .wachsen, .nachweis-kopf, .ja-nein-zeile .feld-label, .marke-zusatz, .volk-kopf-name) { font-weight: 500; }
+:is(.volk-meta, .todo-text, .aufgabe-meta, .chronik-text, .menue-text small, .fokus-unter, .kennzahl-zusatz, .feld-hinweis) { font-weight: 400; }
+.kopf-titel { font-size: 1.25rem; letter-spacing: -0.01em; }
+.abschnitt-titel { font-size: 1.0625rem; letter-spacing: 0; }
+.volk-name, .fokus-text strong, .todo-titel, .aufgabe-titel, .chronik-titel, .menue-text, .gruppe > legend { font-size: 1.0625rem; letter-spacing: 0; }
+:is(.volk-meta, .todo-text, .aufgabe-meta, .chronik-text, .fokus-unter, .feld-label, .alarm-text span, .menue-text small,
+  .koenigin-zeile-text, .rundgang-vorher) { font-size: 0.9375rem; }
+/* Kleine Überschriften: 13 px Versalien, nur leicht gesperrt */
+:is(.kennzahl-label, .fokus-label, .alarm-kopf, .ergebnis-phase, .monat-kopf .abschnitt-titel, th) { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; }
+.held-datum, .volk-kopf h1, .rundgang-titel { font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.15; }
+.kennzahl-wert { font-size: 1.75rem; letter-spacing: -0.02em; }
+.kennzahl-wert-text { font-size: 1.25rem; letter-spacing: -0.01em; }
+.kennzahl-einheit { font-size: 0.9375rem; font-weight: 500; }
+
+/* ---------- Kopf: kompakt, Titel links auf der Inhaltskante ---------- */
+.kopf { padding-inline: max(4px, env(safe-area-inset-left, 0px)) max(4px, env(safe-area-inset-right, 0px)); border-bottom-color: var(--haarlinie); }
+.kopf-titel { padding-left: 12px; }
+.kopf-knopf { width: 48px; height: 48px; border-radius: 8px; }
+.kopf-volk { padding: 2px 10px 2px 2px; border-radius: 8px; background: var(--karte-2); font-size: 1rem; }
+.kopf-volk .beute { border-radius: 6px 6px 5px 5px; }
+.kopf-marke { padding-left: 12px; gap: 10px; }
+.marke-plakette { width: 34px; height: 34px; box-shadow: inset 0 0 0 1px var(--plakette-rand); }
+.marke-name { font-size: 1.125rem; letter-spacing: -0.01em; }
+.marke-zusatz { font-size: 0.8125rem; }
+.seite-heute.gescrollt .kopf { box-shadow: none; }
+
+/* ---------- Seite und Rhythmus (4/8 px) ---------- */
+main { padding-top: 16px; }
+.abschnitt { gap: 12px; margin-top: 32px; }
+.stapel { gap: 8px; }
+.zeile, .knopfreihe { gap: 8px; }
+.volk-raster, .kennzahlen, .schnell { gap: 8px; }
+.knopfreihe + :is(.karte, .stapel, .liste-gruppiert, .tabelle-rahmen, .leer, .abschnitt) { margin-top: 24px; }
+
+/* ---------- Flächen: Haarlinie statt schwerer Karte ---------- */
+:is(.karte, .liste-gruppiert, .menue, .chronik, .gruppe, .kennzahl, .todo, .volk-kachel, .wann-zeile, .leer, .rundgang-kopf, .tabelle-rahmen, .aufgabe) {
+  border-color: var(--haarlinie);
+  border-radius: var(--radius);
+}
+.karte, .gruppe { padding: 16px; }
+.liste-gruppiert > * + *, .menue-punkt + .menue-punkt { background-image: linear-gradient(var(--haarlinie), var(--haarlinie)); }
+
+/* Hinweise: getönte Fläche, keine zusätzliche Linie */
+.hinweis, .vorschau-band { border: 0; border-radius: var(--radius-klein); padding: 12px 16px; }
+.vorschau-band { font-size: 0.9375rem; color: var(--leise); }
+.vorschau-band .ic, .hinweis > .ic { color: var(--symbol); }
+main > div > .vorschau-band:first-child { margin-bottom: 16px; }
+
+/* ---------- Knöpfe: 8 px Radius, satter Hauptknopf, Umriss für Nebenaktionen ---------- */
+.btn { min-height: 48px; padding: 10px 16px; border-radius: var(--radius-klein); border: 1px solid var(--linie-stark); background: transparent; }
+.btn:active, .karte-klickbar:active, .volk-kachel:active, .schnell-knopf:active { transform: none; }
+.btn-primaer { background: var(--honig); border-color: var(--honig); color: var(--auf-honig); box-shadow: none; }
+.btn-gefahr { background: var(--flaeche-rot); border-color: var(--flaeche-rot); }
+.btn-leise, .btn-neben { border-color: transparent; }
+.btn-gefahr-rand { border-width: 1px; }
+.btn[aria-label]:not(:has(span)) { min-width: 48px; }
+.btn-primaer .ic, .btn .ic { width: 20px; height: 20px; }
+.abschnitt-link, .text-link, .wann-aendern {
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.abschnitt-link, .text-link { min-height: 48px; }
+.abschnitt-kopf .abschnitt-link::after { inset: -13px -8px; }
+/* Wortmarke halbfett: braucht 4,5:1 – im Hellen das dunklere Blau */
+.marke-name { color: var(--honig-text); }
+
+/* Trefferflächen: überall mindestens 48 px */
+:is(.chip, .filter-chip, .monat-knopf, .aufgabe-aktion, .todo-neben, .todo-titel-knopf, .haken-zeile, .beispiel-liste button,
+  .toast-aktion, .marke-link, .zaehler-vorschlaege .chip, .rundgang-mehr-kopf) { min-height: 48px; }
+.sprach-eintrag-aendern, .diktat-zu { width: 48px; height: 48px; }
+.rundgang-volk { width: 48px; height: 48px; }
+
+/* Status-Pillen: kleine Etiketten statt Bonbons */
+.pille, .volk-signal { border-radius: 6px; padding: 3px 8px; font-size: 0.8125rem; }
+.erkannt-liste .pille { border-radius: 6px; font-size: 1rem; padding: 4px 10px; }
+.volk-signal { padding-left: 6px; }
+
+/* ---------- Tab-Leiste: leise, aktiver Reiter mit Strich oben + Farbe + Gewicht ---------- */
+.tabs { background: var(--kopf); border-top: 1px solid var(--haarlinie); box-shadow: none; }
+.tab { gap: 2px; }
+.tab .ic { width: 24px; height: 24px; padding: 0; border-radius: 0; }
+.tab[aria-current='page'] .ic { background: none; color: var(--marke); }
+.tab-text { font-size: 0.75rem; }
+.tab[aria-current='page'] .tab-text { color: var(--tinte); font-weight: 600; }
+.tab[aria-current='page']::before { content: ''; position: absolute; top: -1px; left: 50%; width: 32px; height: 3px; margin-left: -16px; border-radius: 0 0 3px 3px; background: var(--marke); }
+.tab-zahl { top: 6px; left: calc(50% + 6px); box-shadow: 0 0 0 2px var(--kopf); }
+.tab-mikro { gap: 2px; padding-bottom: 6px; }
+.tab-mikro-kreis { width: 52px; height: 52px; box-shadow: 0 0 0 4px var(--kopf); }
+.tab-mikro-text { font-size: 0.75rem; font-weight: 500; }
+.tab-mikro[data-hoert='true'] .tab-mikro-kreis { animation-name: pulsieren-ruhig; }
+@keyframes pulsieren-ruhig {
+  0%, 100% { box-shadow: 0 0 0 4px var(--kopf), 0 0 0 4px var(--puls); }
+  50% { box-shadow: 0 0 0 4px var(--kopf), 0 0 0 12px transparent; }
+}
+@media (max-width: 359px) { .tab .ic { width: 24px; padding: 0; } }
+
+/* ---------- Heute: ruhiger Kopfbereich ohne Wabenmuster, Inhalt auf einer Kante ---------- */
+.held-flaeche { padding: 8px 16px 16px; background: transparent; }
+.held-flaeche::before { display: none; }
+.held-flaeche:last-child { padding-bottom: 16px; }
+.held-phase { margin-top: 4px; font-size: 0.9375rem; color: var(--leise); }
+.held-phase-punkt { box-shadow: none; background: var(--marke); width: 8px; height: 8px; }
+.held > .fokus, .held > .fokus-bereich { margin-top: 0; }
+/* Phase und Varroa-Hinweis untereinander auf einer Textkante – kein Trennpunkt am Zeilenanfang */
+.held-phase { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 2px; }
+.held-phase-leise { grid-column: 2; }
+.held-phase-leise::before { display: none; }
+.seite-heute .kopf { border-bottom-color: var(--haarlinie); }
+.seite-heute .update-band { box-shadow: none; clip-path: none; }
+.fokus { border-radius: var(--radius); border: 1px solid var(--haarlinie); box-shadow: none; padding: 16px; gap: 8px; }
+.fokus-label { font-size: 0.8125rem; letter-spacing: 0.04em; }
+.fokus-label::before { width: 6px; height: 6px; }
+.fokus-icon { width: 40px; height: 40px; border-radius: 8px; background: var(--karte-2); color: var(--symbol); }
+.fokus-zeile { gap: 12px; }
+.fokus-zeile > .ic:last-child { top: 16px; right: 12px; }
+.fokus-text strong { line-height: 1.3; }
+/* Statusflächen: Haarlinie in Statusfarbe, 4-px-Balken links, zarte Tönung – Text und Symbol tragen die Bedeutung */
+:is(.fokus[data-stufe='dringend'], .alarm-zeile, .todo[data-stufe='dringend'], .kennzahl[data-stufe='rot'], .volk-kachel[data-stufe='rot'], .sprach-alarm) {
+  border: 1px solid color-mix(in srgb, var(--flaeche-rot) 55%, var(--haarlinie));
+  box-shadow: inset 4px 0 0 var(--flaeche-rot);
+}
+:is(.fokus[data-stufe='warnung'], .todo[data-stufe='warnung'], .kennzahl[data-stufe='gelb'], .volk-kachel[data-stufe='gelb']) {
+  border: 1px solid color-mix(in srgb, var(--flaeche-achtung) 55%, var(--haarlinie));
+  box-shadow: inset 4px 0 0 var(--flaeche-achtung);
+}
+.kennzahl[data-stufe='gruen'] { background: var(--karte); border-color: var(--haarlinie); box-shadow: inset 4px 0 0 var(--flaeche-gruen); }
+.fokus[data-stufe], .todo[data-stufe] { padding-left: 20px; }
+.kennzahl[data-stufe], .volk-kachel[data-stufe] { padding-left: 16px; }
+.fokus[data-stufe='dringend'] .fokus-label { border-radius: 4px; padding: 2px 8px 2px 6px; }
+.fokus[data-stufe='warnung'] .fokus-icon { background: var(--karte-2); color: var(--achtung); }
+.alarm-zeile { border-radius: var(--radius); min-height: 56px; padding: 8px 12px 8px 16px; }
+.alarm-icon { width: 32px; height: 32px; }
+.alarm-kopf { padding: 0; }
+
+/* Völker-Kacheln auf „Heute“ */
+.volk-kachel { padding: 12px; gap: 8px; }
+.volk-kachel-label { font-size: 0.8125rem; font-weight: 500; }
+.volk-kachel-wert { font-size: 0.9375rem; font-weight: 500; }
+
+/* ---------- Beutenkachel: flacher, kleinere Radien – bleibt das Erkennungszeichen ---------- */
+.beute { width: 48px; height: 48px; font-size: 1.6rem; font-weight: 700; border-radius: 8px 8px 6px 6px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.beute::after { height: 3px; bottom: 2px; }
+.beute-gross { width: 72px; height: 72px; font-size: 2.5rem; border-radius: 10px 10px 8px 8px; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.beute-gross::after { height: 4px; bottom: 3px; }
+.beute-mittel { width: 44px; height: 44px; font-size: 1.45rem; border-radius: 8px 8px 6px 6px; }
+.beute-klein { width: 40px; height: 40px; font-size: 1.3rem; border-radius: 7px 7px 6px 6px; }
+.beute-mini { width: 30px; height: 30px; font-size: 1rem; border-radius: 6px 6px 5px 5px; }
+.beute-knopf, .rundgang-volk { border-radius: 8px; }
+
+/* ---------- Listen: eine Kante für Kachel, Text und Pfeil ---------- */
+.volk-karte { --einzug: 76px; gap: 12px; padding: 12px 12px 12px 16px; }
+.volk-karte .wachsen { gap: 2px; }
+.volk-karte[data-stufe='rot'] { box-shadow: inset 4px 0 0 var(--flaeche-rot); }
+.volk-karte[data-stufe='gelb'] { box-shadow: inset 4px 0 0 var(--flaeche-achtung); }
+.volk-karte > .ic, .menue-punkt > .ic:last-child, .rundgang-zeile > .ic { color: var(--linie-stark); }
+.filter-chip { border-radius: var(--radius-klein); border-width: 1px; }
+.filter-zeile { margin-top: 16px; }
+
+/* ---------- Stockkarte ---------- */
+.volk-kopf { gap: 16px; }
+.volk-kopf-name { font-size: 1.0625rem; font-weight: 500; }
+.volk-koenigin { margin-top: 12px; }
+.qr-chip { border-radius: var(--radius-klein); border-color: var(--haarlinie); background: transparent; }
+.qr-chip > .ic:first-child { color: var(--symbol); }
+/* Erfassen: eine gruppierte Tafel statt neun einzelner Kästen */
+.schnell { gap: 1px; padding: 0; border: 1px solid var(--haarlinie); border-radius: var(--radius); background: var(--haarlinie); overflow: hidden; }
+.schnell-knopf { min-height: 80px; gap: 6px; padding: 12px 6px 10px; border: 0; border-radius: 0; background: var(--karte); font-weight: 500; }
+.schnell-knopf:hover { background: var(--karte-2); }
+.schnell-icon { width: 28px; height: 28px; border-radius: 0; background: none; color: var(--symbol); }
+.schnell-haupt { background: var(--honig); color: var(--auf-honig); box-shadow: none; }
+.schnell-haupt .schnell-icon, .schnell-alarm .schnell-icon { background: none; color: inherit; }
+.schnell-haupt:hover { background: var(--honig-druck); }
+.schnell-marke { top: 6px; left: auto; right: 6px; transform: none; padding: 0 6px; border-radius: 4px; box-shadow: none; font-size: 0.75rem; font-weight: 600; }
+.schnell-breit { min-height: 56px; gap: 10px; }
+.schnell-breit .schnell-icon { width: 24px; height: 24px; }
+.schnell-breit .schnell-marke { right: 8px; top: 50%; transform: translateY(-50%); }
+.volk-aktionen { margin-top: 16px; }
+.volk-aktionen > .btn { justify-content: flex-start; border-color: var(--haarlinie); background: var(--karte); font-weight: 500; }
+.volk-aktionen > .btn .ic { color: var(--symbol); }
+
+.kennzahl { padding: 12px 16px; gap: 2px; }
+.kennzahl-label { color: var(--leise); }
+.kennzahl-wert { margin-top: 4px; }
+
+/* Chronik: kleine neutrale Knoten auf der Zeitlinie */
+.chronik { padding: 4px 12px; }
+.chronik-eintrag { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 4px; border-radius: 8px; }
+.chronik-eintrag::before { left: 19px; width: 1px; background: var(--haarlinie); }
+.chronik-eintrag:first-child::before { top: 28px; }
+.chronik-eintrag:last-child::before { bottom: calc(100% - 28px); }
+.chronik-icon { width: 32px; height: 32px; background: var(--karte-2); color: var(--symbol); box-shadow: 0 0 0 4px var(--karte); }
+.chronik-icon .ic { width: 18px; height: 18px; }
+.chronik-datum { font-size: 0.8125rem; }
+
+/* ---------- Aufgaben & Empfehlungen ---------- */
+.todo { padding: 12px 16px; gap: 4px 12px; }
+.todo > .ic { color: var(--symbol); }
+.todo-aktion { border-radius: var(--radius-klein); border-width: 1px; background: transparent; }
+.todo-knoepfe { gap: 8px; }
+.aufgabe { padding: 4px 12px 4px 4px; }
+.haken-kasten { width: 24px; height: 24px; border-width: 1.5px; }
+.aufgabe-aktion { border-radius: var(--radius-klein); border-width: 1px; background: transparent; }
+.aufklapp-pfeil { background: none; }
+
+/* ---------- Formular ---------- */
+.formular { gap: 16px; }
+.gruppe { gap: 16px; }
+.gruppe > legend { margin-bottom: 4px; }
+.feld { gap: 8px; }
+.eingabe { min-height: 48px; padding: 10px 12px; border-width: 1px; border-radius: var(--radius-klein); }
+.eingabe:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--marke) 55%, transparent); border-color: var(--marke); }
+.wann-zeile { min-height: 56px; padding: 8px 16px 8px 12px; }
+.wann-kachel { color: var(--symbol); }
+.ja-nein-zeile { padding-top: 16px; border-top-color: var(--haarlinie); }
+.ja-nein-zeile .feld-label { font-size: 1rem; }
+
+/* Segmente: eine klassische Segmentleiste mit Trennstrichen, gewählt = gefüllt + Haken */
+.segmente { gap: 0; padding: 0; border: 1px solid var(--linie-stark); border-radius: var(--radius-klein); background: transparent; box-shadow: none; overflow: hidden; }
+.segment { min-height: 48px; padding: 8px 8px 6px; border: 0; border-radius: 0; background: transparent; font-size: 0.9375rem; }
+.segment + .segment { border-left: 1px solid var(--linie-stark); }
+.segment[aria-checked='true'] { box-shadow: none; }
+.segment[aria-checked='true']::after, .segment[aria-checked='true']::before { top: 4px; right: 4px; }
+/* Mehrzeilige Varianten (Umbruch, Raster): einzelne Felder mit gleichem Rand */
+.segmente-umbruch, .segmente-raster { gap: 8px; border: 0; border-radius: 0; overflow: visible; }
+.segmente-umbruch .segment, .segmente-raster .segment, .segmente-umbruch .segment + .segment, .segmente-raster .segment + .segment {
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--radius-klein);
+}
+.segmente-umbruch .segment[aria-checked='true'], .segmente-raster .segment[aria-checked='true'] { border-color: var(--wahl); }
+.segmente-umbruch .segment.seg-ja[aria-checked='true'] { border-color: var(--flaeche-gruen); }
+.chip { border-radius: var(--radius-klein); border-color: var(--linie-stark); background: transparent; }
+.chip[aria-pressed]::before { border-radius: 4px; width: 18px; height: 18px; }
+.zaehler { border-width: 1px; border-radius: var(--radius-klein); }
+.zaehler-knopf { min-height: 48px; background: transparent; font-weight: 500; }
+.zaehler-knopf:first-child { border-right-color: var(--haarlinie); }
+.zaehler-knopf:last-child { border-left-color: var(--haarlinie); }
+.zaehler .zaehler-wert { min-height: 48px; font-size: 1.25rem; }
+.haken-zeile input[type='checkbox'] { border-width: 1.5px; border-radius: 5px; width: 24px; height: 24px; }
+.formular-leiste { background: var(--kopf); border-top-color: var(--haarlinie); padding-top: 8px; padding-bottom: calc(var(--mikro-ueberstand) + 16px); }
+.formular-leiste .btn-primaer { min-height: 48px; font-size: 1.0625rem; }
+.leiste-ampel { min-height: 48px; border-width: 1px; border-radius: var(--radius-klein); font-weight: 600; }
+.diktat { border-radius: var(--radius-klein); }
+.ergebnis { border-radius: var(--radius); }
+.ergebnis-wert { font-size: 2.75rem; }
+
+/* ---------- Sprach-Fenster ---------- */
+.sprach-blatt { border-radius: 16px 16px 0 0; padding-top: 8px; }
+.sprach-griff { width: 36px; height: 4px; }
+.sprach-kopf h2 { font-size: 1.25rem; }
+.sprach-inhalt { gap: 12px; padding-top: 16px; }
+.sprach-mikro { width: 72px; height: 72px; box-shadow: none; }
+.sprach-qr { border-radius: var(--radius-klein); min-height: 48px; }
+.sprach-qr > .ic { color: var(--symbol); }
+.sprach-status { font-weight: 600; font-size: 0.9375rem; color: var(--leise); }
+.sprach-mitschrift { border-radius: var(--radius-klein); border-color: var(--haarlinie); }
+.sprach-live { font-size: 1.0625rem; font-weight: 500; }
+.sprach-mehrere { padding: 12px; gap: 12px; }
+.sprach-mehrere-icon, .sprach-eintrag-icon { width: auto; height: auto; background: none; color: var(--symbol); border-radius: 0; }
+.sprach-gruppe { padding-top: 12px; border-top-color: var(--haarlinie); gap: 8px; }
+.sprach-volk { gap: 12px; }
+.sprach-volk .beute, .sprach-gruppe-volk .beute { width: 44px; height: 44px; font-size: 1.45rem; }
+.sprach-volk-nummer, .sprach-gruppe-volk .sprach-volk-nummer { font-size: 1.25rem; letter-spacing: -0.01em; }
+.sprach-volk-zusatz { font-size: 0.9375rem; }
+.sprach-eintrag { border-radius: var(--radius-klein); border-color: var(--haarlinie); padding: 4px 8px 12px 12px; gap: 8px; }
+.sprach-eintrag-aendern { border-radius: var(--radius-klein); border-color: var(--haarlinie); background: transparent; }
+.sprach-rest, .sprach-alarm, .sprach-erkannt { border-radius: var(--radius-klein); }
+.sprach-fuss { border-top-color: var(--haarlinie); }
+.tipp-zeile .btn { min-width: 48px; }
+.beispiel-liste button { border-radius: var(--radius-klein); }
+
+/* ---------- Dialog, Toast ---------- */
+.dialog { border-radius: 16px; padding: 20px 16px 16px; gap: 12px; }
+.dialog h2 { font-size: 1.25rem; }
+.dialog-knoepfe { gap: 8px; }
+.toast { border-radius: var(--radius-klein); padding: 12px 16px; font-weight: 500; }
+
+/* ---------- Mehr: Menü mit schlichten Symbolen ---------- */
+.menue-punkt { gap: 16px; min-height: 64px; padding: 12px 16px; }
+.menue-punkt + .menue-punkt { background-size: calc(100% - 56px) 1px; }
+.menue-icon { width: 24px; height: 24px; border-radius: 0; background: none; color: var(--symbol); }
+.menue-text { gap: 2px; }
+.marke-karte { border-radius: var(--radius); border-color: var(--haarlinie); background: var(--karte); padding: 16px; }
+.marke-karte::before { display: none; }
+.marke-karte .marke-plakette { width: 48px; height: 48px; }
+.marke-karte .marke-name { font-size: 1.25rem; }
+.mehr-fuss { margin-top: 24px; }
+
+/* ---------- Sonstiges: gleiche Radien überall ---------- */
+.monat-knopf { border-radius: var(--radius-klein); }
+.monat-knopf[data-jetzt='true']::after { width: 8px; height: 8px; top: -2px; right: -2px; }
+.leer { border-radius: var(--radius); padding: 24px 16px; }
+.reihenfolge-zeile { border-radius: var(--radius-klein); }
+.qr-kopf-symbol { border-radius: var(--radius-klein); background: var(--karte-2); color: var(--symbol); }
+.qr-etikett, .scan-karte { border-radius: var(--radius-klein); }
+.willkommen-icon { background: var(--karte-2); color: var(--symbol); }
+.balken-spur, .balken-wert { border-radius: 4px; }
+/* Mehrfachwahl-Haken: auf dem satten Blau ein weißer Haken */
+.chip[aria-pressed='true']::before { background-color: var(--honig); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E"); }
+
+/* Schmale Geräte (≤ 370 px): Datum und Volksname eine Stufe kleiner, damit sie einzeilig bleiben */
+@media (max-width: 370px) { .held-datum, .volk-kopf h1, .rundgang-titel { font-size: 1.5rem; } }
+
+/* ==========================================================================
+   Tab-Leiste „Flach“: fünf gleiche Reiter, nichts ragt über die Leiste; Reiter 64 px hoch, Beschriftung
+   13 px; der aktive Reiter zeigt gefülltes Symbol in getönter Pille + halbfette, dunklere Schrift –
+   nicht nur eine andere Farbe. Überschreibt die Leiste mit herausragendem Kreis weiter oben.
+   ========================================================================== */
+:root { --mikro-ueberstand: 0px; }
+:root .tab { gap: 4px; }
+:root .tab .ic { width: 56px; height: 32px; padding: 4px 16px; border-radius: 16px; }
+:root :is(.tab-text, .tab-mikro-text) { font-size: 0.8125rem; font-weight: 500; line-height: 1.25; }
+:root .tab[aria-current='page']::before { display: none; }
+:root .tab[aria-current='page'] .ic { background: color-mix(in srgb, var(--marke) 22%, var(--kopf)); color: var(--marke); fill: currentColor; stroke-width: 2; }
+:root .tab[aria-current='page'] .tab-text { color: var(--tinte); font-weight: 700; }
+:root .tab-zahl { top: 2px; left: calc(50% + 12px); min-width: 20px; height: 20px; border-radius: 10px; font-size: 0.75rem; line-height: 20px; }
+:root .tab-mikro { height: var(--tab-hoehe); margin-top: 0; padding: 0; justify-content: center; }
+:root .tab-mikro-kreis .ic { width: 24px; height: 24px; }
+/* Beim Zuhören atmet die rote Fläche leicht (Stopp-Symbol und „Stopp“ tragen die Bedeutung); kein Ring,
+   der die Beschriftung verdecken könnte */
+@keyframes pulsieren-flach { 50% { background-color: color-mix(in srgb, var(--flaeche-rot) 70%, var(--kopf)); } }
+@media (max-width: 359px) {
+  :root :is(.tab-text, .tab-mikro-text) { font-size: 0.75rem; }
+  :root .tab .ic { width: 48px; padding-inline: 12px; }
+}
+
+/* „Sprechen“ ist ein Reiter wie die anderen, sein Symbol steht in einem
+   satten blauen Quadrat. Trefferfläche ist die ganze Zelle (rund 75 × 64 px). */
+:root .tab-mikro { gap: 4px; }
+:root .tab-mikro-kreis { width: 38px; height: 38px; margin-block: -3px; border-radius: 10px; box-shadow: none; }
+:root .tab-mikro-text { color: var(--tinte); }
+:root .tab-mikro[data-hoert='true'] .tab-mikro-text { color: var(--gefahr); font-weight: 700; }
+:root .tab-mikro[data-hoert='true'] .tab-mikro-kreis { animation-name: pulsieren-flach; box-shadow: none; }
+
+/* Sprachnachrichten im Hintergrund (sprachwarte.js): Liste im Sprach-Fenster, Zahl am Mikrofon */
+.sprach-warte { display: grid; gap: 8px; margin: 14px 0 6px; }
+.sprach-warte-kopf { display: flex; align-items: center; gap: 10px; }
+.sprach-warte-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sprach-warte-eintrag { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--linie); background: var(--karte); text-align: left; }
+/* Erkannt: dicker Rand statt nur einer anderen Farbe */
+.sprach-warte-eintrag[data-zustand='erkannt'] { border-width: 2px; border-color: var(--linie-stark); }
+.sprach-warte-zeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.sprach-warte-zeit { color: var(--leise); font-size: 0.875rem; }
+.sprach-warte-text { margin: 0; line-height: 1.4; }
+.sprach-warte-eintrag .knopfreihe { margin-top: 2px; }
