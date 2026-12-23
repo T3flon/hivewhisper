@@ -176,6 +176,9 @@ die Zeile auf `IMKER_CORS=` leeren und `sudo systemctl restart imker-app` ausfü
 
 ### Home Assistant (optional, nur lesen)
 
+Mit Home Assistant OS geht es einfacher: Die [HiveWhisper-App](../hivewhisper/DOCS.md) bringt den Server mit, und die
+Integration erkennt sie von selbst. Dieser Abschnitt gilt für einen selbst eingerichteten Server.
+
 `custom_components/hivewhisper/` zeigt Völker, Aufgaben, Hinweise und Mengen in Home Assistant. Sie fragt alle
 5 Minuten `GET /api/uebersicht` ab und braucht dafür nur den **Leseschlüssel** (`/etc/imker-app/lese-token`,
 legt `install.sh` an). Er öffnet allein diese Übersicht: kein Abgleich, kein Export, keine Änderung. Notizen,

@@ -8,6 +8,7 @@
 | `pi-server/` | `server.py` (nur Python-Standardbibliothek, SQLite), Installation, Dienste |
 | `android-app/` | Android-Hülle um die Web-App (Java, ohne fremde Bibliotheken) |
 | `custom_components/hivewhisper/` | Home-Assistant-Integration, liest nur `GET /api/uebersicht` |
+| `hivewhisper/`, `repository.yaml` | Home-Assistant-App: Abbild mit Server, Tailscale und Whisper (`start.py`), Statusseite, Anleitung |
 | `home-assistant/` | Beispiel für eine Dashboard-Seite |
 | `tests/` | Node-, Python- und Browser-Tests |
 | `werkzeuge/` | Prüfstand für die KI-Deutung |
@@ -28,6 +29,14 @@ NODE_PATH="$(npm root -g)" node tests/browser/alle.cjs     # Playwright, siehe t
   `pi-server/server.py`. Immer beide ändern; `tests/test_uebersicht.py` vergleicht sie.
 - Die Listen bekannter Hörfehler in `server.py` (`HOERFEHLER`) und `sprachbefehle.js` (`hoerfehlerBerichtigen`) gleich halten.
 - Texte in der App auf Deutsch, per Du, und die englische Fassung dazu (nächster Abschnitt).
+
+## Neue Version veröffentlichen
+
+1. Dieselbe Nummer in `imker-app/sw.js`, `imker-app/js/app.js`, `hivewhisper/config.yaml` und
+   `custom_components/hivewhisper/manifest.json`, dazu ein Abschnitt in `hivewhisper/CHANGELOG.md`
+   (`tests/test_ha_app.py` vergleicht sie).
+2. Nach `main` übernehmen und gleich danach ein Release mit dem Tag `v<Nummer>` anlegen. Erst das Release baut das Abbild
+   der App; bis es fertig ist (etwa 15 Minuten), schlägt eine Installation der neuen Nummer fehl.
 
 ## Englisch
 

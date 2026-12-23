@@ -1,0 +1,88 @@
+name: Home-Assistant-App
+
+# Baut das Abbild für beide Prozessorarten. Veröffentlicht wird nur bei einer neuen Version (Release).
+on:
+  push:
+    branches: ["**"]
+    paths: ["hivewhisper/**", "pi-server/server.py", ".dockerignore", ".github/workflows/ha-app.yml"]
+  pull_request:
+    paths: ["hivewhisper/**", "pi-server/server.py", ".dockerignore", ".github/workflows/ha-app.yml"]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  ABBILD: ghcr.io/t3flon/hivewhisper
+
+jobs:
+  bauen:
+    name: Bauen (${{ matrix.arch }})
+    runs-on: ${{ matrix.rechner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, rechner: ubuntu-24.04 }
+          - { arch: aarch64, rechner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Version prüfen
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(sed -n 's/^version: "\(.*\)"$/\1/p' hivewhisper/config.yaml)"
+          if [ -n "$TAG" ] && [ "$TAG" != "v$version" ]; then
+            echo "Release $TAG passt nicht zu Version $version in hivewhisper/config.yaml" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Abbild bauen
+        run: >
+          docker build -f hivewhisper/Dockerfile
+          --label io.hass.version=${{ steps.version.outputs.version }} --label io.hass.arch=${{ matrix.arch }}
+          -t "$ABBILD:${{ steps.version.outputs.version }}-${{ matrix.arch }}" .
+      - name: Startet die App?
+        run: |
+          docker run -d --init --name probe "$ABBILD:${{ steps.version.outputs.version }}-${{ matrix.arch }}"
+          for _ in $(seq 30); do
+            docker exec probe python3 -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/api/status')" 2>/dev/null && ok=1 && break
+            sleep 1
+          done
+          docker exec probe /opt/whisper.cpp/bin/whisper-cli --help >/dev/null 2>&1 || ok=
+          [ -n "$ok" ] || { docker logs probe 2>&1 | grep -v 'login\.tailscale\.com'; exit 1; }
+          docker stop -t 30 probe
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name == 'release'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Hochladen
+        if: github.event_name == 'release'
+        run: docker push "$ABBILD:${{ steps.version.outputs.version }}-${{ matrix.arch }}"
+
+  zusammenfassen:
+    name: Unter einer Version veröffentlichen
+    if: github.event_name == 'release'
+    needs: bauen
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: >
+          docker buildx imagetools create -t "$ABBILD:${TAG#v}" -t "$ABBILD:latest"
+          "$ABBILD:${TAG#v}-amd64" "$ABBILD:${TAG#v}-aarch64"

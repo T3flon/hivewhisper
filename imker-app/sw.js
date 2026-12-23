@@ -3,7 +3,7 @@
 // gemeinsam mit einer neuen VERSION (bei jedem Deploy erhöhen, siehe README).
 // Anfragen an den Server (/api/) gehen immer ins Netz.
 
-const VERSION = 'imker-app-1.26.0';
+const VERSION = 'imker-app-1.27.0';
 const APP_CACHE = `${VERSION}-app`;
 
 const DATEIEN = [

@@ -40,7 +40,7 @@ import { androidApp, androidVersion, androidErinnerungMoeglich, androidErinnerun
 import { ansichtNachbearbeiten, diktateZuPruefen, diktate, selbstPlanen, selbstUngesehen } from './nachbearbeiten.js';
 import { ENGLISCH, ORT, spracheGewaehlt, spracheWaehlen, tr, trd, trf } from './i18n.js';
 
-export const VERSION = '1.26.0';
+export const VERSION = '1.27.0';
 
 const $ = (sel) => document.querySelector(sel);
 

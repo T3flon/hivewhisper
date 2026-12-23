@@ -30,7 +30,22 @@ python3 -m http.server -d imker-app 8000
 
 Dann `http://localhost:8000` öffnen und auf **„Beispieldaten ansehen“** tippen. Die Daten liegen nur in diesem Browser.
 
-## Richtig einrichten
+## Am einfachsten: als App in Home Assistant
+
+Für Home Assistant OS auf einem Raspberry Pi oder Mini-PC (64 Bit). Die App bringt den Server, den verschlüsselten Zugang
+über [Tailscale](https://tailscale.com) und auf Wunsch die Spracherkennung mit. Kein Terminal nötig.
+
+1. Repository hinzufügen: [![Repository in Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FT3flon%2Fhivewhisper)
+2. **HiveWhisper** installieren, starten und in der Seitenleiste öffnen. Die Seite führt durch den Rest.
+
+Anleitung: [`hivewhisper/DOCS.md`](hivewhisper/DOCS.md). Die App ist neu und noch als „experimentell“ gekennzeichnet.
+
+Läuft Home Assistant bei dir als einzelner Docker-Container, gibt es dort keine Apps. Dann den Server wie im nächsten
+Abschnitt einrichten.
+
+**Völker und Aufgaben in Home Assistant anzeigen** (geht mit beiden Wegen) über [HACS](https://hacs.xyz): [![Repository in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=T3flon&repository=hivewhisper&category=integration)
+
+## Server selbst einrichten
 
 Du brauchst einen Rechner, der immer läuft (Mini-PC mit Debian oder Raspberry Pi mit Raspberry Pi OS, 64 Bit), und ein
 kostenloses [Tailscale](https://tailscale.com)-Konto. Tailscale verbindet dein Handy verschlüsselt mit dem Server,
@@ -83,7 +98,7 @@ Der Server läuft auf einem Mini-PC mit Debian und lief vorher auch auf einem Ra
 | Spracherkennung auf dem Server | `sudo ./pi-server/whisper-installieren.sh small` | Aufnahmen verlassen dein Netz nicht |
 | KI versteht längere Nachrichten | `sudo ./pi-server/ki-installieren.sh` | Mini-PC mit 16 GB Arbeitsspeicher; für einen Raspberry Pi zu langsam |
 | Android-App mit Erinnerungen und Widget | [`android-app/README.md`](android-app/README.md) | Baust du selbst, sie enthält die Adresse deines Servers |
-| Home Assistant | [`pi-server/README.md`](pi-server/README.md), „Home Assistant“ | Zeigt nur an, ändert nichts |
+| Anzeige in Home Assistant | [`pi-server/README.md`](pi-server/README.md), „Home Assistant“ | Zeigt nur an, ändert nichts |
 
 Sicherung, Update, Wiederherstellung und Fehlersuche: [`pi-server/README.md`](pi-server/README.md).
 

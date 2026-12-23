@@ -1,0 +1,34 @@
+# https://contributors.home-assistant.io/apps/reference/configuration/
+name: HiveWhisper
+version: "1.27.0"
+slug: hivewhisper
+description: Digitale Stockkarte für Imker – digital hive records for beekeepers
+url: https://github.com/T3flon/hivewhisper/tree/main/hivewhisper
+image: ghcr.io/t3flon/hivewhisper
+arch:
+  - aarch64
+  - amd64
+stage: experimental
+startup: application
+boot: auto
+# Statusseite in Home Assistant; die Stockkarte selbst läuft über Tailscale (HTTPS, auch ohne Netz am Stand)
+ingress: true
+panel_icon: mdi:bee
+panel_title: HiveWhisper
+discovery:
+  - hivewhisper
+watchdog: http://[HOST]:[PORT:8080]/api/status
+timeout: 40
+# Angehalten sichern: die Datenbank ist dann vollständig geschrieben. Whisper-Modelle lädt die App neu.
+backup: cold
+backup_exclude:
+  - "*.bin"
+options:
+  speech_recognition: disabled
+  allowed_devices: []
+  show_access_key: false
+schema:
+  speech_recognition: list(disabled|base|small)
+  allowed_devices:
+    - str
+  show_access_key: bool

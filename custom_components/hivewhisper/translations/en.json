@@ -39,6 +39,10 @@
           "api_key": "Stored on the server in /etc/imker-app/lese-token",
           "wetter": "For flying weather, may stay empty"
         }
+      },
+      "hassio_confirm": {
+        "title": "HiveWhisper found",
+        "description": "The HiveWhisper app is running on this Home Assistant. Show its colonies, tasks and hints here?"
       }
     },
     "error": {
@@ -49,7 +53,9 @@
     "abort": {
       "already_configured": "This server is already set up",
       "reconfigure_successful": "Saved",
-      "reauth_successful": "Saved"
+      "reauth_successful": "Saved",
+      "invalid_discovery": "The app sent incomplete data",
+      "cannot_connect": "The server cannot be reached or is too old"
     }
   },
   "entity": {

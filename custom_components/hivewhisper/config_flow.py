@@ -11,6 +11,7 @@ from yarl import URL
 from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -35,9 +36,33 @@ class HiveWhisperConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ein Formular für Einrichtung, Ändern und neuen Schlüssel."""
 
     VERSION = 1
+    _gefunden: dict[str, Any]
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._formular("user", user_input)
+
+    async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:
+        """Die HiveWhisper-App (hivewhisper/) meldet Adresse und Leseschlüssel selbst."""
+        try:
+            url = str(URL.build(scheme="http", host=discovery_info.config["host"], port=int(discovery_info.config["port"])))
+            self._gefunden = {CONF_URL: url, CONF_API_KEY: str(discovery_info.config["api_key"])}
+        except (KeyError, TypeError, ValueError):
+            return self.async_abort(reason="invalid_discovery")
+        # Neu installiert: der bestehende Eintrag übernimmt den neuen Leseschlüssel
+        await self.async_set_unique_id(discovery_info.slug)
+        self._abort_if_unique_id_configured(updates=self._gefunden)
+        self._async_abort_entries_match({CONF_URL: url})
+        self.context["title_placeholders"] = {"name": "HiveWhisper"}
+        return await self.async_step_hassio_confirm()
+
+    async def async_step_hassio_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is None:
+            return self.async_show_form(step_id="hassio_confirm")
+        try:
+            await uebersicht_holen(async_get_clientsession(self.hass), self._gefunden[CONF_URL], self._gefunden[CONF_API_KEY])
+        except HiveWhisperFehler:
+            return self.async_abort(reason="cannot_connect")
+        return self.async_create_entry(title="HiveWhisper", data=self._gefunden)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._formular("reconfigure", user_input)

@@ -1,0 +1,13 @@
+configuration:
+  speech_recognition:
+    name: Spracherkennung auf diesem Rechner
+    description: >-
+      disabled = aus, base = schnell (150 MB), small = genauer, aber langsamer (470 MB, braucht etwa 1 GB
+      Arbeitsspeicher). Das Modell wird beim nächsten Start einmal geladen.
+  allowed_devices:
+    name: Nur diese Geräte zulassen
+    description: >-
+      Tailscale-Adressen der erlaubten Geräte, je Gerät IPv4 und IPv6. Leer = alle Geräte in deinem Tailscale-Netz.
+  show_access_key:
+    name: Zugangsschlüssel im Protokoll zeigen
+    description: Nur kurz einschalten, wenn ein Gerät nach dem Schlüssel fragt. Danach wieder ausschalten.

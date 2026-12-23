@@ -1,0 +1,8 @@
+# Für das Abbild der Home-Assistant-App (hivewhisper/Dockerfile) nur das Nötige
+*
+!hivewhisper/start.py
+!hivewhisper/seite.html
+!imker-app
+!pi-server/server.py
+imker-app/README.md
+imker-app/.htaccess

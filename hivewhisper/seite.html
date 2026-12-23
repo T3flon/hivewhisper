@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiveWhisper</title>
+<style>
+  :root { color-scheme: light dark; --grund: #fbf7ee; --karte: #fff; --text: #2b2318; --leise: #6b5d48; --honig: #a85b00; --rand: #e6dcc8; }
+  @media (prefers-color-scheme: dark) { :root { --grund: #17130d; --karte: #221c13; --text: #f3ead9; --leise: #bfae92; --honig: #ffb84d; --rand: #3a3020; } }
+  body { margin: 0; background: var(--grund); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 34rem; margin: 0 auto; padding: 24px 16px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  header img { width: 44px; height: 44px; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  section { background: var(--karte); border: 1px solid var(--rand); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 1.15rem; margin: 0 0 6px; }
+  p { margin: 0 0 10px; }
+  p:last-child { margin-bottom: 0; }
+  .leise { color: var(--leise); font-size: .94rem; }
+  a { color: var(--honig); overflow-wrap: anywhere; }
+  a.knopf { display: inline-block; background: var(--honig); color: var(--karte); text-decoration: none; font-weight: 600;
+            padding: 12px 18px; border-radius: 10px; margin-bottom: 10px; }
+  #qr { background: #fff; padding: 12px; border-radius: 10px; width: 200px; margin: 6px 0 12px; }
+  #qr svg { display: block; width: 100%; height: auto; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="biene.svg" alt=""><h1>HiveWhisper</h1></header>
+  <section aria-live="polite">
+    <h2 id="titel"></h2>
+    <p id="text"></p>
+    <a class="knopf" id="knopf" target="_blank" rel="noopener noreferrer" hidden></a>
+    <div id="qr" hidden></div>
+    <p id="adresse" hidden><a target="_blank" rel="noopener noreferrer"></a></p>
+    <p class="leise" id="zusatz"></p>
+  </section>
+  <section id="ablauf" hidden><h2></h2><p></p></section>
+  <section id="sprache" hidden><p></p></section>
+</main>
+<script type="module">
+import qrcode from './qr.js';
+
+const DE = {
+  startet: ['Startet …', 'Das dauert beim ersten Mal bis zu einer Minute.'],
+  anmelden: ['Schritt 1 von 2: Mit Tailscale verbinden', 'Tailscale verbindet dein Handy verschlüsselt mit diesem Server, ohne dass er im Internet steht. Das Konto ist kostenlos.', 'Mit Tailscale verbinden', 'Danach geht es hier von selbst weiter.'],
+  anmelden_protokoll: ['Neu bei Tailscale anmelden', 'Die Anmeldung ist abgelaufen oder wurde entfernt. Den neuen Link findest du aus Sicherheitsgründen im Protokoll dieser App (Einstellungen → Apps → HiveWhisper → Protokoll).'],
+  https_fehlt: ['Fast fertig: HTTPS einschalten', 'Schalte in der Tailscale-Verwaltung unter „DNS“ die Punkte „MagicDNS“ und „HTTPS Certificates“ ein. Das ist nur einmal nötig.', 'Bei Tailscale einschalten', 'Danach geht es hier von selbst weiter.'],
+  verbunden: ['Schritt 2 von 2: Aufs Handy holen', 'Tailscale auf dem Handy installieren und mit demselben Konto anmelden. Dann diesen Code scannen und in Chrome im Menü „App installieren“ wählen.', '', 'Das Handy verbindet sich von selbst. Beim allerersten Öffnen kann die Seite einige Sekunden brauchen.'],
+  ablauf: ['Anmeldung läuft ab', d => `Tailscale verlangt am ${d} eine neue Anmeldung. Wenn du das nicht möchtest: in der Tailscale-Verwaltung unter „Machines“ beim Gerät hivewhisper „Disable key expiry“ wählen.`],
+  sprache: { laedt: 'Spracherkennung: Das Modell wird gerade geladen.', an: 'Spracherkennung: bereit.', fehler: 'Spracherkennung: Das Modell ließ sich nicht laden. Ein neuer Versuch folgt von selbst, Einzelheiten stehen im Protokoll.' },
+};
+const EN = {
+  startet: ['Starting …', 'The first start can take up to a minute.'],
+  anmelden: ['Step 1 of 2: Connect to Tailscale', 'Tailscale connects your phone to this server over an encrypted link, without putting it on the internet. The account is free.', 'Connect to Tailscale', 'This page continues by itself afterwards.'],
+  anmelden_protokoll: ['Sign in to Tailscale again', 'The sign-in has expired or was removed. For security, the new link is in the log of this app (Settings → Apps → HiveWhisper → Log).'],
+  https_fehlt: ['Almost done: turn on HTTPS', 'In the Tailscale admin console, open “DNS” and turn on “MagicDNS” and “HTTPS Certificates”. You only need to do this once.', 'Turn on at Tailscale', 'This page continues by itself afterwards.'],
+  verbunden: ['Step 2 of 2: Get it on your phone', 'Install Tailscale on your phone and sign in with the same account. Then scan this code and choose “Install app” in the Chrome menu.', '', 'The phone connects by itself. The very first visit can take a few seconds.'],
+  ablauf: ['Sign-in will expire', d => `Tailscale will ask you to sign in again on ${d}. To avoid this, open “Machines” in the Tailscale admin console and choose “Disable key expiry” for the device hivewhisper.`],
+  sprache: { laedt: 'Speech recognition: the model is being downloaded.', an: 'Speech recognition: ready.', fehler: 'Speech recognition: the model could not be downloaded. The app will try again by itself; see the log for details.' },
+};
+const deutsch = (navigator.language || 'de').toLowerCase().startsWith('de');
+const T = deutsch ? DE : EN;
+document.documentElement.lang = deutsch ? 'de' : 'en';
+const $ = id => document.getElementById(id);
+const sicher = u => typeof u === 'string' && u.startsWith('https://') ? u : null;
+let zuletzt = '';
+
+function zeigen(s) {
+  const neu = JSON.stringify(s);
+  if (neu === zuletzt) return;
+  zuletzt = neu;
+  const [titel, text, knopf, zusatz] = T[s.tailscale] || T.startet;
+  $('titel').textContent = titel;
+  $('text').textContent = text;
+  $('zusatz').textContent = zusatz || '';
+  const link = sicher(s.link);
+  $('knopf').hidden = !(link && knopf);
+  if (link && knopf) { $('knopf').href = link; $('knopf').textContent = knopf; }
+  const adresse = s.tailscale === 'verbunden' && sicher(s.adresse);
+  $('qr').hidden = $('adresse').hidden = !adresse;
+  if (adresse) {
+    const a = $('adresse').firstChild;
+    a.href = a.textContent = adresse;
+    const qr = qrcode(0, 'M');
+    qr.addData(adresse);
+    qr.make();
+    $('qr').innerHTML = qr.createSvgTag({ scalable: true, margin: 0 });
+  }
+  const tage = s.ablauf ? (new Date(s.ablauf) - Date.now()) / 864e5 : Infinity;
+  $('ablauf').hidden = !(adresse && tage < 200);
+  if (!$('ablauf').hidden) {
+    $('ablauf').children[0].textContent = T.ablauf[0];
+    $('ablauf').children[1].textContent = T.ablauf[1](new Date(s.ablauf).toLocaleDateString(document.documentElement.lang));
+  }
+  $('sprache').hidden = !T.sprache[s.sprache];
+  $('sprache').firstChild.textContent = T.sprache[s.sprache] || '';
+}
+
+async function abfragen() {
+  try {
+    zeigen(await (await fetch('stand.json')).json());
+  } catch { /* App startet gerade neu */ }
+  setTimeout(abfragen, 3000);
+}
+zeigen({ tailscale: 'startet' });
+abfragen();
+</script>
+</body>
+</html>

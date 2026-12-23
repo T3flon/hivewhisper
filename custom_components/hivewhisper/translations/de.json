@@ -39,6 +39,10 @@
           "api_key": "Steht auf dem Server in /etc/imker-app/lese-token",
           "wetter": "Für das Flugwetter, darf leer bleiben"
         }
+      },
+      "hassio_confirm": {
+        "title": "HiveWhisper gefunden",
+        "description": "Die HiveWhisper-App läuft auf diesem Home Assistant. Völker, Aufgaben und Hinweise hier anzeigen?"
       }
     },
     "error": {
@@ -49,7 +53,9 @@
     "abort": {
       "already_configured": "Dieser Server ist schon eingerichtet",
       "reconfigure_successful": "Gespeichert",
-      "reauth_successful": "Gespeichert"
+      "reauth_successful": "Gespeichert",
+      "invalid_discovery": "Die App hat unvollständige Daten geschickt",
+      "cannot_connect": "Der Imker-Server ist nicht erreichbar oder zu alt"
     }
   },
   "entity": {

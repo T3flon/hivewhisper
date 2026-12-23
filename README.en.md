@@ -31,7 +31,22 @@ python3 -m http.server -d imker-app 8000
 
 Then open `http://localhost:8000` and tap **“View sample data”**. The data stays in that browser only.
 
-## Set it up properly
+## The easiest way: as an app in Home Assistant
+
+For Home Assistant OS on a Raspberry Pi or mini PC (64-bit). The app includes the server, encrypted access through
+[Tailscale](https://tailscale.com) and optional speech recognition (German). No terminal needed.
+
+1. Add the repository: [![Add the repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FT3flon%2Fhivewhisper)
+2. Install **HiveWhisper**, start it and open it from the sidebar. The page guides you through the rest.
+
+Guide: [`hivewhisper/DOCS.md`](hivewhisper/DOCS.md#english). The app is new and still marked as “experimental”.
+
+If you run Home Assistant as a plain Docker container, apps are not available there. Set up the server as described in the
+next section instead.
+
+**Show colonies and tasks in Home Assistant** (works with either way) through [HACS](https://hacs.xyz): [![Open the repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=T3flon&repository=hivewhisper&category=integration)
+
+## Set up the server yourself
 
 You need a computer that is always on (a mini PC with Debian or a Raspberry Pi with 64-bit Raspberry Pi OS) and a free
 [Tailscale](https://tailscale.com) account. Tailscale connects your phone to the server with encryption, without
@@ -83,7 +98,7 @@ exposing the server to the internet.
 | Speech recognition on the server | `sudo ./pi-server/whisper-installieren.sh small` | German only; recordings do not leave your network |
 | AI for longer messages | `sudo ./pi-server/ki-installieren.sh` | German only; mini PC with 16 GB of memory, too slow on a Raspberry Pi |
 | Android app with reminders and widget | [`android-app/README.md`](android-app/README.md) | You build it yourself; it contains your server's address |
-| Home Assistant | [`pi-server/README.md`](pi-server/README.md), “Home Assistant” | Only displays data, changes nothing |
+| Sensors in Home Assistant | [`pi-server/README.md`](pi-server/README.md), “Home Assistant” | Only displays data, changes nothing |
 
 ## Privacy
 
