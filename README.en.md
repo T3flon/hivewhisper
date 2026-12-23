@@ -104,6 +104,10 @@ Please report bugs, ideas and awkward translations as an [issue](https://github.
 access keys, server addresses, locations or backup files. All English texts are in
 [`imker-app/js/en.js`](imker-app/js/en.js).
 
+## Publisher
+
+HiveWhisper is published by [T3flon](https://github.com/T3flon).
+
 ## License
 
 [MIT](LICENSE). Also included:

@@ -106,6 +106,10 @@ dem Server läuft.
 Fehler und Ideen bitte als [Issue](https://github.com/T3flon/hivewhisper/issues) melden – **ohne** Zugangsschlüssel,
 Server-Adresse, Standorte oder Sicherungsdateien. Hinweise zum Code: [`ENTWICKLUNG.md`](ENTWICKLUNG.md).
 
+## Herausgeber
+
+HiveWhisper wird von [T3flon](https://github.com/T3flon) herausgegeben.
+
 ## Lizenz
 
 Der Code steht unter der [MIT-Lizenz](LICENSE). Enthalten sind außerdem:
