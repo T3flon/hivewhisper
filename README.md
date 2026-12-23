@@ -36,7 +36,7 @@ Du brauchst einen Rechner, der immer läuft (Mini-PC mit Debian oder Raspberry P
 kostenloses [Tailscale](https://tailscale.com)-Konto. Tailscale verbindet dein Handy verschlüsselt mit dem Server,
 ohne dass er im Internet steht.
 
-Erprobt ist die Installation auf Debian 13. Auf einem echten Raspberry Pi ist sie noch nicht getestet.
+Der Server läuft auf einem Mini-PC mit Debian und lief vorher auch auf einem Raspberry Pi.
 
 1. **Server installieren**
 
