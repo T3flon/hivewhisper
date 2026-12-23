@@ -6,7 +6,7 @@
 
 import { syncEinstellungen, adressePruefen, piStatus } from './sync.js';
 import { geraet, geraetSpeichern } from './kern.js';
-import { endeAbtrennen } from './nachricht.js';
+import { endeAbtrennen, mitSprache } from './englisch.js';
 import { androidApp, androidSpracheKlasse } from './android.js';
 import { ORT, SPRACHE, tr, trf } from './i18n.js';
 
@@ -214,7 +214,7 @@ function browserZuhoeren({ dauerhaft, lang = false, onZwischen, onSatz, onEnde, 
 
   const neu = () => {
     const r = new SR();
-    r.lang = 'de-DE';
+    r.lang = ORT;
     r.interimResults = true;
     r.maxAlternatives = 3;
     r.continuous = dauerhaft && !(lang && android);
@@ -527,7 +527,7 @@ export async function anPiAuftrag(id, blob, { signal = null, bisMs = PI_ERKENNEN
     if ([400, 413, 415, 422].includes(res.status)) { const e = new Error(trf`Server lehnt die Aufnahme ab (${res.status}).`); e.dauerhaft = true; throw e; }
     if (!res.ok) throw new Error(trf`Spracherkennung auf dem Server fehlgeschlagen (${res.status}).`);
   };
-  let res = await anfrage(basis, { method: 'POST', headers: { ...kopf, 'Content-Type': blob.type || 'application/octet-stream' }, body: blob }, 60000);
+  let res = await anfrage(basis, { method: 'POST', headers: { ...kopf, 'Content-Type': mitSprache(blob.type || 'application/octet-stream') }, body: blob }, 60000);
   if (res.status === 404) return anPiSenden(blob, bisMs, signal);
   pruefen(res);
   let st = await lesen(res);
@@ -562,7 +562,7 @@ export async function anPiSenden(blob, ms = 60000, aussen = null) {
     try {
       res = await fetch(`${adresse.url}/api/sprache`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${s.token}`, 'Content-Type': blob.type || 'application/octet-stream' },
+        headers: { Authorization: `Bearer ${s.token}`, 'Content-Type': mitSprache(blob.type || 'application/octet-stream') },
         body: blob,
         signal: ctrl.signal,
         cache: 'no-store',

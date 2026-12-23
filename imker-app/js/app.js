@@ -25,7 +25,7 @@ import { syncEinstellungen, syncEinstellungenSpeichern, syncStatus, syncAktiv, b
 import { kiAn, kiStatusText } from './ki.js';
 import { beispieldatenLaden, beispieldatenVorhanden, beispieldatenEntfernen, beispielBetroffen } from './beispieldaten.js';
 import { erkennungsquelle, sprachausgabeVerfuegbar, sprechen, erkennungTipp, piSpracheAbfragen, piSpracheMerken } from './sprache.js';
-import { BEISPIELE } from './sprachbefehle.js';
+import { BEISPIELE } from './englisch.js';
 import { sichtbareEmpfehlungen, empfehlungSpaeter, empfehlungAlsAufgabe, volkAktionenKnoepfe, volkAktion, aktionSymbol, koeniginnenListe, aufgabeBetrifftVolk, gemerkteAufgabe, aufgabeVoelkerGeaendert,
   volkAufloesen, volkReaktivieren, letzterAbgang, abgangText } from './volkaktionen.js';
 import { wanderungDialog, wanderungBearbeiten, wanderungTitel } from './wanderung.js';
@@ -40,7 +40,7 @@ import { androidApp, androidVersion, androidErinnerungMoeglich, androidErinnerun
 import { ansichtNachbearbeiten, diktateZuPruefen, diktate, selbstPlanen, selbstUngesehen } from './nachbearbeiten.js';
 import { ENGLISCH, ORT, spracheGewaehlt, spracheWaehlen, tr, trd, trf } from './i18n.js';
 
-export const VERSION = '1.27.0';
+export const VERSION = '1.28.0';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -1421,7 +1421,6 @@ function ansichtSprache() {
     zurueck: '/mehr',
     inhalt: h('div',
       h('div.hinweis', { class: quelle ? 'hinweis' : 'hinweis hinweis-achtung' }, icon(quelle ? 'mikro' : 'warnung', 20), quelleP),
-      ENGLISCH ? h('div.hinweis', icon('info', 20), h('p', h('strong', 'Voice commands work in German only for now. '), 'You can type and tap everything in English.')) : null,
       abschnitt('So funktioniert es', h('ul.liste-punkte.karte', { style: { paddingLeft: '2.2em' } },
         h('li', 'Mikrofon in der Mitte der Leiste unten antippen und alles in einem Rutsch sprechen – Pausen sind kein Problem, die App schreibt mit. Zum Schluss „fertig“ (oder „das war’s“) sagen oder Stopp tippen.'),
         h('li', 'Mehrere Völker in einer Nachricht: „Volk 1 wiegt 32 Kilo, Königin gesehen. Volk 2 28 Kilo, Futter knapp.“ Jedes neue Volk beginnt einen Abschnitt; die App zeigt je Volk und Thema eine Karte.'),
@@ -1806,7 +1805,7 @@ function ansichtEinstellungen() {
         h('label.haken-zeile', ton, h('span', 'Signalton beim Zuhören')),
         h('label.haken-zeile', vib, h('span', h('strong', 'Vibration: '), vibrationVerfuegbar() ? 'kurz bei erkannt, doppelt bei gespeichert, lang bei Fehler' : 'auf diesem Gerät nicht verfügbar')),
         fallbackHinweis),
-      gruppe('Darstellung', feld('Sprache der App', sprachwahl, ENGLISCH ? 'Voice commands are only understood in German for now.' : null), feld('Farbschema', theme)),
+      gruppe('Darstellung', feld('Sprache der App', sprachwahl, 'Gilt auch für Sprachbefehle und Diktat.'), feld('Farbschema', theme)),
       istStandalone() ? null : gruppe('App auf dem Startbildschirm', installPlatz(installHinweis))),
     leiste: h('div.formular-leiste', h('div.formular-leiste-innen', knopf('Speichern', speichern, { art: 'btn-primaer', icon: 'haken' }))),
     formular: true,

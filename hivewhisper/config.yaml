@@ -1,6 +1,6 @@
 # https://contributors.home-assistant.io/apps/reference/configuration/
 name: HiveWhisper
-version: "1.27.0"
+version: "1.28.0"
 slug: hivewhisper
 description: Digitale Stockkarte für Imker – digital hive records for beekeepers
 url: https://github.com/T3flon/hivewhisper/tree/main/hivewhisper

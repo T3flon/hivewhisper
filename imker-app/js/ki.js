@@ -3,7 +3,9 @@
 // der Regeln vergleichen. Die Regeln antworten sofort, die KI läuft daneben und ersetzt nie still etwas.
 
 import { syncEinstellungen, adressePruefen } from './sync.js';
-import { messwerteJeVolk, faulbrutImText } from './nachricht.js';
+import { messwerteJeVolk } from './nachricht.js';
+import { faulbrutImText } from './englisch.js';
+import { ENGLISCH } from './i18n.js';
 import { grossAnfang, hoerfehlerBerichtigen } from './sprachbefehle.js';
 
 export const KI_ZEITLIMIT = 100000;
@@ -65,6 +67,7 @@ export function kiAnfrage(text, { voelker = [], staende = [], heute, volkId = nu
   const vs = kiVoelker(voelker, volkId);
   return {
     text: hoerfehlerBerichtigen(String(text || '').trim()).slice(0, 4000),
+    ...(ENGLISCH ? { sprache: 'en' } : {}),
     heute,
     kontextVolk: volkId && vs.some((v) => v.id === volkId) ? volkId : null,
     voelker: vs.map((v) => ({ id: v.id, nummer: String(v.nummer ?? ''), name: v.name || null, aktiv: aktiv(v), stand: v.standId || null })),
@@ -255,7 +258,7 @@ function felderMischen(a, b) {
 // Völker, die im unklaren Teil genannt sind, die es aber nicht gibt („Volk 9“): nachfragen wie bei den Regeln
 function unbekannteNummern(texte, voelker) {
   const da = new Set(voelker.map((v) => String(v.nummer)));
-  return [...new Set(texte.flatMap((t) => [...t.matchAll(/\bvolk\s+(\d{1,4})\b/gi)].map((m) => m[1])))].filter((n) => !da.has(n));
+  return [...new Set(texte.flatMap((t) => [...t.matchAll(/\b(?:volk|colony|hive)\s+(\d{1,4})\b/gi)].map((m) => m[1])))].filter((n) => !da.has(n));
 }
 
 // Die Durchsicht des Abschnitts bekommt den Faulbrut-Verdacht; ohne Durchsicht werden die Notizen dazu

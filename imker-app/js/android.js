@@ -3,6 +3,7 @@
 // Dort läuft diese Web-App in einer WebView, und Android stellt zusätzliche Funktionen als
 // window.HiveWhisperApp bereit (Gegenstück: android-app/…/AppBruecke.java).
 // Im normalen Browser gibt es window.HiveWhisperApp nicht – dann tut hier nichts etwas.
+import { mitSprache } from './englisch.js';
 import { tr, trf } from './i18n.js';
 
 function bruecke() {
@@ -188,7 +189,10 @@ export class HandyErkennung {
     zaehler += 1;
     this.id = `s${zaehler}`;
     laufend = this;
-    bruecke().spracheStarten(this.id);
+    // Ab App 1.8.0 mit Sprache; ältere erkennen nur Deutsch
+    const b = bruecke();
+    if (typeof b.spracheStartenIn === 'function') b.spracheStartenIn(this.id, this.lang);
+    else b.spracheStarten(this.id);
   }
 
   stop() {
@@ -253,7 +257,7 @@ export function androidSprachHochladenMoeglich() {
 export async function androidSprachAbgeben(id, blob, { url, token }) {
   if (!androidSprachHochladenMoeglich()) return false;
   try {
-    return bruecke().sprachAbgeben(id, await alsBase64(blob), blob.type || 'application/octet-stream', url, token) === true;
+    return bruecke().sprachAbgeben(id, await alsBase64(blob), mitSprache(blob.type || 'application/octet-stream'), url, token) === true;
   } catch {
     return false;
   }

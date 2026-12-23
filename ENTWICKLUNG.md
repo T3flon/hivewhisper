@@ -45,7 +45,11 @@ NODE_PATH="$(npm root -g)" node tests/browser/alle.cjs     # Playwright, siehe t
 - Fester Text: nur in `en.js` unter `TEXTE` eintragen, `h()` übersetzt beim Anzeigen. Text mit Werten: ``trf`Volk ${n}` ``
   schreiben und unter `VORLAGEN` als `Volk {0}` eintragen.
 - Gespeichert wird immer der deutsche Wert (Aufgabentitel, Arzneimittel …). Nie gegen übersetzten Text vergleichen.
-- `sprachbefehle.js`, `nachricht.js` und `ki.js` verstehen nur Deutsch; ihre Beschriftungen übersetzt `MUSTER` in `en.js`.
+- `sprachbefehle.js` und `nachricht.js` verstehen nur Deutsch; ihre Beschriftungen übersetzt `MUSTER` in `en.js`.
+- Englische Sprachbefehle: `englisch.js` ersetzt die Fachwörter durch die deutschen, lässt die Regeln darüber laufen und
+  setzt Notizen und Titel wieder in den englischen Wortlaut. Neue Wörter dort mit `dazu(…)` eintragen, Beispiele in
+  `tests/englisch.test.mjs`. Andere Dateien holen `parseBefehl` und `nachrichtDeuten` aus `englisch.js`.
+- Server: Aufnahmen mit `;lang=en` im Content-Type und Texte mit `"sprache": "en"` gelten als englisch.
 
 ## Regeln, die nie brechen dürfen
 

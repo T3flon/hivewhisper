@@ -91,9 +91,20 @@ HOERFEHLER = (
     (re.compile(r"\b[BbPp][ae]ckfast\b"), lambda m: "Buckfast"),
 )
 
+# Englische Aufnahmen (die App hängt „;lang=en“ an den Content-Type)
+STT_PROMPT_EN = ("Beekeeping, hive record: colony 1, colony 2, varroa, mites, mite drop, oxalic acid, formic acid, brood frames, "
+                 "capped brood, queen cells, queen seen, eggs, larvae, drone frame, super, queen excluder, sugar syrup, fondant, "
+                 "inspection, nuc, split, swarm, Carniolan, Buckfast, trickled, sublimated.")
+HOERFEHLER_EN = (
+    (re.compile(r"\b[Vv](?:err?oa|arr?ower|arroah)\b"), lambda m: "varroa"),
+    (re.compile(r"\b([Nn])uke(s?)\b"), lambda m: f"{m[1]}uc{m[2]}"),
+    (re.compile(r"\b(queen|swarm|supersedure|emergency) (?:sell|sale)(s?)\b", re.IGNORECASE), lambda m: f"{m[1]} cell{m[2]}"),
+    (re.compile(r"\b(capped|sealed|open|drone|worker) (?:broad|brewed|brute)\b", re.IGNORECASE), lambda m: f"{m[1]} brood"),
+)
 
-def hoerfehler_berichtigen(text: str) -> str:
-    for muster, ersatz in HOERFEHLER:
+
+def hoerfehler_berichtigen(text: str, englisch: bool = False) -> str:
+    for muster, ersatz in (HOERFEHLER + HOERFEHLER_EN if englisch else HOERFEHLER):
         text = muster.sub(ersatz, text)
     return text
 
@@ -975,6 +986,7 @@ def _ausfuehren(befehl: list[str], timeout: float) -> bytes:
 def sprache_erkennen(k: Konfig, audio: bytes, mime: str) -> str:
     endung = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio/aac": ".aac", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mpeg": ".mp3"}
     suffix = endung.get(mime.split(";")[0].strip().lower(), ".bin")
+    englisch = ist_englisch(mime)
     with tempfile.TemporaryDirectory(prefix="imker-stt-") as tmp:
         roh = Path(tmp) / f"aufnahme{suffix}"
         roh.write_bytes(audio)
@@ -990,20 +1002,35 @@ def sprache_erkennen(k: Konfig, audio: bytes, mime: str) -> str:
         befehl = [teil.replace("{datei}", str(datei)) for teil in shlex.split(k.stt_cmd)]
         if "{datei}" not in k.stt_cmd:
             befehl.append(str(datei))
-        prompt = stt_prompt(k, befehl)
+        if englisch:
+            befehl = befehl_englisch(befehl)
+        prompt = stt_prompt(k, befehl, englisch)
         if prompt:
             befehl[1:1] = ["--prompt", prompt]
         aus = _ausfuehren(befehl, STT_TIMEOUT)
     zeilen = [z.strip() for z in aus.decode("utf-8", "replace").splitlines()]
     text = " ".join(z for z in zeilen if z and not z.startswith("[")).strip()
-    return hoerfehler_berichtigen(ohne_prompt(text, prompt))
+    return hoerfehler_berichtigen(ohne_prompt(text, prompt), englisch)
 
 
-def stt_prompt(k: Konfig, befehl: list[str]) -> str:
+def ist_englisch(mime: str) -> bool:
+    return any(teil.strip().lower() == "lang=en" for teil in mime.split(";")[1:])
+
+
+def befehl_englisch(befehl: list[str]) -> list[str]:
+    """„-l de“ (so richtet whisper-installieren.sh es ein) wird für diese Aufnahme zu „-l en“."""
+    aus = list(befehl)
+    for i, teil in enumerate(aus[:-1]):
+        if teil in ("-l", "--language") and aus[i + 1] == "de":
+            aus[i + 1] = "en"
+    return aus
+
+
+def stt_prompt(k: Konfig, befehl: list[str], englisch: bool = False) -> str:
     """Vokabular nur für whisper-cli und nur, wenn der Befehl nicht schon selbst eins mitgibt."""
     if not k.stt_prompt or not befehl or not Path(befehl[0]).name.startswith("whisper"):
         return ""
-    return "" if any(t in ("--prompt", "--carry-initial-prompt") for t in befehl) else k.stt_prompt
+    return "" if any(t in ("--prompt", "--carry-initial-prompt") for t in befehl) else STT_PROMPT_EN if englisch else k.stt_prompt
 
 
 def ohne_prompt(text: str, prompt: str) -> str:
@@ -1022,13 +1049,14 @@ def ohne_prompt(text: str, prompt: str) -> str:
 WOCHENTAGE = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 KI_ARTEN = {"janein", "zahl", "auswahl", "liste", "text", "datum"}
 KI_ID = re.compile(r"[^\s\x00-\x1f\x7f-\x9f\ud800-\udfff]{1,200}")
-KI_VOLK_IM_BELEG = re.compile(r"\b(?:volk|völker|voelker)\s+(?:nummer\s+|nr\.?\s*)?([0-9]+[a-z]?)\b", re.IGNORECASE)
+KI_VOLK_IM_BELEG = re.compile(r"\b(?:volk|völker|voelker|colony|colonies|hives?)\s+(?:nummer\s+|number\s+|nr\.?\s*|no\.?\s*)?([0-9]+[a-z]?)\b", re.IGNORECASE)
 # „alle außer Volk 3 und 5“: diese Völker sind ausgenommen, nicht gemeint. Zahlen mit Einheit dahinter
 # („außer Volk 3 5 Liter“) gehören nicht zur Liste.
-_KI_NR = r"[0-9]+[a-z]?\b(?!\s*(?:liter|l\b|kilo|kg|gramm|g\b|ml|milliliter|prozent|%|tage|wochen|milben|waben|rähmchen))"
+_KI_NR = r"[0-9]+[a-z]?\b(?!\s*(?:liter|l\b|kilo|kg|gramm|g\b|ml|milliliter|prozent|%|tage|wochen|milben|waben|rähmchen|lit(?:er|re)s?|kilos|pounds?|percent|days?|weeks?|mites?|frames?))"
 KI_VOLK_AUSSER = re.compile(
-    r"\b(?:außer|ausser|ohne|bis\s+auf)\s+(?:(?:dem|den|die)\s+)?(?:volk|völker|voelker)\s+(?:nummer\s+|nr\.?\s*)?"
-    rf"((?:{_KI_NR})(?:(?:\s*,\s*|\s+und\s+|\s+)(?:{_KI_NR}))*)", re.IGNORECASE)
+    r"\b(?:außer|ausser|ohne|bis\s+auf|except(?:\s+for)?|but|excluding|apart\s+from)\s+(?:(?:dem|den|die)\s+)?"
+    r"(?:volk|völker|voelker|colony|colonies|hives?)\s+(?:nummer\s+|number\s+|nr\.?\s*)?"
+    rf"((?:{_KI_NR})(?:(?:\s*,\s*|\s+und\s+|\s+and\s+|\s+)(?:{_KI_NR}))*)", re.IGNORECASE)
 KI_REGELN = "\n".join((
     "Du bist der Sprachassistent der Imker-App „HiveWhisper“. Ein Imker hat am Bienenstand eine Nachricht diktiert "
     "(Spracherkennung, Satzzeichen können fehlen). Zerlege sie in Einträge. Die App zeigt jeden Eintrag als Karte, "
@@ -1063,6 +1091,21 @@ KI_REGELN = "\n".join((
     "[] wenn keiner genannt ist). Den Eintrag trotzdem mit dem wahrscheinlichsten Wert füllen. Höchstens 2 Rückfragen, "
     "sonst rueckfragen [].",
 ))
+
+# Steht bei englischen Nachrichten ganz am Ende, damit der feste Teil davor im Zwischenspeicher der KI bleibt
+KI_ENGLISCH = "\n".join((
+    "Der Text ist englisch (die Regeln oben gelten genauso):",
+    "- colony, hive = Volk; nuc, split = Ableger; super = Honigraum; brood = Brut; capped, sealed = verdeckelt; eggs = Stifte; "
+    "queen cells = Weiselzellen; stores = Futter; mite drop, board = gemuell; sugar roll = puderzucker; alcohol wash = auswaschen; "
+    "oxalic acid = Oxalsäure; formic acid = Ameisensäure; trickled, dribbled = Träufeln; vaporised, sublimated = Verdampfen; dispenser, evaporator = Verdunster; "
+    "remind me = Aufgabe; except = außer.",
+    "- Auswahlwerte, Listenwerte und wirkstoff genau wie oben auf Deutsch.",
+    "- beleg und unklar wörtlich aus dem englischen Text. notiz, text, titel und frage auf Englisch, nicht übersetzen.",
+    "- Zahlen genau wie genannt, ml und g nie umrechnen. Nur bei Futter: Liter × 1,3 = kg (5 litres = 6,5).",
+))
+# Nur wenn Pfund vorkommen: steht die Umrechnung immer dabei, rechnet das Modell auch andere Mengen um
+KI_PFUND = "- pounds, lbs: × 0,45 = kg (10 pounds = 4,5)."
+KI_PFUND_IM_TEXT = re.compile(r"\b(?:pounds?|lbs?)\b", re.IGNORECASE)
 
 
 class KiUngueltig(Exception):
@@ -1196,6 +1239,8 @@ def _ki_systemprompt(fest: str, anfrage: dict, voelker: list[dict]) -> str:
     zeilen += [_volk_zeile(v, staende) for v in voelker]
     if len(voelker) < sum(v["aktiv"] for v in anfrage["voelker"]):
         zeilen.append("(gekürzt; die im Text genannten Völker stehen immer in der Liste)")
+    if anfrage.get("sprache") == "en":
+        zeilen += ["", KI_ENGLISCH, *([KI_PFUND] if KI_PFUND_IM_TEXT.search(anfrage["text"]) else [])]
     return "\n".join(zeilen)
 
 
@@ -1358,16 +1403,19 @@ def _ki_werte_als_schluessel(d: dict, felder) -> dict:
     return aus
 
 
-KI_WOCHENTAG_IM_BELEG = re.compile(r"\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?\b", re.IGNORECASE)
+KI_WOCHENTAG_IM_BELEG = re.compile(r"\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag"
+                                   r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b", re.IGNORECASE)
+WOCHENTAGE_EN = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
 def _ki_wochentag_berichtigen(datum: str, beleg: str, heute: dt.date) -> str:
     """„Montag“ meint den zuletzt vergangenen Montag. Nennt der Beleg genau einen Wochentag ohne „nächsten“ oder
     „vor(letzten)“ und passt das Datum des Modells nicht dazu (es verzählt sich gern um einen Tag), gilt dieser."""
     tage = {m.lower() for m in KI_WOCHENTAG_IM_BELEG.findall(beleg)}
-    if len(tage) != 1 or re.search(r"\b(nächst|naechst|kommend|vorletzt|vor\s+zwei|übernächst)", beleg, re.IGNORECASE):
+    if len(tage) != 1 or re.search(r"\b(nächst|naechst|kommend|vorletzt|vor\s+zwei|übernächst|next|coming|before\s+last|weeks?\s+ago)", beleg, re.IGNORECASE):
         return datum
-    soll = [w.lower() for w in WOCHENTAGE].index(tage.pop())
+    tag = tage.pop()
+    soll = WOCHENTAGE_EN.index(tag) if tag in WOCHENTAGE_EN else [w.lower() for w in WOCHENTAGE].index(tag)
     if dt.date.fromisoformat(datum).weekday() == soll:
         return datum
     return (heute - dt.timedelta(days=(heute.weekday() - soll) % 7)).isoformat()
@@ -1559,7 +1607,8 @@ def ki_anfrage_pruefen(a) -> dict:
     kontext = a.get("kontextVolk")
     if kontext is not None and kontext not in ids:
         ungueltig("kontextVolk steht nicht in voelker")
-    return {"text": text, "heute": a["heute"], "kontextVolk": kontext, "voelker": vs, "staende": ss}
+    return {"text": text, "heute": a["heute"], "kontextVolk": kontext, "voelker": vs, "staende": ss,
+            **({"sprache": "en"} if a.get("sprache") == "en" else {})}
 
 
 def ki_json_aus_text(inhalt: str) -> str:
@@ -1790,7 +1839,8 @@ def diktat_anfrage(d: dict, voelker: list[dict], staende: list[dict]) -> dict:
     nummer = lambda x: x if isinstance(x, str) else f"{x:g}" if isinstance(x, (int, float)) and not isinstance(x, bool) else ""  # noqa: E731
     heute = d.get("datum") if _ki_datum(d.get("datum"), dt.date(2000, 1, 1), dt.date(2100, 12, 31)) else dt.date.today().isoformat()
     return ki_anfrage_pruefen({
-        "text": hoerfehler_berichtigen(d["sprachtext"])[:KI_TEXT_MAX],
+        "text": hoerfehler_berichtigen(d["sprachtext"], d.get("sprache") == "en")[:KI_TEXT_MAX],
+        "sprache": d.get("sprache"),
         "heute": heute,
         "kontextVolk": kontext if any(v["id"] == kontext for v in vs) else None,
         "voelker": [{"id": v["id"], "nummer": nummer(v.get("nummer"))[:20], "name": v.get("name") if isinstance(v.get("name"), str) else None,

@@ -15,7 +15,7 @@ import {
 import {
   zustand, gehe, zurueck, betrieb, geraet, geraetSpeichern, heute, aktiveVoelker, beuteKachel, BEUTENFARBEN, nachNummer, mikroAnzeigen, kopfTitelSetzen, neuZeichnen, vetAnruf,
 } from './kern.js';
-import { parseBefehl } from './sprachbefehle.js';
+import { parseBefehl } from './englisch.js';
 import { sprachtextKuerzen } from './nachricht.js';
 import { zuhoeren, sprechen, signal, erkennungsquelle, zuhoerenErlaubt } from './sprache.js';
 import { volkAusSammelaufgaben, volkAufloesen } from './volkaktionen.js';

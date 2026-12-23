@@ -20,7 +20,7 @@ import java.util.ArrayList;
  *
  * Normalerweise erkennt Whisper auf dem eigenen Server die Sprache. Ist der Server nicht erreichbar,
  * nimmt die Web-App diese Erkennung (Einstellung „Automatisch“). Wenn das Handy es kann, läuft sie
- * ganz auf dem Gerät (Android 12+, Sprachpaket Deutsch), sonst über den Spracherkennungsdienst des Handys.
+ * ganz auf dem Gerät (Android 12+, Sprachpaket der App-Sprache), sonst über den Spracherkennungsdienst des Handys.
  *
  * Für die Web-App sieht das aus wie die Spracherkennung von Chrome: imker-app/js/android.js baut daraus
  * eine „SpeechRecognition“. Jede Erkennung ist ein Satz (eine Sitzung mit eigener Nummer); im Diktat startet
@@ -62,7 +62,7 @@ final class HandySprache implements RecognitionListener {
     }
 
     /** Startet eine Erkennung (nur im Haupt-Thread aufrufen). */
-    void starten(String id) {
+    void starten(String id, String ort) {
         // Im Diktat startet die Web-App nach jedem Satz neu – im Hintergrund darf das Mikrofon nicht wieder angehen
         if (imHintergrund) {
             melden(id, "fehler", "code", "aborted");
@@ -75,11 +75,11 @@ final class HandySprache implements RecognitionListener {
                 melden(id, "ende", null, null);
                 return;
             }
-            los(id);
+            los(id, ort);
         });
     }
 
-    private void los(String id) {
+    private void los(String id, String ort) {
         if (imHintergrund) { // Erlaubnis-Frage kam zurück, als die App schon weg war
             melden(id, "fehler", "code", "aborted");
             melden(id, "ende", null, null);
@@ -93,7 +93,7 @@ final class HandySprache implements RecognitionListener {
         erkenner.setRecognitionListener(this);
         Intent auftrag = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE")
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, ort)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);

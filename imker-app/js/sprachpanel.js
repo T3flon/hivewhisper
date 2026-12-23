@@ -8,8 +8,9 @@ import {
   gewichtPlausibel, GEWICHT_MIN, GEWICHT_MAX, wiegenErledigt, dezimalLesen, zahlEingabe, ARZNEIMITTEL, wirkstoffZuMittel, VOLK_STATUS,
   chargeFehlt, chargeAusSprache,
 } from './logik.js';
-import { parseBefehl, BEISPIELE, zahlenNormalisieren, notizLabel, nurImFormular, vorbereiten, BEHANDLUNGS_WORT, BEHANDELT_WORT, GEPLANT_WORT } from './sprachbefehle.js';
-import { nachrichtDeuten, endeAbtrennen, sprachtextKuerzen, rueckfrageAntwort, faulbrutImText } from './nachricht.js';
+import { parseBefehl, BEISPIELE, nachrichtDeuten, endeAbtrennen, rueckfrageAntwort, faulbrutImText, antwortKlein, sofortWort, zurDeutung } from './englisch.js';
+import { zahlenNormalisieren, notizLabel, nurImFormular, vorbereiten, BEHANDLUNGS_WORT, BEHANDELT_WORT, GEPLANT_WORT } from './sprachbefehle.js';
+import { sprachtextKuerzen } from './nachricht.js';
 import { zuhoeren, sprechen, signal, erkennungsquelle, zuhoerenErlaubt, piSpracheAbfragen, endeImText, whisperAufServer } from './sprache.js';
 import { sprachwarteLaden, aufnahmeAblegen, sprachNachrichten, sprachNachrichtLoeschen, sprachNachrichtNochmal, jetztSenden, sprachNachrichtAusleihen, sprachNachrichtZurueck, sprachNachrichtErledigt } from './sprachwarte.js';
 import { vibrieren } from './haptik.js';
@@ -68,7 +69,7 @@ const nachNummerIds = (ids) => ids.map((id) => hole('voelker', id)).filter(Boole
 
 // Volk aus einer gesprochenen Antwort („Volk 2“, „zwei“, „Berta“)
 function volkAusAntwort(antwort, voelker) {
-  const t = ` ${zahlenNormalisieren(String(antwort).toLowerCase()).replace(/[.,!?;:]/g, ' ').replace(/\s+/g, ' ')} `;
+  const t = ` ${zahlenNormalisieren(antwortKlein(antwort)).replace(/[.,!?;:]/g, ' ').replace(/\s+/g, ' ')} `;
   const nr = t.match(/ (\d+[a-z]?) /);
   if (nr) {
     const v = voelker.find((x) => String(x.nummer).toLowerCase() === nr[1]);
@@ -232,7 +233,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     eingabeEl, knopf('', null, { typ: 'submit', icon: 'weiter', label: 'Befehl ausführen' }));
   const beispiele = h('details.sprach-beispiele',
     h('summary.abschnitt-link', 'Beispiele für Sprachbefehle'),
-    h('div.stapel', { style: { marginTop: '10px' } }, ENGLISCH ? h('p.klein', 'Voice commands work in German only for now.') : null, BEISPIELE.map((b) => h('div.stapel',
+    h('div.stapel', { style: { marginTop: '10px' } }, BEISPIELE.map((b) => h('div.stapel',
       h('span.abschnitt-titel', b.gruppe),
       h('ul.beispiel-liste', b.saetze.map((s) => h('li', h('button', { type: 'button', onclick: () => { eingabeEl.value = s; verarbeiten(s); } }, trf`„${s}“`))))))));
 
@@ -514,7 +515,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
 
   // Nur mit ausdrücklichem Befehlswort – „Volk 1“ oder „Heute“ vor einer Pause sind der Anfang einer Nachricht
   function sofortBefehl(text) {
-    if (!/^(?:öffne|öffnen|zeige?|zeigen|gehe?|zurück|(?:starte?|beginne?|mache?) (?:den |einen )?(?:stand)?rundgang|(?:stand)?rundgang)(?=\s|$)/i.test(text.trim()) && !/^(?:qr|scan)/i.test(text.trim())) return false;
+    if (!/^(?:öffne|öffnen|zeige?|zeigen|gehe?|zurück|(?:starte?|beginne?|mache?) (?:den |einen )?(?:stand)?rundgang|(?:stand)?rundgang)(?=\s|$)/i.test(text.trim()) && !/^(?:qr|scan)/i.test(text.trim()) && !sofortWort(text)) return false;
     const r = parseBefehl(text, { voelker: alle('voelker'), heute: heute(), volkId, staende: alle('staende') });
     return ['navigiere', 'zurueck', 'scannen'].includes(r.aktion);
   }
@@ -542,7 +543,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     let r = nachrichtDeuten(text, optionen);
     // Reihe „je Volk“: „acht Milben in zwei Tagen“ gilt für das nächste Volk und dieselbe Art
     if (kontext && !['erfassen', 'aufgabe', 'navigiere', 'zurueck', 'ableger', 'mehrere', 'volkNeu'].includes(r.aktion)) {
-      const mitArt = parseBefehl(`${TYP_WORT[kontext.typ] || ''} ${text}`, optionen);
+      const mitArt = parseBefehl(`${tr(TYP_WORT[kontext.typ] || '')} ${text}`, optionen);
       if (mitArt.aktion === 'erfassen') r = mitArt;
     }
     // Der erkannte Wortlaut wird mit dem Eintrag gespeichert (sprachtext)
@@ -559,7 +560,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     eingabeEl.value = '';
     queueMicrotask(() => { if (status.dataset.zustand === 'verarbeitet') statusSetzen('fertig'); });
     // „Charge 4711“ ohne weiteren Inhalt: die offene Frage nach der Charge beantworten
-    const chargeWert = kontext ? null : chargeAusSprache(zahlenNormalisieren(vorbereiten(text)));
+    const chargeWert = kontext ? null : chargeAusSprache(zahlenNormalisieren(vorbereiten(zurDeutung(text))));
     const chargeOffen = chargeWert ? offeneChargeAufgaben().map((a) => [a, a.eintragIds.map((id) => hole('eintraege', id)).filter(chargeFehlt)]).filter(([, l]) => l.length) : [];
     if (chargeOffen.length) { chargeBeantworten(chargeWert, chargeOffen); return; }
     if (['navigiere', 'zurueck', 'aufgabe', 'erfassen'].includes(r.aktion) || (r.hinweis === 'volk-ohne-art' && r.volkIds && r.volkIds.length)) vibrieren(r.aktion === 'erfassen' && r.unbekannteVoelker && r.unbekannteVoelker.length ? 'lang' : 'kurz');
@@ -869,7 +870,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     beispiele.open = true;
     if (g.sprachausgabe) {
       nachVorlesen(satz, (antwort) => {
-        const a = antwort.toLowerCase();
+        const a = antwortKlein(antwort);
         if (NEIN.test(a)) verwerfen();
         else if (/notiz/.test(a)) alsNotiz();
         else if (/durchsicht/.test(a)) durchsicht();
@@ -930,7 +931,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     if (g.sprachausgabe) {
       const satz = trf`${def.titel} für ${volkListe(ids)}: ${vorleseListe(r)}. ${frage}${fuerAlle ? ' Oder für alle?' : ''}`;
       nachVorlesen(satz, (antwort) => {
-        const a = antwort.toLowerCase();
+        const a = antwortKlein(antwort);
         if (fuerAlle && /\balle\b|jede/.test(a)) fuerAlle();
         else if (/^(?:ja|jawohl|ok|okay|passt|genau|richtig|erst)\b/.test(a)) nurErstes();
         else if (/(ändern|bearbeiten|prüfen|formular)/.test(a)) insFormular(r, [erstes]);
@@ -975,7 +976,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       const eintragIds = ids('eintraege');
       const aufgabeIds = ids('aufgaben');
       const volk = volkId ? hole('voelker', volkId) : null;
-      const d = await speichere('diktate', { sprachtext: sprachtextKuerzen(sprachtext), datum: heute(), status: 'offen',
+      const d = await speichere('diktate', { sprachtext: sprachtextKuerzen(sprachtext), datum: heute(), status: 'offen', ...(ENGLISCH ? { sprache: 'en' } : {}),
         ...(volk ? { volkId: volk.id } : {}), ...(volk && volk.standId ? { standId: volk.standId } : {}),
         ...(eintragIds.length ? { eintragIds } : {}), ...(aufgabeIds.length ? { aufgabeIds } : {}), ...(formular ? { formular: true } : {}) });
       diktatId = d.id;
@@ -1009,7 +1010,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
       if (g.sprachausgabe) {
         // Freihand: auf „Volk 2“, „zwei“ oder einen Namen hören
         nachVorlesen(trf`${unbekannt ? trf`${unbekannt} ` : ''}${def.titel}. ${unbekannt ? 'Anlegen oder welches Volk?' : 'Für welches Volk?'}`, (antwort) => {
-          const a = antwort.toLowerCase();
+          const a = antwortKlein(antwort);
           const v = volkAusAntwort(antwort, voelker);
           if (NEIN.test(a)) verwerfen();
           else if (unbekannt && /\b(?:anlegen|neu|ja)\b/.test(a)) unbekannteAnlegen(r, []);
@@ -1142,7 +1143,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   // Freihand: „Wie viele Tage lag die Windel?“
   function tageFragen(satz, mitTagen, beiAendern) {
     nachVorlesen(trf`${satz} Wie viele Tage lag die Windel?`, (antwort) => {
-      const a = antwort.toLowerCase();
+      const a = antwortKlein(antwort);
       const nur = zahlenNormalisieren(a).match(/^\s*(\d+)\s*(?:tage?n?)?\s*$/);
       const tage = nur ? Number(nur[1]) : parseBefehl(antwort, { formular: 'varroa' }).felder?.tage;
       if (tage > 0) mitTagen(tage);

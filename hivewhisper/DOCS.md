@@ -75,7 +75,7 @@ found → Add**. Anyone with access to your Home Assistant can see what is shown
 
 ### Options
 
-- **Speech recognition:** German only. `disabled`, `base` (fast) or `small` (more accurate, slower).
+- **Speech recognition:** English and German, following the language of the app. `disabled`, `base` (fast) or `small` (more accurate, slower).
 - **Allow only these devices:** Tailscale addresses, IPv4 and IPv6 for each device. Empty = every device in your network.
 - **Show the access key:** only needed when a device asks for the key. Turn it off again afterwards.
 

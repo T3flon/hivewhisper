@@ -752,7 +752,7 @@ const fmtZahl = (x) => String(x).replace('.', ',');
 export function messwerteJeVolk(abschnitte, voelker) {
   const nummer = (id) => (voelker.find((v) => v.id === id) || {}).nummer || '?';
   return abschnitte.flatMap((a) => {
-    const jeVolk = / (?:je|jeweils|jedes|pro volk)\b/i.test(` ${a.text} `);
+    const jeVolk = / (?:je|jeweils|jedes|pro volk|each|apiece|per (?:colony|hive))\b/i.test(` ${a.text} `);
     const mess = a.volkIds.length > 1 && !jeVolk ? a.eintraege.filter((e) => MESSWERT[e.typ] && e.felder[MESSWERT[e.typ]] !== undefined) : [];
     if (!mess.length) return [a];
     const nrn = a.volkIds.map(nummer);

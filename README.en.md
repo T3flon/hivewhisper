@@ -7,13 +7,14 @@ by voice, even offline at the apiary. It runs on your own small server at home; 
 
 The app follows your browser's language and can be switched under **More → Settings → Display**.
 
-> **What is not in English yet:** voice commands and the AI on the server only understand **German**. The server
-> scripts, some server messages, a few texts of the Android wrapper and the detailed guides are in German too.
+> **What is not in English yet:** the server scripts, some server messages, a few texts of the Android wrapper and
+> the detailed guides are in German. Voice commands understand everyday beekeeping English; what the app does not
+> recognise stays visible as a note.
 
 ## What the app can do
 
 - **A record for every colony** with inspections, weight, queen, feeding, harvest and tasks
-- **Speak instead of typing** (German only for now)
+- **Speak instead of typing**
 - **Varroa traffic light** with recommendations, and a **treatment register** for veterinary medicines (print and CSV)
 - **Apiary rounds**, splits, moving colonies, QR labels for the hives, weather per apiary (optional)
 - **Sync** between phone and PC, and a **backup** every night
@@ -34,7 +35,7 @@ Then open `http://localhost:8000` and tap **“View sample data”**. The data s
 ## The easiest way: as an app in Home Assistant
 
 For Home Assistant OS on a Raspberry Pi or mini PC (64-bit). The app includes the server, encrypted access through
-[Tailscale](https://tailscale.com) and optional speech recognition (German). No terminal needed.
+[Tailscale](https://tailscale.com) and optional speech recognition (English and German). No terminal needed.
 
 1. Add the repository: [![Add the repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FT3flon%2Fhivewhisper)
 2. Install **HiveWhisper**, start it and open it from the sidebar. The page guides you through the rest.
@@ -95,8 +96,8 @@ exposing the server to the internet.
 
 | What | Command or guide (German) | Good to know |
 |---|---|---|
-| Speech recognition on the server | `sudo ./pi-server/whisper-installieren.sh small` | German only; recordings do not leave your network |
-| AI for longer messages | `sudo ./pi-server/ki-installieren.sh` | German only; mini PC with 16 GB of memory, too slow on a Raspberry Pi |
+| Speech recognition on the server | `sudo ./pi-server/whisper-installieren.sh small` | English and German; recordings do not leave your network |
+| AI for longer messages | `sudo ./pi-server/ki-installieren.sh` | English and German; mini PC with 16 GB of memory, too slow on a Raspberry Pi |
 | Android app with reminders and widget | [`android-app/README.md`](android-app/README.md) | You build it yourself; it contains your server's address |
 | Sensors in Home Assistant | [`pi-server/README.md`](pi-server/README.md), “Home Assistant” | Only displays data, changes nothing |
 

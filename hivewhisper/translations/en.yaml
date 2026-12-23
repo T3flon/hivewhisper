@@ -2,7 +2,7 @@ configuration:
   speech_recognition:
     name: Speech recognition on this machine
     description: >-
-      German only. disabled = off, base = fast (150 MB), small = more accurate but slower (470 MB, needs about 1 GB of
+      English and German. disabled = off, base = fast (150 MB), small = more accurate but slower (470 MB, needs about 1 GB of
       memory). The model is downloaded once at the next start.
   allowed_devices:
     name: Allow only these devices

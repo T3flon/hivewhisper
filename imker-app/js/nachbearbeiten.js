@@ -11,7 +11,7 @@ import { h, icon, knopf, toast, eingabe } from './ui.js';
 import { alle, hole, speichere, loesche, wiederherstellen } from './db.js';
 import { formatDatum, formatZahl, volkBezeichnung, dezimalLesen } from './logik.js';
 import { TYPEN } from './formulare.js';
-import { faulbrutImText } from './nachricht.js';
+import { faulbrutImText } from './englisch.js';
 import { kiSchemaLaden, kiAntwortPruefen, kiZuErgebnis, kiVergleichen, kiLabels } from './ki.js';
 import { eintragSpeichern } from './sprachspeichern.js';
 import { chargeAufgabenAnlegen } from './charge.js';

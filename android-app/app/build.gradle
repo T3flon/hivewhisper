@@ -26,8 +26,8 @@ android {
         minSdk = 30          // Android 11 und neuer
         targetSdk = 36
         // Version der Hülle – unabhängig von der Version der Web-App (die kommt vom Server)
-        versionCode = 9
-        versionName = '1.7.1'
+        versionCode = 10
+        versionName = '1.8.0'
         buildConfigField 'String', 'IMKER_URL', "\"${imkerUrl}\""
         // Für QR-Codes (AndroidManifest.xml): Rechner und Port der Server-Adresse
         def adresse = new URI(imkerUrl)

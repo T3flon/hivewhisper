@@ -136,7 +136,14 @@ final class AppBruecke {
     /** Startet eine Erkennung; id ordnet die Ereignisse „hivewhisper-sprache“ zu. */
     @JavascriptInterface
     public void spracheStarten(String id) {
-        activity.runOnUiThread(() -> sprache.starten(id));
+        spracheStartenIn(id, "de-DE");
+    }
+
+    /** Wie spracheStarten, in der Sprache der App („de-DE“ oder „en-GB“). */
+    @JavascriptInterface
+    public void spracheStartenIn(String id, String ort) {
+        String erkannt = "en-GB".equals(ort) ? ort : "de-DE";
+        activity.runOnUiThread(() -> sprache.starten(id, erkannt));
     }
 
     @JavascriptInterface

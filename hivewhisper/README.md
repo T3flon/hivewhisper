@@ -4,6 +4,6 @@ Digitale Stockkarte für Imkerinnen und Imker: bringt den kompletten Server mit,
 über Tailscale und auf Wunsch Spracherkennung auf dem eigenen Rechner.
 
 *The digital hive record for beekeepers: the full server, encrypted access from your phone through Tailscale, and
-optional on-device speech recognition (German).*
+optional on-device speech recognition (English and German).*
 
 Einrichtung / setup: [DOCS.md](DOCS.md)
