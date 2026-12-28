@@ -178,6 +178,123 @@ async function lauf(p) {
     }
     p.gleich((await s.idb('eintraege')).filter((e) => !e.geloescht && e.deutung === 'ki').length, 0, 'nichts selbst geändert');
   });
+
+  // Wunsch 25.12.2026: fünf, sechs Nachrichten hintereinander am Stand – jede geht zur KI, älteste zuerst, ohne „Bearbeiten“
+  const SAETZE = ['Volk 1 wiegt 31 Kilo', 'Volk 2 wiegt 32 Kilo', 'Volk 1 zwei Waben Brut, Königin gesehen', 'Volk 2 mit 3 Kilo Sirup gefüttert', 'Öffne Volk 1', 'Volk 1 Streichholzprobe positiv'];
+  let gesprochenNr = 0;
+  const REIHE = { status: { ...HINTERGRUND.status, sprache: true }, sprache: () => ({ ok: true, text: SAETZE[gesprochenNr++] || 'zu viel' }), spracheMs: 300 };
+  await p.fall('Sechs Aufnahmen hintereinander: alle sofort bei der KI, in Reihenfolge; übernehmen, selbst speichern, verwerfen', { api: REIHE }, async (s) => {
+    await s.appLaden({ sync: true });
+    await s.page.locator('#mikro').click();
+    await s.page.locator(BLATT).waitFor();
+    const mikro = s.page.locator('#sprach-wurzel .sprach-mikro');
+    for (let i = 0; i < SAETZE.length; i += 1) {
+      if (i) await mikro.click();
+      await s.bis(async () => (await s.page.locator('#sprach-wurzel .sprach-status').getAttribute('data-zustand')) === 'hoert', 3000);
+      await s.ruhe(400);
+      await mikro.click();
+      await s.bis(async () => (await s.page.locator('#sprach-wurzel .sprach-status').getAttribute('data-zustand')) === 'bereit', 3000);
+    }
+    await s.bis(async () => (await s.page.locator('#sprach-wurzel .sprach-warte-eintrag[data-zustand="erkannt"]').count()) === SAETZE.length, 12000);
+    const reihe = async () => (await s.idb('diktate')).filter((d) => !d.geloescht).sort((a, b) => a.erstellt - b.erstellt);
+    const ds = await s.bis(async () => { const l = await reihe(); return l.length >= 5 ? l : null; }, 4000) || await reihe();
+    p.gleich(ds.map((d) => d.sprachtext).join(' | '), SAETZE.filter((x) => x !== 'Öffne Volk 1').join(' | '), 'jede Nachricht hat ein Diktat, Reihenfolge der Aufnahme; nur der Befehl „Öffne …“ nicht');
+    p.ok(ds.every((d) => d.status === 'offen' && d.nachrichtId && !d.eintragIds), 'alle „offen“, nichts gespeichert');
+    const gesendet = () => new Set(s.anfragenAn('/api/sync').flatMap((a) => ((a.daten || {}).aenderungen || []).filter((x) => x.sammlung === 'diktate').map((x) => x.datensatz.id)));
+    p.ok(await s.bis(async () => gesendet().size === 5, 6000), 'alle fünf an den Server geschickt', String(gesendet().size));
+    await s.page.locator('#sprach-wurzel .sprach-kopf button[aria-label="Schließen"]').click();
+    await s.gehe('/aufgaben');
+    p.gleich(await s.page.locator('main [data-ki="offen"]').count(), 5, 'unter Aufgaben: „Die KI bearbeitet sie noch“');
+
+    // Der Server hat gedeutet
+    await s.page.evaluate(async () => {
+      const db = await import(new URL('js/db.js', document.baseURI).href);
+      const id = (n) => db.alle('voelker').find((v) => String(v.nummer) === n).id;
+      const ki = [[['gewicht', { kg: 31 }, '1']], [['gewicht', { kg: 32 }, '2']], [['durchsicht', { koeniginGesehen: true, brutwaben: 2 }, '1']], [], [['durchsicht', { krankheit: ['faulbrut_verdacht'] }, '1']]];
+      const l = db.alle('diktate').sort((a, b) => a.erstellt - b.erstellt);
+      for (let i = 0; i < l.length; i += 1) {
+        await db.speichere('diktate', { ...l[i], status: 'gedeutet', ki: { modell: 'Test-KI', gruendlich: true, unklar: [], rueckfragen: [],
+          eintraege: ki[i].map(([typ, felder, n]) => ({ beleg: l[i].sprachtext, typ, volkIds: [id(n)], datum: null, felder })) } });
+      }
+    });
+    await s.page.reload();
+    await s.page.waitForTimeout(4500);
+    p.gleich((await reihe()).filter((d) => d.status === 'gedeutet').length, 5, 'ohne Bestätigung bleibt alles stehen (auch „KI erkennt nichts“)');
+    p.gleich((await s.idb('eintraege')).filter((e) => e.sprachtext && SAETZE.includes(e.sprachtext)).length, 0, 'nichts von selbst gespeichert');
+    await s.gehe('/aufgaben');
+    await s.page.locator('main').getByRole('button', { name: 'KI-Vorschlag ansehen' }).first().waitFor();
+    await s.foto('aufgaben-ki-vorschlag');
+    await s.page.locator('main').getByRole('button', { name: 'KI-Vorschlag ansehen' }).first().click();
+    const karte = (t) => s.page.locator('main .karte', { hasText: t });
+    await karte(SAETZE[0]).waitFor();
+    await s.foto('nachbearbeiten-ungespeichert');
+    p.passt(await karte(SAETZE[0]).innerText(), /Noch nichts gespeichert[\s\S]*31/, 'Vorschlag, noch nichts gespeichert');
+    p.gleich(await karte(SAETZE[5]).getByRole('button', { name: 'Vorschlag übernehmen' }).count(), 0, 'Faulbrut-Verdacht: kein Übernehmen');
+    p.gleich(await karte(SAETZE[3]).getByRole('button', { name: 'Vorschlag übernehmen' }).count(), 0, 'nichts erkannt: kein Übernehmen');
+    // Übernehmen
+    await karte(SAETZE[0]).getByRole('button', { name: 'Vorschlag übernehmen' }).click();
+    await s.toast(/übernommen/);
+    const lebend = async () => (await s.idb('eintraege')).filter((e) => !e.geloescht);
+    p.gleich((await lebend()).filter((e) => e.typ === 'gewicht' && e.kg === 31 && e.deutung === 'ki').length, 1, 'einmal gespeichert');
+    const offeneNachrichten = () => s.page.evaluate(async () => (await import(new URL('js/sprachwarte.js', document.baseURI).href)).sprachNachrichten().map((n) => n.text));
+    p.ok(await s.bis(async () => !(await offeneNachrichten()).includes(SAETZE[0]), 3000), 'Sprachnachricht erledigt');
+    // Selbst bearbeiten und speichern: kein doppelter Eintrag, das Diktat gehört dazu
+    await karte(SAETZE[1]).getByRole('button', { name: 'Selbst bearbeiten' }).click();
+    await s.page.locator(SPEICHERN).click();
+    const d2 = await s.bis(async () => (await reihe()).find((d) => d.sprachtext === SAETZE[1] && d.eintragIds), 3000);
+    p.ok(d2, 'Diktat mit dem gespeicherten Eintrag verbunden');
+    p.ok(await s.bis(async () => (await reihe()).find((d) => d.id === d2.id).ergebnis === 'bestaetigt', 14000), 'KI sieht es genauso: von selbst erledigt');
+    p.gleich((await lebend()).filter((e) => e.typ === 'gewicht' && e.kg === 32 && e.sprachtext === SAETZE[1]).length, 1, 'nicht doppelt gespeichert');
+    // Verwerfen
+    await s.gehe('/nachbearbeiten');
+    await karte(SAETZE[3]).getByRole('button', { name: 'Verwerfen' }).click();
+    await s.page.locator('#dialog-wurzel button', { hasText: /^Löschen$/ }).click();
+    p.ok(await s.bis(async () => !(await reihe()).some((d) => d.sprachtext === SAETZE[3]) && !(await offeneNachrichten()).includes(SAETZE[3]), 3000), 'verworfen: Nachricht und Diktat weg');
+  });
+
+  await p.fall('Aufnahme von gestern gilt für gestern; Reihe „je Volk“ und neu Eingetipptes werden nicht doppelt angeboten', { api: { ...HINTERGRUND } }, async (s) => {
+    await s.appLaden({ sync: true });
+    // Erkannte Nachrichten direkt in die Ablage (wie nach dem Hochladen durch Android)
+    const texte = ['Volk 1 wiegt 33 Kilo', 'Volk 1 und 2 Durchsicht, Königin gesehen', 'Volk 2 wiegt 35 Kilo'];
+    await s.page.evaluate(async (texte) => {
+      const db = await new Promise((ok, nein) => { const r = indexedDB.open('imker-sprachnachrichten', 1); r.onsuccess = () => ok(r.result); r.onerror = () => nein(r.error); });
+      const tx = db.transaction('nachrichten', 'readwrite');
+      texte.forEach((text, i) => tx.objectStore('nachrichten').put({ id: `sn-t${i}`, zeit: Date.now() - 24 * 3600 * 1000 + i * 1000, blob: null, volkId: null, zustand: 'erkannt', text, fehler: '' }));
+      await new Promise((ok) => { tx.oncomplete = ok; });
+      db.close();
+    }, texte);
+    await s.page.reload();
+    const gestern = await s.page.evaluate(async () => (await import(new URL('js/logik.js', document.baseURI).href)).isoDatum(new Date(Date.now() - 24 * 3600 * 1000)));
+    const holen = async () => (await s.idb('diktate')).filter((d) => !d.geloescht).sort((a, b) => a.erstellt - b.erstellt);
+    const ds = await s.bis(async () => { const l = await holen(); return l.length === 3 ? l : null; }, 4000);
+    p.ok(ds && ds.every((d) => d.datum === gestern), 'schon wartende Nachrichten bekommen ihr Diktat, mit dem Tag der Aufnahme');
+    await s.gehe('/aufgaben');
+    const bearbeiten = async (t) => { await s.page.locator('main .sprach-warte-eintrag', { hasText: t }).locator('button', { hasText: /^Bearbeiten$/ }).click(); await s.page.locator(BLATT).waitFor(); };
+    await bearbeiten(texte[0]);
+    await s.page.locator(SPEICHERN).click();
+    const e = await s.bis(async () => (await s.idb('eintraege')).find((x) => x.typ === 'gewicht' && x.kg === 33 && x.sprachtext === texte[0]), 3000);
+    p.gleich(e && e.datum, gestern, 'Eintrag am Tag der Aufnahme');
+    // Neu eingetippt statt übernommen
+    await s.gehe('/aufgaben');
+    await bearbeiten(texte[2]);
+    await s.page.locator('#sprach-wurzel .tipp-zeile input').fill('Volk 2 wiegt 36 Kilo');
+    await s.page.locator('#sprach-wurzel .tipp-zeile button[type="submit"]').click();
+    await s.bis(async () => /36/.test(await s.text(ERGEBNIS)), 3000);
+    await s.page.locator(SPEICHERN).click();
+    const d = await s.bis(async () => (await holen()).find((x) => x.sprachtext === texte[2] && x.eintragIds), 3000);
+    p.ok(d && d.formular === true, 'neu eingetippt: Diktat verbunden, „Übernehmen“ gesperrt');
+    // Mehrere Völker
+    await s.gehe('/aufgaben');
+    await bearbeiten(texte[1]);
+    const erst = s.page.locator(`${ERGEBNIS} .chip`, { hasText: /^Erst Volk/ });
+    p.ok(await s.bis(async () => (await erst.count()) > 0, 3000), 'Frage „Erst Volk 1“');
+    if (await erst.count()) {
+      await erst.click();
+      await s.page.locator(SPEICHERN).click();
+      const r = await s.bis(async () => (await holen()).find((x) => x.sprachtext === texte[1] && x.eintragIds), 3000);
+      p.ok(r && r.formular === true, 'Reihe „je Volk“: geht zur KI, „Übernehmen“ gesperrt');
+    }
+  });
 }
 
 module.exports = lauf;

@@ -2,6 +2,18 @@
 
 // Feste Texte
 export const TEXTE = {
+  "Die KI hat deine Sprachnachrichten gedeutet – Vorschläge und Rückfragen prüfen.": "The AI has interpreted your voice messages – check suggestions and questions.",
+  "Die KI bearbeitet sie noch, älteste Aufnahme zuerst.": "The AI is still working on them, oldest recording first.",
+  "Der Vorschlag der KI ist fertig.": "The AI's suggestion is ready.",
+  "Die KI konnte sie nicht deuten – bitte selbst bearbeiten.": "The AI could not interpret it – please edit it yourself.",
+  "KI-Vorschlag ansehen": "View AI suggestion",
+  "einem Arzneimittel": "a medicine",
+  "Selbst bearbeiten": "Edit yourself",
+  "Die KI konnte diese Nachricht nicht deuten. Gespeichert ist noch nichts.": "The AI could not interpret this message. Nothing has been saved yet.",
+  "Die KI hat hier keinen Eintrag erkannt. Bitte selbst bearbeiten oder verwerfen.": "The AI found no entry here. Please edit it yourself or discard it.",
+  "Noch nichts gespeichert.": "Nothing saved yet.",
+  " Erst „Vorschlag übernehmen“ trägt es ein.": " Only “Accept suggestion” records it.",
+  "Was du am Stand gesprochen hast, hat die KI auf dem Server gedeutet. Hier stehen die Diktate mit Rückfragen oder Abweichungen – und darunter, was die KI berichtigt hat. Sprachnachrichten, die du noch nicht bearbeitet hast, trägt erst „Vorschlag übernehmen“ ein.": "The AI on the server has interpreted what you said at the apiary. Here are the dictations with questions or differences – and below them what the AI corrected. Voice messages you have not edited yet are only recorded with “Accept suggestion”.",
   "Nachschaffung": "Emergency queen",
   "Ableger": "Split",
   " und ": " and ",
@@ -1638,6 +1650,10 @@ export const TEXTE = {
 
 // Texte mit Werten
 export const VORLAGEN = {
+  "Los {0}": "Lot {0}",
+  "{0}: Laut Stockkarte ist der Honigraum aufgesetzt. In der Packungsbeilage prüfen, ob das Mittel dann erlaubt ist.": "{0}: According to the hive record the honey super is on. Check the package leaflet whether the product is allowed then.",
+  "Wartezeit läuft noch bis {0}: Volk am {1} mit {2} behandelt.": "Withdrawal period runs until {0}: colony treated on {1} with {2}.",
+  "Volk am {0} mit {1} behandelt. In der Packungsbeilage prüfen, ob dieser Honig geerntet werden darf.": "Colony treated on {0} with {1}. Check the package leaflet whether this honey may be harvested.",
   "Königin {0}in den Ableger Volk {1} umgesetzt – das Volk zieht eine neue Königin nach": "Queen {0}moved to split colony {1} – this colony is raising a new queen",
   "Volk {0}": "Colony {0}",
   "Die Königin{0} zieht in den Ableger, das Muttervolk zieht eine neue nach. Sie bleibt in seiner Königinnen-Chronik vermerkt.": "The queen{0} moves to the split; the parent colony raises a new one. She stays on record in its queen history.",

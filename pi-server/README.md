@@ -351,7 +351,8 @@ erst dann `LLAMA_VERSION`/`LLAMA_COMMIT` im Skript ändern. Startet `imker-ki` n
 Am Stand speichert die App sofort, was ihre Regeln erkennen, und legt zu jeder gesprochenen Nachricht ein
 **Diktat** an (Sammlung `diktate`: Wortlaut, Tag, Volk, verknüpfte Einträge, `status: "offen"`). Es kommt mit
 dem normalen Abgleich auf den Server. Dort deutet ein Hintergrund-Faden die offenen Diktate nacheinander
-**gründlich**: mit Denkphase des Modells (`enable_thinking`, ohne Grammatik, bis `KI_DENKEN_TOKENS`), gelingt
+in der Reihenfolge der Aufnahme. Seit 1.26.0 schnell (ohne Denkphase, im Mittel gut 20 s); mit
+`IMKER_KI_GRUENDLICH=1` in `imker.env` **gründlich** (etwa 5 min): mit Denkphase des Modells (`enable_thinking`, ohne Grammatik, bis `KI_DENKEN_TOKENS`), gelingt
 das nicht, wie gewohnt mit Grammatik. Das Ergebnis wird wie bei `/api/deuten` geprüft und zurückgeschrieben
 (`status: "gedeutet"`, `ki: {eintraege, unklar, rueckfragen, gruendlich, modell, dauerMs, am}`), nach drei
 Fehlversuchen `status: "fehler"`. Hat sich das Diktat inzwischen geändert, wird das Ergebnis verworfen.

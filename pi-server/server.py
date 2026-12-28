@@ -24,7 +24,8 @@ Konfiguration über Umgebungsvariablen (siehe /etc/imker-app/imker.env):
   IMKER_KI_URL           llama-server für die KI-Deutung, nur http://127.0.0.1:<port> oder http://[::1]:<port>
   IMKER_KI_MODELL        Anzeigename des Modells, IMKER_KI_TIMEOUT Sekunden je Deutung (Standard 90, höchstens 95)
   IMKER_KI_KONTEXT       Kontextgröße des Modells in Token (Standard 8192, wie --ctx-size des llama-server)
-  IMKER_KI_HINTERGRUND   Diktate im Hintergrund gründlich deuten (Standard 1 = an, 0 = aus)
+  IMKER_KI_HINTERGRUND   Diktate im Hintergrund deuten (Standard 1 = an, 0 = aus)
+  IMKER_KI_GRUENDLICH    Diktate mit Denkphase deuten: etwa 5 Minuten statt 25 Sekunden je Diktat (Standard 0 = schnell)
   IMKER_KI_HINTERGRUND_TIMEOUT  Sekunden je Diktat im Hintergrund (Standard 900, 60–3600)
   IMKER_KI_SCHLUESSEL_FILE  Datei mit dem API-Schlüssel des llama-server (ki-installieren.sh, per LoadCredential)
   IMKER_NAME             Anzeigename (Standard: Imker-Server)
@@ -225,6 +226,7 @@ class Konfig:
         self.backup_behalten = int(e.get("IMKER_BACKUP_BEHALTEN", "30"))
         self.stt_cmd = e.get("IMKER_STT_CMD", "").strip()
         # Diktate im Hintergrund gründlich deuten (Standard: an, sobald eine KI eingerichtet ist)
+        self.ki_gruendlich = e.get("IMKER_KI_GRUENDLICH", "0").strip().lower() in ("1", "ja", "an", "true")
         self.ki_hintergrund = e.get("IMKER_KI_HINTERGRUND", "1").strip().lower() not in ("0", "nein", "aus", "false")
         try:
             self.ki_hintergrund_timeout = min(3600.0, max(60.0, float(e.get("IMKER_KI_HINTERGRUND_TIMEOUT", KI_HINTERGRUND_TIMEOUT))))
@@ -1818,7 +1820,7 @@ class Ki:
 # Diktate im Hintergrund deuten
 # ---------------------------------------------------------------------------
 # Die App legt zu jeder Sprachnachricht ein Diktat an (Sammlung diktate, status "offen") und speichert sofort,
-# was ihre Regeln erkennen. Der Server deutet die Diktate hier nacheinander gründlich (mit Denkphase) und
+# was ihre Regeln erkennen. Der Server deutet die Diktate hier nacheinander (gründlich, also mit Denkphase, nur mit IMKER_KI_GRUENDLICH=1) und
 # schreibt das Ergebnis zurück (status "gedeutet", ki: {...}); der Imker prüft es später in der App unter
 # „Nachbearbeiten“. Die Spracherkennung hat Vorrang: läuft Whisper, wird die Deutung abgebrochen und später neu begonnen.
 
@@ -1854,6 +1856,7 @@ class Nachdeuter:
     def __init__(self, k: Konfig, db: Datenbank, ki: Ki):
         self.db, self.ki, self.timeout = db, ki, k.ki_hintergrund_timeout
         self.an = bool(ki.an and k.ki_hintergrund)
+        self.gruendlich = k.ki_gruendlich
         self.wach = threading.Event()
         self.lock = threading.Lock()
         self._abbruch: socket.socket | None = None
@@ -1925,7 +1928,7 @@ class Nachdeuter:
                 return False
             self._abbruch, self.laeuft = b, True
         try:
-            ergebnis = self.ki.deuten(anfrage, a, gruendlich=True, timeout=self.timeout)
+            ergebnis = self.ki.deuten(anfrage, a, gruendlich=self.gruendlich, timeout=self.timeout)
         except KiAbgebrochen:
             log.info("Diktat %s: Deutung unterbrochen (Spracherkennung hat Vorrang), später neu", d["id"][:8])
             return False
@@ -2819,7 +2822,7 @@ def main(argv: list[str] | None = None) -> int:
     httpd.nachdeuter.starten()
     httpd.auftraege.starten()
     if httpd.nachdeuter.an:
-        log.info("Diktate werden im Hintergrund gründlich gedeutet (höchstens %g s je Diktat)", httpd.nachdeuter.timeout)
+        log.info("Diktate werden im Hintergrund %s gedeutet (höchstens %g s je Diktat)", "gründlich" if httpd.nachdeuter.gruendlich else "schnell", httpd.nachdeuter.timeout)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

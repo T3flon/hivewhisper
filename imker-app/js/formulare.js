@@ -11,6 +11,7 @@ import {
   naechsteVolkNummer, volkBezeichnung, formatZahl, imZeitraum, dezimalLesen, zahlEingabe, standAm,
   BRUTBILD, KRANKHEITSZEICHEN, faulbrutVerdacht, vereinigtBeiFaulbrut, VEREINIGEN_GESPERRT,
   GEWICHT_MIN, GEWICHT_MAX, gewichtPlausibel, letzteWaegung, gewichtAenderungText, wiegenErledigt,
+  ernteNachBehandlung, honigraumBeiBehandlung,
 } from './logik.js';
 import {
   zustand, gehe, zurueck, betrieb, geraet, geraetSpeichern, heute, aktiveVoelker, beuteKachel, BEUTENFARBEN, nachNummer, mikroAnzeigen, kopfTitelSetzen, neuZeichnen, vetAnruf,
@@ -270,6 +271,23 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
   const entwurfWeg = () => { if (entwurfRoute) { entwurfLoeschen(sitzungsSpeicher(), entwurfRoute); entwurfErledigt = true; } };
   // Vorbelegungen, die vom gewählten Volk abhängen
   const volkAuffrischen = [];
+
+  // Hinweis, der von Datum und gewählten Völkern abhängt: text(Einträge des Volkes, Datum, Volk) → Text oder null
+  const honigHinweis = (text) => {
+    const p = h('p');
+    const el = h('div.hinweis.hinweis-achtung', { hidden: true, 'aria-live': 'polite', 'data-hinweis': 'honig' }, icon('warnung', 20), p);
+    const pruefen = () => {
+      const zeilen = gewaehlteIds().map((id) => text(alle('eintraege').filter((e) => e.volkId === id), datumEl.value, hole('voelker', id))).filter(Boolean);
+      el.hidden = !zeilen.length;
+      p.textContent = tr(zeilen.join(' '));
+    };
+    for (const art of ['change', 'input']) datumEl.addEventListener(art, pruefen);
+    // Auch „alle am Stand“ und Diktat ändern die Völkerwahl: danach rechnen
+    wannGruppe.addEventListener('click', () => setTimeout(pruefen));
+    wannGruppe.addEventListener('change', () => setTimeout(pruefen));
+    pruefen();
+    return el;
+  };
 
   // ---------------- Durchsicht ----------------
   if (typ === 'durchsicht') {
@@ -540,6 +558,8 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
       h('div.feld', h('span.feld-label', 'Vorlage'), vorlagen, h('p.feld-hinweis', 'Füllt Wirkstoff, Anwendung, Einheit und Wartezeit aus; Charge und Bezugsquelle wie zuletzt.')),
       feld('Arzneimittel', h('div', mittel, datalist)),
       behandlungsHinweis({ felder: { mittel, wirkstoff, anwendung, datum: datumEl }, volkIds: gewaehlteIds, beobachten: [volkWahl] }),
+      honigHinweis((ev, datum, v) => (honigraumBeiBehandlung(ev, datum)
+        ? trf`${volkBezeichnung(v)}: Laut Stockkarte ist der Honigraum aufgesetzt. In der Packungsbeilage prüfen, ob das Mittel dann erlaubt ist.` : null)),
       h('div.feld-paar', feld('Wirkstoff', wirkstoff), feld('Anwendung', anwendung)),
       h('div.feld-paar', feld('Menge je Volk', menge), feld('Einheit', einheit)),
       h('div.feld-paar', feld('Chargen-Nr.', charge), feld('Behandlung bis', bis)),
@@ -593,6 +613,14 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     const los = modell.reg('los', eingabe('los', d.los, { placeholder: 'z. B. L-2026-03' }));
     const ab = modell.reg('honigraumAb', h('input', { type: 'checkbox', checked: Boolean(d.honigraumAb) }), 'haken');
     teile.push(gruppe('Ernte',
+      honigHinweis((ev, datum) => {
+        const b = ernteNachBehandlung(ev, datum);
+        if (!b) return null;
+        const mittel = b.eintrag.mittel || b.eintrag.wirkstoff || 'einem Arzneimittel';
+        const am = formatDatum(b.eintrag.datum);
+        return b.grund === 'wartezeit' ? trf`Wartezeit läuft noch bis ${formatDatum(b.frei)}: Volk am ${am} mit ${mittel} behandelt.`
+          : trf`Volk am ${am} mit ${mittel} behandelt. In der Packungsbeilage prüfen, ob dieser Honig geerntet werden darf.`;
+      }),
       feld('Tracht / Sorte', h('div', sorte, liste)),
       feld('Menge', menge),
       feld('Honigwaben', waben),

@@ -150,10 +150,18 @@ function icsText(s) {
 }
 
 function falten(zeile) {
+  // Höchstens 75 Bytes je Zeile (RFC 5545), nicht 75 Zeichen: „ü“ zählt zwei; Emojis nie in der Mitte trennen
+  const bytes = new TextEncoder();
   const teile = [];
-  let rest = zeile;
-  while (rest.length > 74) { teile.push(rest.slice(0, 74)); rest = ' ' + rest.slice(74); }
-  teile.push(rest);
+  let teil = '';
+  let n = 0;
+  for (const z of zeile) {
+    const b = bytes.encode(z).length;
+    if (n + b > 75) { teile.push(teil); teil = ' '; n = 1; }
+    teil += z;
+    n += b;
+  }
+  teile.push(teil);
   return teile.join('\r\n');
 }
 

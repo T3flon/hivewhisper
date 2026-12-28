@@ -204,3 +204,19 @@ test('Selbst berichtigen: manuelles Rückgängig sperrt es für dieses Diktat', 
   assert.equal(nb.selbstMoeglich(x, nb.bewerten(x, schema)), false);
   await nb.behalten(x);
 });
+
+test('Selbst berichtigen: nie aus der schnellen Deutung, nur aus der gründlichen', async () => {
+  const mach = async (gruendlich) => {
+    const e = await db.speichere('eintraege', { typ: 'fuetterung', menge: 5, futterart: 'Futterteig', volkId: v['1'], datum: T, quelle: 'sprache', sprachtext: 'x' });
+    return db.speichere('diktate', { sprachtext: 'Volk 1 mit 5 Kilo Futterteig gefüttert', datum: T, status: 'gedeutet', eintragIds: [e.id],
+      ki: { modell: 'Test', gruendlich, unklar: [], rueckfragen: [], eintraege: [
+        { beleg: 'x', typ: 'fuetterung', volkIds: [v['1']], datum: null, felder: { menge: 5, futterart: 'Futterteig' } },
+        { beleg: 'x', typ: 'durchsicht', volkIds: [v['1']], datum: null, felder: { koeniginGesehen: true } }] } });
+  };
+  const schnell = await mach(false);
+  const lang = await mach(true);
+  assert.equal(nb.selbstMoeglich(schnell, nb.bewerten(schnell, schema)), false);
+  assert.equal(nb.selbstMoeglich(lang, nb.bewerten(lang, schema)), true);
+  await nb.behalten(schnell);
+  await nb.behalten(lang);
+});

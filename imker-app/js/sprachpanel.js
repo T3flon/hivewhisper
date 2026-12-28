@@ -12,7 +12,8 @@ import { parseBefehl, BEISPIELE, nachrichtDeuten, endeAbtrennen, rueckfrageAntwo
 import { zahlenNormalisieren, notizLabel, nurImFormular, vorbereiten, BEHANDLUNGS_WORT, BEHANDELT_WORT, GEPLANT_WORT } from './sprachbefehle.js';
 import { sprachtextKuerzen } from './nachricht.js';
 import { zuhoeren, sprechen, signal, erkennungsquelle, zuhoerenErlaubt, piSpracheAbfragen, endeImText, whisperAufServer } from './sprache.js';
-import { sprachwarteLaden, aufnahmeAblegen, sprachNachrichten, sprachNachrichtLoeschen, sprachNachrichtNochmal, jetztSenden, sprachNachrichtAusleihen, sprachNachrichtZurueck, sprachNachrichtErledigt } from './sprachwarte.js';
+import { sprachwarteLaden, aufnahmeAblegen, sprachNachrichten, sprachNachrichtNochmal, jetztSenden, sprachNachrichtAusleihen, sprachNachrichtZurueck, sprachNachrichtErledigt } from './sprachwarte.js';
+import { diktatZuNachricht, diktatVerknuepfen, nachrichtVerwerfen, tagVon, vergleichStempel } from './sprachdiktat.js';
 import { vibrieren } from './haptik.js';
 import { zustand, gehe, zurueck, geraet, heute, aktiveVoelker, beuteKachel, neuZeichnen } from './kern.js';
 import { TYPEN, letzteBehandlungMit } from './formulare.js';
@@ -157,7 +158,8 @@ export function sprachPanelSchliessen() {
 // erkannt: Volk aus dem QR-Scan – steht oben im Blatt, mit „Stockkarte öffnen“ statt Sprechen
 // gesprochen: text ist erkannte Sprache (Sprachnachricht aus dem Hintergrund) – wird mit dem Eintrag gespeichert
 // sprachNachricht: id der Sprachnachricht, die hier bearbeitet wird – gelöscht erst, wenn etwas gespeichert wurde
-export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofort = true, erkannt = null, gesprochen = false, sprachNachricht = null } = {}) {
+// aufgenommen: Zeit der Aufnahme – wird sie erst am nächsten Tag bearbeitet, gilt trotzdem der Tag am Stand
+export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofort = true, erkannt = null, gesprochen = false, sprachNachricht = null, aufgenommen = null } = {}) {
   if (offen) offen.schliessen();
   const wurzel = document.getElementById('sprach-wurzel');
   const g = geraet();
@@ -181,11 +183,15 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   let kiBestaetigt = false;
   // Diktat der gerade gedeuteten Nachricht: wird sie in mehreren Schritten gespeichert, bleibt es ein Diktat
   let diktatId = null;
+  // Gerade gedeutet wird die Sprachnachricht selbst (nicht etwas, das danach im selben Fenster gesagt oder getippt wurde)
+  let istNachricht = false;
+  const tag = () => (istNachricht ? tagVon(aufgenommen) : heute());
   let beruehrt = false;
   // Eingetippt oder geändert: dann ersetzt auch eine KI-Deutung nach schwachem Regel-Ergebnis nichts mehr von selbst
   let bearbeitet = false;
   // Freihand: eine neue Vorlese-Runde (oder die KI) beendet das Warten der vorigen auf „ja“
   let vorleseNr = 0;
+  const nachrichtText = text;
   const vorherFokus = document.activeElement;
   const hintergrund = [...document.querySelectorAll('main, header, nav')].filter((el) => !el.inert && !wurzel.contains(el));
 
@@ -271,11 +277,13 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   // Bildschirm aus oder App im Hintergrund: Mikrofon aus, das schon Gesagte wird gedeutet und bleibt stehen
   const sichtbarkeit = () => { if (document.visibilityState === 'hidden') { stopp(); for (const x of laufende) x.stopp(); } };
   document.addEventListener('visibilitychange', sichtbarkeit);
-  // Bearbeitete Sprachnachricht: gespeichert ist, sobald hier ein Eintrag, eine Aufgabe, ein Volk oder ein Diktat
+  // Bearbeitete Sprachnachricht: gespeichert ist, sobald hier ein Eintrag, eine Aufgabe, ein Volk oder ein Stand
   // neu angelegt oder geändert wurde
   let nachrichtGespeichert = false;
-  const nachrichtBeobachten = sprachNachricht ? beobachten(({ art, sammlung }) => {
-    if ((art === 'neu' || art === 'geaendert') && ['eintraege', 'aufgaben', 'voelker', 'diktate', 'staende'].includes(sammlung)) nachrichtGespeichert = true;
+  const nachrichtNeu = { eintraege: [], aufgaben: [] };
+  const nachrichtBeobachten = sprachNachricht ? beobachten(({ art, sammlung, datensatz }) => {
+    if (art === 'neu' && nachrichtNeu[sammlung]) nachrichtNeu[sammlung].push(datensatz.id);
+    if ((art === 'neu' || art === 'geaendert') && ['eintraege', 'aufgaben', 'voelker', 'staende'].includes(sammlung)) nachrichtGespeichert = true;
   }) : null;
   if (sprachNachricht) sprachNachrichtAusleihen(sprachNachricht);
   const warteGeaendert = () => warteZeigen();
@@ -288,7 +296,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
 
   // Erkannte Sprachnachricht deuten wie gesprochen (Karte zum Speichern); sie verlässt dabei die Liste
   function uebernehmen(n) {
-    sprachPanelOeffnen({ volkId: n.volkId || null, text: n.text, zuhoeren: false, gesprochen: true, sprachNachricht: n.id });
+    sprachPanelOeffnen({ volkId: n.volkId || null, text: n.text, zuhoeren: false, gesprochen: true, sprachNachricht: n.id, aufgenommen: n.zeit });
   }
 
   // Blauer Pfeil bei leerem Feld = abschicken: läuft die Aufnahme, wird sie beendet und geht in die Warteschlange
@@ -317,7 +325,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     const volkText = (n) => { const v = n.volkId && hole('voelker', n.volkId); return v ? trf` · Volk ${v.nummer}` : ''; };
     const loeschen = async (n) => {
       if (n.zustand !== 'leer' && !(await bestaetigen('Sprachnachricht löschen?', n.text ? trf`„${n.text.slice(0, 120)}“ wird nicht übernommen.` : 'Die Aufnahme wird nicht mehr erkannt.'))) return;
-      await sprachNachrichtLoeschen(n.id);
+      await nachrichtVerwerfen(n.id);
     };
     const knoepfe = (n) => [
       n.zustand === 'erkannt' ? knopf('Bearbeiten', () => uebernehmen(n), { icon: 'stift' }) : null,
@@ -366,7 +374,10 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     // Nach offen = null: die Aufgaben-Ansicht zeichnet sich dann neu (app.js, Ereignis „sprachwarte“)
     if (sprachNachricht) {
       nachrichtBeobachten();
-      if (nachrichtGespeichert) sprachNachrichtErledigt(sprachNachricht).catch(() => {});
+      if (nachrichtGespeichert) {
+        sprachNachrichtErledigt(sprachNachricht).catch(() => {});
+        diktatVerknuepfen(sprachNachricht, nachrichtNeu.eintraege, nachrichtNeu.aufgaben).catch(() => {});
+      }
       else { sprachNachrichtZurueck(sprachNachricht); toast('Nicht gespeichert – die Sprachnachricht steht wieder unter Aufgaben.', { dauer: 5000 }); }
     }
     if (vorherFokus && vorherFokus.isConnected && typeof vorherFokus.focus === 'function') vorherFokus.focus();
@@ -537,9 +548,10 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     stopp();
     kiAus();
     diktatId = null;
+    istNachricht = Boolean(sprachNachricht && gesprochen && text === nachrichtText);
     abgeschnittenZeigen(null);
     statusSetzen('verarbeitet');
-    const optionen = { voelker: alle('voelker'), heute: heute(), volkId: kontext ? kontext.volkId : volkId, staende: alle('staende') };
+    const optionen = { voelker: alle('voelker'), heute: tag(), volkId: kontext ? kontext.volkId : volkId, staende: alle('staende') };
     let r = nachrichtDeuten(text, optionen);
     // Reihe „je Volk“: „acht Milben in zwei Tagen“ gilt für das nächste Volk und dieselbe Art
     if (kontext && !['erfassen', 'aufgabe', 'navigiere', 'zurueck', 'ableger', 'mehrere', 'volkNeu'].includes(r.aktion)) {
@@ -714,7 +726,7 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
   // „Volk 6 wiegt 30 Kilo“, Volk 6 gibt es noch nicht: auf Knopfdruck anlegen, dann gilt der Eintrag gleich für es
   // Legt die genannten, noch unbekannten Völker an. Rückgabe: die neuen Völker, null bei Fehler
   async function voelkerAnlegen(nummern) {
-    const opt = { voelker: alle('voelker'), staende: alle('staende'), heute: heute(), volkId };
+    const opt = { voelker: alle('voelker'), staende: alle('staende'), heute: tag(), volkId };
     const neu = [];
     try {
       for (const n of nummern) if (!aktivMitNummer(alle('voelker'), n)) neu.push(await speichere('voelker', volkVorlage(n, opt)));
@@ -858,9 +870,9 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
     const ids = nachNummerIds(r.volkIds);
     const name = volkListe(ids);
     const satz = trf`Zu ${name} habe ich keine Art erkannt. Als Notiz speichern, Durchsicht oder Stockkarte öffnen?`;
-    const alsNotiz = () => erfassenZeigen({ aktion: 'erfassen', typ: 'notiz', volkIds: ids, datum: heute(), felder: { text: r.text }, erkannt: [notizLabel(r.text)], text: r.text });
-    const durchsicht = () => insFormular({ typ: 'durchsicht', felder: {}, datum: heute(), erkannt: [] }, ids.slice(0, 1));
-    const varroa = () => insFormular({ typ: 'varroa', felder: {}, datum: heute(), erkannt: [] }, ids.slice(0, 1));
+    const alsNotiz = () => erfassenZeigen({ aktion: 'erfassen', typ: 'notiz', volkIds: ids, datum: tag(), felder: { text: r.text }, erkannt: [notizLabel(r.text)], text: r.text });
+    const durchsicht = () => insFormular({ typ: 'durchsicht', felder: {}, datum: tag(), erkannt: [] }, ids.slice(0, 1));
+    const varroa = () => insFormular({ typ: 'varroa', felder: {}, datum: tag(), erkannt: [] }, ids.slice(0, 1));
     const stockkarte = () => { schliessen(); gehe(`/volk/${ids[0]}`); };
     ergebnis.replaceChildren(frageHinweis(satz, [
       h('button.chip', { type: 'button', onclick: alsNotiz }, icon('notiz', 18), 'Als Notiz'),
@@ -956,27 +968,38 @@ export function sprachPanelOeffnen({ volkId = null, text = null, zuhoeren: sofor
 
   // Diktat für die Deutung im Hintergrund: Wortlaut, Tag, Volk, bei dem das Fenster offen war, und was gespeichert wurde.
   // Nur gesprochene Nachrichten, nur mit Server und KI im Hintergrund; ein Fehler hier hält das Speichern nie auf.
-  // Die Reihe „je Volk“ bekommt kein Diktat (die Antworten ergeben ohne die Frage keinen Sinn).
+  // Reihe „je Volk“: Die KI bekommt die gesprochene Nachricht, aber nicht die Antworten danach (sie ergeben ohne die Frage
+  // keinen Sinn). Weil diese Einträge im Diktat fehlen, ist „Übernehmen“ dann gesperrt wie bei formular.
+  // Eine Sprachnachricht hat ihr Diktat schon seit der Erkennung (sprachdiktat.js): Es bekommt hier seine Einträge.
   // formular: ein Teil der Nachricht ging ins Formular – „Übernehmen“ ist dann gesperrt.
-  async function diktatMerken(sprachtext, protokoll, { formular = false } = {}) {
+  async function diktatMerken(sprachtext, protokoll, { formular: teils = false } = {}) {
     const st = kiStatus();
     // Nicht von kiAn abhängig: Meldet der Server die KI gerade als nicht verfügbar (z. B. Antwort nach langer Pause zu
     // langsam), wartet er mit dem Deuten ohnehin, bis sie bereit ist – nur ein ausdrücklich ausgeschaltetes „KI“ zählt
-    if (!sprachtext || !st.hintergrund || g.ki === false || !syncAktiv() || kontext || warteschlange.length) return;
+    if (!sprachtext || !st.hintergrund || g.ki === false || !syncAktiv() || kontext) return;
+    const formular = teils || warteschlange.length > 0;
     try {
       const ids = (s, alt = []) => [...new Set([...alt, ...protokoll.neu.filter(([x]) => x === s).map(([, id]) => id)])].slice(0, 500);
-      const vorher = diktatId ? hole('diktate', diktatId) : null;
+      const vonNachricht = !diktatId && istNachricht ? diktatZuNachricht(sprachNachricht) : null;
+      const vorher = diktatId ? hole('diktate', diktatId) : vonNachricht;
       if (vorher) {
         const eintragIds = ids('eintraege', vorher.eintragIds || []);
         const aufgabeIds = ids('aufgaben', vorher.aufgabeIds || []);
-        await speichere('diktate', { ...vorher, ...(eintragIds.length ? { eintragIds } : {}), ...(aufgabeIds.length ? { aufgabeIds } : {}),
-          ...(formular || vorher.formular ? { formular: true } : {}) });
+        // Volkdaten stehen nicht mehr im Text („sind Buckfast“ ist gespeichert): der Rest wird neu gedeutet
+        const rest = sprachtextKuerzen(sprachtext);
+        const { ki, ...ohneKi } = vorher;
+        await speichere('diktate', { ...(rest === vorher.sprachtext ? vorher : { ...ohneKi, sprachtext: rest, status: 'offen' }),
+          ...(eintragIds.length ? { eintragIds } : {}), ...(aufgabeIds.length ? { aufgabeIds } : {}),
+          ...(formular || vorher.formular ? { formular: true } : {}), vergleichAb: vergleichStempel(eintragIds, aufgabeIds) });
+        diktatId = vorher.id;
+        if (vonNachricht) protokoll.neu.push(['diktate', vorher.id]);
         return;
       }
       const eintragIds = ids('eintraege');
       const aufgabeIds = ids('aufgaben');
       const volk = volkId ? hole('voelker', volkId) : null;
-      const d = await speichere('diktate', { sprachtext: sprachtextKuerzen(sprachtext), datum: heute(), status: 'offen', ...(ENGLISCH ? { sprache: 'en' } : {}),
+      const d = await speichere('diktate', { sprachtext: sprachtextKuerzen(sprachtext), datum: tag(), status: 'offen', ...(ENGLISCH ? { sprache: 'en' } : {}),
+        ...(istNachricht ? { nachrichtId: sprachNachricht, erstellt: aufgenommen || Date.now(), vergleichAb: vergleichStempel(eintragIds, aufgabeIds) } : {}),
         ...(volk ? { volkId: volk.id } : {}), ...(volk && volk.standId ? { standId: volk.standId } : {}),
         ...(eintragIds.length ? { eintragIds } : {}), ...(aufgabeIds.length ? { aufgabeIds } : {}), ...(formular ? { formular: true } : {}) });
       diktatId = d.id;

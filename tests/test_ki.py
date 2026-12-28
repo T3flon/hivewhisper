@@ -103,6 +103,7 @@ class KiTest(unittest.TestCase):
         self.env = {
             "IMKER_TOKEN": TOKEN, "IMKER_HOST": "127.0.0.1", "IMKER_PORT": "0", "IMKER_DB": str(tmp / "imker.db"),
             "IMKER_APP_DIR": str(app), "IMKER_KI_URL": self.llama.url, "IMKER_KI_MODELL": "Test-Modell 7B",
+            "IMKER_KI_GRUENDLICH": "1",  # Standard ist schnell, siehe test_mehrere_nachrichten…
             "IMKER_STT_CMD": f"{sys.executable} {fake_stt} {{datei}}",
         }
         self.httpd = None
@@ -255,6 +256,25 @@ class KiTest(unittest.TestCase):
             {"sammlung": "diktate", "datensatz": {**d, "geloescht": True, "geaendert": d["geaendert"] + 30}}]})
         self.assertEqual((status, antwort["uebernommen"]), (200, 1))
         self.assertTrue(self.httpd.db.hole("diktate", "d1")["geloescht"])
+
+    def test_mehrere_nachrichten_alle_und_in_der_reihenfolge_der_aufnahme(self):
+        # Sechs Aufnahmen kurz hintereinander; der Abgleich bringt sie durcheinander. Standard: schnell, ohne Denkphase
+        self.starten(IMKER_KI_GRUENDLICH=None)
+        jetzt = int(time.time() * 1000)
+        self.diktat(status="erledigt")
+        diktate = [{"id": f"n{i}", "erstellt": jetzt - 60000 + i * 5000, "geaendert": jetzt + 1000, "sprachtext": f"Volk 1 wiegt {31 + i} Kilo",
+                    "datum": "2026-12-25", "status": "offen", "nachrichtId": f"sn-{i}"} for i in range(6)]
+        self.anfrage("/api/sync", {"seit": 0, "aenderungen": [{"sammlung": "diktate", "datensatz": diktate[i]} for i in (3, 0, 5, 1, 4, 2)]})
+        self.llama.antworten = [{"inhalt": {"eintraege": [], "unklar": [], "rueckfragen": []}}]
+        while self.httpd.nachdeuter.einmal():
+            pass
+        texte = [a["messages"][1]["content"] for a in self.llama.anfragen]
+        self.assertEqual(len(texte), 6)
+        for i, text in enumerate(texte):
+            self.assertIn(f"{31 + i} Kilo", text)
+        self.assertFalse(any(a["chat_template_kwargs"]["enable_thinking"] for a in self.llama.anfragen))
+        self.assertFalse(self.httpd.db.hole("diktate", "n0")["ki"]["gruendlich"])
+        self.assertEqual({self.httpd.db.hole("diktate", f"n{i}")["status"] for i in range(6)}, {"gedeutet"})
 
     def test_fehlversuche_nach_hinten(self):
         jetzt = int(time.time() * 1000)

@@ -2,7 +2,7 @@
 // Alle Browser-Tests gegen einen Server und einen Browser. Auswahl: node tests/browser/alle.cjs sprache qr
 const { serverStarten, browserStarten, Pruefung, zusammenfassung } = require('./harness.cjs');
 
-const SKRIPTE = ['ansichten', 'sprache', 'ki', 'nachbearbeiten', 'qr', 'kopplung', 'android'];
+const SKRIPTE = ['ansichten', 'sprache', 'ki', 'nachbearbeiten', 'qr', 'kopplung', 'android', 'honig'];
 
 async function main() {
   const wahl = process.argv.slice(2).filter((a) => !a.startsWith('--'));

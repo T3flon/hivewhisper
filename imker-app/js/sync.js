@@ -4,13 +4,14 @@
 // Server-Sequenznummer. Der Server speichert (neuester Stand gewinnt) und antwortet mit
 // allen Datensätzen, die sich seitdem auf dem Server geändert haben.
 
-import { SAMMLUNGEN, offeneAenderungen, alsSynchronisiertMarkieren, alleAlsOffenMarkieren, uebernehme, benachrichtigen, metaLesen, metaSchreiben, beobachten, datensatzPruefen, TAG_MS } from './db.js';
+import { SAMMLUNGEN, alle, offeneAenderungen, alsSynchronisiertMarkieren, alleAlsOffenMarkieren, uebernehme, benachrichtigen, metaLesen, metaSchreiben, beobachten, datensatzPruefen, TAG_MS } from './db.js';
 import { trf } from './i18n.js';
 
 // hinweis: Auffälligkeit des letzten Abgleichs (übersprungene Datensätze, Uhr des Geräts), sonst null
 const STANDARD = { url: '', token: '', auto: true, seq: 0, zuletzt: null, fehler: null, fehlerSeit: null, hinweis: null };
 let laeuft = null;
 let timer = null;
+let nachlauf = null; // vom automatischen Abgleich gesetzt: läuft nach jedem Abgleich, auch nach einem von Hand
 const statusBeobachter = new Set();
 
 export function syncEinstellungen() {
@@ -371,17 +372,38 @@ export async function synchronisieren({ still = false } = {}) {
     melden();
     // Ansichten erst nach Ende des Abgleichs auffrischen
     if (ergebnis && ergebnis.empfangen) benachrichtigen();
+    if (nachlauf) nachlauf(ergebnis);
   }
+}
+
+// Wann nach einem Abgleich von selbst der nächste folgt (ms, null = erst bei der nächsten Änderung).
+// Fehlgeschlagen: in größer werdenden Abständen wieder – „online“ meldet der Browser nicht, wenn nur Tailscale oder der
+// Server weg war. Geklappt: gleich noch einmal, wenn währenddessen etwas geändert wurde (der laufende Abgleich nahm es
+// nicht mehr mit), und jede Minute, solange der Server noch Diktate deutet (sonst käme das Ergebnis erst beim nächsten Öffnen).
+const WIEDERHOLEN_MS = [30000, 60000, 120000, 300000];
+export function naechsterAbgleich({ ok, fehlversuche = 0, offen = 0, diktateOffen = 0 }) {
+  if (!offen && !diktateOffen) return null;
+  if (!ok) return WIEDERHOLEN_MS[Math.min(Math.max(fehlversuche, 1), WIEDERHOLEN_MS.length) - 1];
+  return offen ? 4000 : 60000;
 }
 
 // Automatischer Abgleich: beim Start, nach Änderungen (gebündelt) und wenn das Netz zurückkommt.
 export function autoSyncStarten() {
+  let fehlversuche = 0;
   const planen = (ms) => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       const s = syncEinstellungen();
       if (s.auto && s.url && s.token && navigator.onLine !== false) synchronisieren({ still: true });
     }, ms);
+  };
+  nachlauf = (r) => {
+    const ok = Boolean(r && r.ok);
+    fehlversuche = ok ? 0 : fehlversuche + 1;
+    // Im Hintergrund nicht weiterfragen: beim Zurückkommen gleicht „visibilitychange“ ab
+    if (document.visibilityState === 'hidden') return;
+    const ms = naechsterAbgleich({ ok, fehlversuche, offen: offeneAenderungen().length, diktateOffen: alle('diktate').filter((d) => d.status === 'offen').length });
+    if (ms !== null) planen(ms);
   };
   beobachten(({ art }) => { if (art !== 'extern') { melden(); planen(4000); } });
   window.addEventListener('online', () => planen(500));

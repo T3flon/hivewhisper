@@ -7,7 +7,7 @@
 // nichts seit dem Stand geändert. Alles andere bleibt zum Prüfen; Faulbrut-Verdacht geht wie immer nur über das Formular.
 // Jede Berichtigung lässt sich auch Tage später zurücknehmen (selbstZuruecknehmen: Grabsteine behalten ihren Inhalt).
 
-import { h, icon, knopf, toast, eingabe } from './ui.js';
+import { h, icon, knopf, toast, eingabe, bestaetigen } from './ui.js';
 import { alle, hole, speichere, loesche, wiederherstellen } from './db.js';
 import { formatDatum, formatZahl, volkBezeichnung, dezimalLesen } from './logik.js';
 import { TYPEN } from './formulare.js';
@@ -16,7 +16,12 @@ import { kiSchemaLaden, kiAntwortPruefen, kiZuErgebnis, kiVergleichen, kiLabels 
 import { eintragSpeichern } from './sprachspeichern.js';
 import { chargeAufgabenAnlegen } from './charge.js';
 import { gehe, neuZeichnen } from './kern.js';
+import { ungespeichert, nachrichtVerwerfen } from './sprachdiktat.js';
+import { sprachNachrichten, sprachNachrichtErledigt } from './sprachwarte.js';
 import { ORT, tr, trf } from './i18n.js';
+
+// So lange bietet das Sprach-Fenster nach dem Speichern „Rückgängig“ an; vorher berichtigt die App nichts daran
+export const RUECKGAENGIG_MS = 10 * 1000;
 
 const lebt = (r) => r && !r.geloescht;
 export const diktate = () => alle('diktate').filter(lebt);
@@ -116,13 +121,16 @@ export function bewerten(d, schema, antworten = []) {
   const geaendert = gesp.eintraege.some((e) => (e.geaendert || 0) > seit) || gesp.aufgaben.some((a) => a.erledigt || (a.geaendert || 0) > seit);
   const gesperrt = d.formular ? 'teils-formular' : geaendert ? 'geaendert' : null;
   return { gesp, fragen, pruef, vergleich, faulbrut, formular, gesperrt,
-    bestaetigt: !vergleich.unterschiede.length && !fragen.length && !pruef.unklar.length && !faulbrut && !formular };
+    // Noch nichts gespeichert: auch eine KI ohne Einträge „bestätigt“ hier nichts
+    bestaetigt: !ungespeichert(d) && !vergleich.unterschiede.length && !fragen.length && !pruef.unklar.length && !faulbrut && !formular };
 }
 
 // Darf die App den Vorschlag ohne Nachfrage übernehmen? (Bewertung b aus bewerten)
 export function selbstMoeglich(d, b) {
   // selbstNein: der Imker hat ein Übernehmen zurückgenommen – dann entscheidet nur er
-  if (!d || d.status !== 'gedeutet' || d.selbstNein || b.bestaetigt) return false;
+  if (!d || d.status !== 'gedeutet' || d.selbstNein || b.bestaetigt || ungespeichert(d)) return false;
+  // Die schnelle Deutung (ohne Denkphase) nennt eher einen Eintrag zu viel: Abweichungen prüft dann der Imker
+  if (d.ki && d.ki.gruendlich === false) return false;
   if (b.faulbrut || b.formular || b.gesperrt || b.fragen.length || b.pruef.unklar.length || !b.pruef.eintraege.length) return false;
   // Behandlungen stehen im Bestandsbuch: die ändert die KI nie selbst
   if ([...b.gesp.eintraege, ...b.pruef.eintraege].some((e) => e.typ === 'behandlung')) return false;
@@ -138,6 +146,7 @@ export function selbstMoeglich(d, b) {
 export async function selbstBerichtigen(schema) {
   const n = { bestaetigt: 0, berichtigt: 0 };
   for (const d of diktate().filter((x) => x.status === 'gedeutet')) {
+    if (d.nachrichtId && Date.now() - (d.vergleichAb || 0) < RUECKGAENGIG_MS) continue;
     let b;
     try { b = bewerten(d, schema); } catch (err) { continue; }
     try {
@@ -253,6 +262,8 @@ export async function uebernehmen(d, schema, antworten) {
   const neu = { ...rest, status: 'erledigt', ergebnis: 'uebernommen',
     ...(ids('eintraege').length ? { eintragIds: ids('eintraege') } : {}), ...(ids('aufgaben').length ? { aufgabeIds: ids('aufgaben') } : {}) };
   await speichere('diktate', neu);
+  // Die Sprachnachricht unter Aufgaben ist damit erledigt; nach „Rückgängig“ steht der Vorschlag weiter hier
+  if (d.nachrichtId) await sprachNachrichtErledigt(d.nachrichtId).catch(() => {});
   return async () => {
     await zurueckrollen();
     // Stempel können vor der Uhr liegen (naechsterStempel zählt bei vielen Speicherungen je Millisekunde hoch)
@@ -367,16 +378,29 @@ function diktatKarte(d, schema, neu) {
   const kopf = h('div.stapel', { style: { gap: '4px' } },
     h('p.klein.leise', { style: { margin: 0 } }, trf`${formatDatum(d.datum, { wochentag: true })}${d.volkId ? trf` · bei ${nr(d.volkId)}` : ''}`),
     h('p', { style: { margin: 0 } }, icon('mikro', 18), ' „', d.sprachtext, '“'));
-  const behaltenKnopf = knopf('Gespeichertes behalten', async () => { await behalten(d); toast('Behalten'); neuZeichnen(); }, { icon: 'haken' });
+  const nochNichts = ungespeichert(d);
+  const behaltenKnopf = nochNichts ? null : knopf('Gespeichertes behalten', async () => { await behalten(d); toast('Behalten'); neuZeichnen(); }, { icon: 'haken' });
+  // Sprachnachricht, zu der noch nichts gespeichert ist: im Sprach-Fenster selbst bearbeiten oder verwerfen
+  const eigene = nochNichts ? [
+    knopf('Selbst bearbeiten', () => {
+      const n = sprachNachrichten().find((x) => x.id === d.nachrichtId);
+      import('./sprachpanel.js').then((m) => m.sprachPanelOeffnen({ volkId: d.volkId || null, text: n ? n.text : d.sprachtext, zuhoeren: false, gesprochen: true,
+        sprachNachricht: d.nachrichtId, aufgenommen: d.erstellt }));
+    }, { icon: 'stift' }),
+    knopf('Verwerfen', async () => {
+      if (!(await bestaetigen('Sprachnachricht löschen?', trf`„${String(d.sprachtext).slice(0, 120)}“ wird nicht übernommen.`))) return;
+      await nachrichtVerwerfen(d.nachrichtId);
+      neuZeichnen();
+    }, { icon: 'muell' })] : [behaltenKnopf];
   if (d.status === 'fehler') {
     return h('div.karte.stapel', kopf,
-      h('div.hinweis', icon('warnung', 20), h('p', 'Die KI konnte dieses Diktat nicht deuten. Gespeichert ist, was die App am Stand erkannt hat.')),
-      h('div.knopfreihe.knopfreihe-voll', behaltenKnopf));
+      h('div.hinweis', icon('warnung', 20), h('p', nochNichts ? 'Die KI konnte diese Nachricht nicht deuten. Gespeichert ist noch nichts.' : 'Die KI konnte dieses Diktat nicht deuten. Gespeichert ist, was die App am Stand erkannt hat.')),
+      h('div.knopfreihe.knopfreihe-voll', ...eigene));
   }
   const antworten = antwortenJe.get(d.id) || [];
   let b;
   try { b = bewerten(d, schema, antworten); } catch (err) {
-    return h('div.karte.stapel', kopf, h('p', 'Der Vorschlag der KI passt nicht mehr zu den Völkern.'), h('div.knopfreihe.knopfreihe-voll', behaltenKnopf));
+    return h('div.karte.stapel', kopf, h('p', 'Der Vorschlag der KI passt nicht mehr zu den Völkern.'), h('div.knopfreihe.knopfreihe-voll', ...eigene));
   }
   const offen = b.fragen.filter((q, i) => !antworten[i]).length;
   const pflichtOffen = b.fragen.some((q, i) => q.pflicht && !(antworten[i] && 'wert' in antworten[i]));
@@ -394,6 +418,8 @@ function diktatKarte(d, schema, neu) {
     sperre = h('div.hinweis', icon('info', 20), h('p', b.gesperrt === 'teils-formular'
       ? 'Ein Teil dieser Nachricht wurde im Formular erfasst. Den Vorschlag bitte selbst übertragen – Übernehmen würde das überschreiben.'
       : 'Die gespeicherten Einträge wurden seit dem Stand geändert (z. B. Charge nachgetragen). Den Vorschlag bitte selbst übertragen – Übernehmen würde das überschreiben.'));
+  } else if (nochNichts && !b.pruef.eintraege.length) {
+    sperre = h('div.hinweis', icon('info', 20), h('p', 'Die KI hat hier keinen Eintrag erkannt. Bitte selbst bearbeiten oder verwerfen.'));
   } else {
     uebernehmenKnopf = knopf(pflichtOffen || offen ? trf`Erst ${offen === 1 ? 'die Rückfrage' : 'die Rückfragen'} beantworten` : 'Vorschlag übernehmen', async () => {
       if (uebernehmenKnopf.disabled) return;
@@ -409,16 +435,17 @@ function diktatKarte(d, schema, neu) {
   }
   const ziel = unklarZiel(d, b.pruef);
   return h('div.karte.stapel', kopf,
-    h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', 'Gespeichert am Stand')), liste(gesp, 'nichts')),
+    nochNichts ? h('p.klein', { style: { margin: 0 } }, h('strong', 'Noch nichts gespeichert.'), ' Erst „Vorschlag übernehmen“ trägt es ein.')
+      : h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', 'Gespeichert am Stand')), liste(gesp, 'nichts')),
     h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', trf`Vorschlag der KI${d.ki && d.ki.gruendlich ? ' (gründlich)' : ''}`)),
       liste(b.pruef.eintraege.map((e) => vorschlagZeile(e, schema)), 'keine Einträge')),
-    b.vergleich.unterschiede.length ? h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', 'Unterschiede')),
+    nochNichts ? null : b.vergleich.unterschiede.length ? h('div.stapel', { style: { gap: '4px' } }, h('p.klein', { style: { margin: 0 } }, h('strong', 'Unterschiede')),
       liste(unterschiedZeilen(b.vergleich.unterschiede), '')) : h('p.klein', { style: { margin: 0 } }, icon('haken', 16), ' KI sieht es wie gespeichert'),
     b.pruef.unklar.length ? h('p.klein', { style: { margin: 0 } }, h('strong', 'Nicht zugeordnet: '), b.pruef.unklar.map((x) => tr(x)).join(' · '),
       ziel ? trf` – wird beim Übernehmen als Notiz bei ${nr(ziel)} gespeichert.` : ' – bleibt nur im Wortlaut des Diktats.') : null,
     ...b.fragen.map((q, i) => frageBlock(d, q, i, schema, neuZeichnen)),
     sperre,
-    h('div.knopfreihe.knopfreihe-voll', uebernehmenKnopf, behaltenKnopf));
+    h('div.knopfreihe.knopfreihe-voll', uebernehmenKnopf, ...eigene));
 }
 
 function selbstKarte(d) {
@@ -462,7 +489,7 @@ export function ansichtNachbearbeiten() {
     // Angesehen: der Hinweis auf Heute verschwindet (die Liste bleibt 14 Tage zum Zurücknehmen)
     selbstGesehen().catch(() => {});
     platz.replaceChildren(...[
-      h('p.klein', { style: { margin: 0 } }, 'Was du am Stand gesprochen hast, hat die KI auf dem Server noch einmal gründlich gedeutet. Was sie sicher verstanden hat, berichtigt sie selbst. Hier stehen nur noch die Diktate mit Rückfragen oder Abweichungen – und darunter, was die KI berichtigt hat.'),
+      h('p.klein', { style: { margin: 0 } }, 'Was du am Stand gesprochen hast, hat die KI auf dem Server gedeutet. Hier stehen die Diktate mit Rückfragen oder Abweichungen – und darunter, was die KI berichtigt hat. Sprachnachrichten, die du noch nicht bearbeitet hast, trägt erst „Vorschlag übernehmen“ ein.'),
       n ? h('p.klein', { style: { margin: 0 } }, icon('haken', 16), trf` ${n === 1 ? 'Ein Diktat' : trf`${n} Diktate`} hat die KI genauso verstanden – erledigt.`) : null,
       inArbeit ? h('p.klein', { style: { margin: 0 } }, icon('sync', 16), trf` ${inArbeit === 1 ? 'Ein Diktat wird' : trf`${inArbeit} Diktate werden`} noch auf dem Server gedeutet.`) : null,
       ...(zuPruefen.length ? zuPruefen.map((d) => {

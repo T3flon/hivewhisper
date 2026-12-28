@@ -18,7 +18,8 @@ import {
 } from './kern.js';
 import { eintragFormular, volkFormular, standDialog, TYPEN } from './formulare.js';
 import { sprachPanelOeffnen, sprachPanelOffen } from './sprachpanel.js';
-import { sprachwarteLaden, sprachNachrichtenOffen, sprachNachrichtenWartend, sprachNachrichten, sprachNachrichtLoeschen, sprachNachrichtNochmal } from './sprachwarte.js';
+import { sprachwarteLaden, sprachNachrichtenOffen, sprachNachrichtenWartend, sprachNachrichten, sprachNachrichtNochmal } from './sprachwarte.js';
+import { diktateAnlegen, diktatZuNachricht, nachrichtVerwerfen } from './sprachdiktat.js';
 import { sicherungErstellen, sicherungsDateiname, sicherungEinspielen, sicherungPruefen, csv, ics } from './export.js';
 import { syncEinstellungen, syncEinstellungenSpeichern, syncStatus, syncAktiv, beiStatus, synchronisieren, verbindungTesten, autoSyncStarten, kiStatus,
   kopplungPruefen, wiederverbinden, kopplungAus, passwortSetzen } from './sync.js';
@@ -37,10 +38,10 @@ import { chargeDialog, chargeFrageKarte, chargeAbgleichStarten } from './charge.
 import { scannerOeffnen, scannerOffen } from './scanner.js';
 import { androidApp, androidVersion, androidErinnerungMoeglich, androidErinnerungenMelden, androidBenachrichtigungErlaubt,
   androidBenachrichtigungAnfragen, androidErinnerungJetzt, androidSpracheKlasse, androidSpracheOhneNetz, androidSicherungAutomatisch } from './android.js';
-import { ansichtNachbearbeiten, diktateZuPruefen, diktate, selbstPlanen, selbstUngesehen } from './nachbearbeiten.js';
+import { ansichtNachbearbeiten, diktateZuPruefen, diktate, selbstPlanen, selbstUngesehen, RUECKGAENGIG_MS } from './nachbearbeiten.js';
 import { ENGLISCH, ORT, spracheGewaehlt, spracheWaehlen, tr, trd, trf } from './i18n.js';
 
-export const VERSION = '1.28.0';
+export const VERSION = '1.29.0';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -69,6 +70,8 @@ const AKTION_ZU = {
   'varroa-kontrolle': 'varroa', restentmilbung: 'varroa', einfuetterung: 'fuetterung',
   brutbild: 'varroa', dwv: 'varroa', varroose: 'behandlung',
 };
+// Rote Winterdiagnose: gemessen ist schon, jetzt wird behandelt
+const aktionZu = (e) => (e.id === 'restentmilbung' && e.stufe === 'dringend' ? 'behandlung' : AKTION_ZU[e.id]);
 const AKTION_TEXT = { durchsicht: 'Durchsicht erfassen', behandlung: 'Behandlung erfassen', fuetterung: 'Fütterung erfassen', varroa: 'Varroa messen' };
 
 // Kurzfassungen für Fokus-Karte und Alarmzeilen: Titel und Handlung je eine Zeile; die Erklärung steht auf der Stockkarte
@@ -172,6 +175,7 @@ function eintragZusammenfassung(e) {
     teile.push(trf`${formatZahl(e.menge)} kg${e.sorte ? trf` ${e.sorte}` : ''}`);
     if (e.waben) teile.push(trf`${e.waben} Waben`);
     if (e.wassergehalt) teile.push(trf`${formatZahl(e.wassergehalt)} % Wasser`);
+    if (e.los) teile.push(trf`Los ${e.los}`);
   } else if (e.typ === 'gewicht') {
     // „Gewicht 32,5 kg“ und darunter die Veränderung zur vorigen Wägung: „−1,2 kg seit 12.10.“
     if (Number(e.kg) > 0) {
@@ -296,7 +300,7 @@ function empfehlungAktionen(gruppe) {
   const e = gruppe[0];
   const ids = gruppe.map((x) => x.volkId);
   const liste = [];
-  const typ = AKTION_ZU[e.id];
+  const typ = aktionZu(e);
   if (typ && TYPEN[typ]) liste.push({ text: AKTION_TEXT[typ], icon: icon(TYPEN[typ].icon, 20), onclick: () => erfassenFuer(typ, ids) });
   const koenigin = volkAktion('koenigin');
   if (e.id === 'koenigin-alt' && ids.length === 1 && koenigin && hole('voelker', ids[0])) {
@@ -759,7 +763,7 @@ function sicherungsHinweis() {
   if (nachbearbeiten) {
     hinweise.push(h('div.hinweis', { style: { marginTop: '16px' } }, icon('mikro', 20),
       h('div.wachsen.stapel',
-        h('p', h('strong', trf`${nachbearbeiten === 1 ? 'Ein Diktat' : trf`${nachbearbeiten} Diktate`} nachbearbeiten. `), 'Die KI hat deine Sprachnachrichten gründlich gedeutet – Vorschläge und Rückfragen prüfen.'),
+        h('p', h('strong', trf`${nachbearbeiten === 1 ? 'Ein Diktat' : trf`${nachbearbeiten} Diktate`} nachbearbeiten. `), 'Die KI hat deine Sprachnachrichten gedeutet – Vorschläge und Rückfragen prüfen.'),
         h('div.knopfreihe', knopf('Nachbearbeiten', () => gehe('/nachbearbeiten'), { icon: 'weiter' })))));
   }
   if (s.url && s.token && s.fehlerSeit && Date.now() - new Date(s.fehlerSeit).getTime() > 24 * 3600 * 1000) {
@@ -925,8 +929,8 @@ function ansichtVolk(id) {
   const empSortiert = [...emp].sort((a, b) => (rangE[a.stufe] ?? 3) - (rangE[b.stufe] ?? 3));
   const durchsichtFaellig = emp.some((e) => ['durchsicht', 'schwarmkontrolle', 'erste-durchsicht'].includes(e.id))
     || auf.some((a) => /durchsicht|inspect/i.test(a.titel) && a.faellig && a.faellig <= t);
-  const zielE = empSortiert.find((e) => e.stufe !== 'hinweis' && AKTION_ZU[e.id]);
-  const haupt = zielE ? { typ: AKTION_ZU[zielE.id], alarm: zielE.stufe === 'dringend' } : durchsichtFaellig ? { typ: 'durchsicht', alarm: false } : null;
+  const zielE = empSortiert.find((e) => e.stufe !== 'hinweis' && aktionZu(e));
+  const haupt = zielE ? { typ: aktionZu(zielE), alarm: zielE.stufe === 'dringend' } : durchsichtFaellig ? { typ: 'durchsicht', alarm: false } : null;
   const schnell = h('div.schnell', Object.entries(TYPEN).map(([typ, def]) => {
     const hier = haupt && haupt.typ === typ;
     // Notiz als schmale Zeile über die volle Breite: so bleibt das Raster mit sieben Arten aufgeräumt
@@ -1062,17 +1066,22 @@ function sprachNachrichtenAbschnitt() {
   if (!fertig.length) return abschnitt('Sprachnachrichten', wartendText);
   const uhrzeit = (n) => new Date(n.zeit).toLocaleString(ORT, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
   const volkText = (n) => { const v = n.volkId && hole('voelker', n.volkId); return v ? trf` · Volk ${v.nummer}` : ''; };
-  const bearbeiten = (n) => sprachPanelOeffnen({ volkId: n.volkId || null, text: n.text, zuhoeren: false, gesprochen: true, sprachNachricht: n.id });
+  const bearbeiten = (n) => sprachPanelOeffnen({ volkId: n.volkId || null, text: n.text, zuhoeren: false, gesprochen: true, sprachNachricht: n.id, aufgenommen: n.zeit });
+  // Jede erkannte Nachricht ist schon bei der KI (sprachdiktat.js): Stand zeigen, fertige Vorschläge anbieten
+  const ki = (n) => { const d = n.zustand === 'erkannt' ? diktatZuNachricht(n.id) : null; return d ? d.status : null; };
+  const KI_TEXT = { offen: 'Die KI bearbeitet sie noch, älteste Aufnahme zuerst.', gedeutet: 'Der Vorschlag der KI ist fertig.', fehler: 'Die KI konnte sie nicht deuten – bitte selbst bearbeiten.' };
   const loeschen = async (n) => {
     if (n.zustand !== 'leer' && !(await bestaetigen('Sprachnachricht löschen?', n.text ? trf`„${n.text.slice(0, 120)}“ wird nicht übernommen.` : 'Die Aufnahme wird nicht mehr erkannt.'))) return;
-    await sprachNachrichtLoeschen(n.id);
+    await nachrichtVerwerfen(n.id);
   };
   const zeile = (n) => h('div.sprach-warte-eintrag', { 'data-zustand': n.zustand },
     h('div.sprach-warte-zeile', h('strong', { erkannt: 'Erkannt', leer: 'Nichts erkannt', fehler: 'Abgelehnt' }[n.zustand]), h('span.sprach-warte-zeit', trf`${uhrzeit(n)}${volkText(n)}`)),
     n.text ? h('p.sprach-warte-text', trf`„${n.text}“`) : null,
     n.zustand === 'fehler' && n.fehler ? h('p.feld-hinweis', n.fehler) : null,
+    KI_TEXT[ki(n)] ? h('p.feld-hinweis', { 'data-ki': ki(n) }, KI_TEXT[ki(n)]) : null,
     h('div.knopfreihe',
-      n.zustand === 'erkannt' ? knopf('Bearbeiten', () => bearbeiten(n), { art: 'btn-primaer', icon: 'stift' }) : null,
+      ki(n) === 'gedeutet' ? knopf('KI-Vorschlag ansehen', () => gehe('/nachbearbeiten'), { art: 'btn-primaer', icon: 'haken' }) : null,
+      n.zustand === 'erkannt' ? knopf('Bearbeiten', () => bearbeiten(n), { ...(ki(n) === 'gedeutet' ? {} : { art: 'btn-primaer' }), icon: 'stift' }) : null,
       n.zustand === 'fehler' ? knopf('Nochmal', () => sprachNachrichtNochmal(n.id), { icon: 'sync' }) : null,
       knopf('Löschen', () => loeschen(n), { icon: 'muell' })));
   return abschnitt(trf`Sprachnachrichten · ${fertig.length}`, h('div.stapel', wartendText, ...fertig.map(zeile)));
@@ -1942,6 +1951,7 @@ function geruestVerdrahten() {
   // Sprachnachrichten aus dem Hintergrund: Zahl am Mikrofon, kurze Meldung, wenn welche erkannt sind
   window.addEventListener('sprachwarte', (e) => {
     sprachZahl();
+    diktateAnlegen().catch(() => {});
     const neu = (e.detail && e.detail.neuErkannt) || 0;
     // Aufgaben neu zeichnen (dort stehen sie), aber kein offenes Formular und keine angefangene Eingabe überschreiben
     const aufAufgaben = /^#\/aufgaben/.test(location.hash);
@@ -1966,13 +1976,15 @@ function geruestVerdrahten() {
   $('#inhalt').addEventListener('input', () => { eingabeOffen = true; });
   const frei = () => !(aktuelleAnsicht && aktuelleAnsicht.formular) && !eingabeOffen && !sprachPanelOffen();
   chargeAbgleichStarten();
-  beobachten(({ art }) => {
+  beobachten(({ art, sammlung, datensatz }) => {
     // Neue Nummer des Veterinäramts von außen: Hinweis auf Heute und in den Notfallkarten
     if (art === 'extern') vetNummerPruefen().then((v) => { if (v && frei()) zeichnen(); }).catch(() => {});
     if (art === 'extern' && frei()) zeichnen();
     else tabZahlen();
     // Gedeutete Diktate vom Server: gut Verstandenes selbst berichtigen
-    if (art === 'extern') selbstPlanen(() => { if (frei()) zeichnen(); else tabZahlen(); });
+    if (art === 'extern') { selbstPlanen(() => { if (frei()) zeichnen(); else tabZahlen(); }); diktateAnlegen().catch(() => {}); }
+    // Schon gedeutet, bevor gespeichert wurde: erst nach der Zeit für „Rückgängig“ berichtigen
+    if (sammlung === 'diktate' && art === 'geaendert' && datensatz.nachrichtId && datensatz.status === 'gedeutet') selbstPlanen(() => { if (frei()) zeichnen(); else tabZahlen(); }, RUECKGAENGIG_MS + 500);
   });
 
   // Tastenkürzel am PC: Leertaste halten nicht nötig – „M“ öffnet das Mikrofon

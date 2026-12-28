@@ -690,6 +690,34 @@ export function honigraumAktiv(eintraegeVolk) {
   return false;
 }
 
+// Honig und Tierarzneimittel: Hinweise in den Formularen Ernte und Behandlung. Sie sperren nichts – maßgeblich ist die
+// Packungsbeilage. Manche Ameisensäure-Mittel verlangen trotz Wartezeit 0, dass Honig erst im Frühjahr nach der
+// Behandlung gewonnen wird (z. B. AMO Varroxal 85 %, Gebrauchsinformation, medicines.health.europa.eu).
+// → { grund: 'wartezeit', eintrag, frei } (Wartezeit läuft noch, frei: ihr letzter Tag), { grund: 'saison', eintrag }
+//   (seit dem 1. März desselben Jahres behandelt) oder null
+export function ernteNachBehandlung(eintraegeVolk, datum) {
+  if (!datum) return null;
+  const liste = eintraegeVolk.filter((e) => e.typ === 'behandlung' && e.art !== 'biotechnisch' && !e.geloescht && e.datum <= datum)
+    .sort(nachDatumAbsteigend)
+    .map((eintrag) => {
+      const ende = eintrag.bis && eintrag.bis > eintrag.datum ? eintrag.bis : eintrag.datum;
+      const tage = Number(eintrag.wartezeit) || 0;
+      return { eintrag, ende, frei: tage > 0 ? addTage(ende, tage) : null };
+    });
+  const gesperrt = liste.filter((x) => x.frei && x.frei >= datum).sort((a, b) => (a.frei < b.frei ? 1 : -1))[0];
+  if (gesperrt) return { grund: 'wartezeit', eintrag: gesperrt.eintrag, frei: gesperrt.frei };
+  const saison = liste.find((x) => x.ende >= `${datum.slice(0, 4)}-03-01`);
+  return saison ? { grund: 'saison', eintrag: saison.eintrag } : null;
+}
+
+// Honigraum am Tag datum aufgesetzt? Nur Einträge des letzten halben Jahres: Ein im Vorjahr vergessenes „abgenommen“
+// soll nicht bei jeder Winterbehandlung warnen.
+export function honigraumBeiBehandlung(eintraegeVolk, datum) {
+  if (!datum) return false;
+  const seit = addTage(datum, -180);
+  return honigraumAktiv(eintraegeVolk.filter((e) => e.datum <= datum && e.datum >= seit));
+}
+
 export function summe(eintraege, typ, feld, vonIso, bisIso) {
   return eintraege
     .filter((e) => e.typ === typ && (!vonIso || e.datum >= vonIso) && (!bisIso || e.datum <= bisIso))

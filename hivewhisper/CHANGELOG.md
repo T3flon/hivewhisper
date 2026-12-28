@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.29.0
+
+- Jede erkannte Sprachnachricht geht von selbst der Reihe nach zur KI, auch mehrere hintereinander.
+- Der Abgleich versucht es nach einem Fehler selbst wieder und holt KI-Ergebnisse, während die App offen ist.
+- Hinweise beim Eintragen: laufende Wartezeit bei der Ernte, aufgesetzter Honigraum bei der Behandlung.
+- Die Los-Nummer einer Ernte steht auf der Stockkarte und in der CSV-Datei.
+- Every recognised voice message now goes to the AI by itself, in order, even several in a row.
+- Sync retries by itself after an error and fetches AI results while the app is open.
+- Notes when recording: running withdrawal period for a harvest, honey super in place for a treatment.
+- The batch number of a harvest is shown on the hive record and in the CSV file.
+
 ## 1.28.0
 
 - Sprachbefehle, Diktat, Spracherkennung und KI verstehen jetzt auch Englisch. Es gilt die Sprache der App.
