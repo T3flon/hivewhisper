@@ -35,13 +35,14 @@ import { ansichtRundgang, rundgangVerlassen, rundgangKnoepfe, rundgangWaehlen, r
 import { wetterBand, wetterAn, kartenLink } from './wetter.js';
 import { ansichtQr, ansichtQrDruck, qrZeile } from './qr.js';
 import { chargeDialog, chargeFrageKarte, chargeAbgleichStarten } from './charge.js';
+import { fotoReihe, fotosStarten, fotosLeeren } from './fotos.js';
 import { scannerOeffnen, scannerOffen } from './scanner.js';
 import { androidApp, androidVersion, androidErinnerungMoeglich, androidErinnerungenMelden, androidBenachrichtigungErlaubt,
   androidBenachrichtigungAnfragen, androidErinnerungJetzt, androidSpracheKlasse, androidSpracheOhneNetz, androidSicherungAutomatisch } from './android.js';
 import { ansichtNachbearbeiten, diktateZuPruefen, diktate, selbstPlanen, selbstUngesehen, RUECKGAENGIG_MS } from './nachbearbeiten.js';
 import { ENGLISCH, ORT, spracheGewaehlt, spracheWaehlen, tr, trd, trf } from './i18n.js';
 
-export const VERSION = '1.29.0';
+export const VERSION = '1.30.0';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -989,7 +990,8 @@ function ansichtVolk(id) {
         h('span.chronik-datum', formatDatum(e.datum, { jahr: !e.datum.startsWith(jahr) })),
         z.text ? h('span.chronik-text', teileListe(z.text.split(' · '))) : null,
         e.sprachtext ? h('span.chronik-gesprochen', icon('mikro', 14), h('span', trf`Gesprochen: „${kuerzen(e.sprachtext, 140)}“`,
-          e.deutung ? h('span.chronik-deutung', trf` · gedeutet: ${e.deutung === 'ki' ? 'KI' : 'Regeln'}`) : null)) : null);
+          e.deutung ? h('span.chronik-deutung', trf` · gedeutet: ${e.deutung === 'ki' ? 'KI' : 'Regeln'}`) : null)) : null,
+        Array.isArray(e.fotos) && e.fotos.length ? fotoReihe(e.fotos) : null);
     })) : leer('Noch keine Einträge', 'Tippe oben auf „Durchsicht“ oder sprich einfach los: „Durchsicht, Königin gesehen, acht Waben“.')));
   return { titel: 'Stockkarte', zurueck: '/voelker', inhalt, volkId: v.id };
 }
@@ -1639,6 +1641,9 @@ function ansichtDaten() {
       syncAktiv() ? abschnitt('Nach gelöschten Browserdaten', wiederverbindenKarte()) : null,
       abschnitt('Sicherung', h('div.karte.stapel',
         h('p', { style: { margin: 0 } }, trf`Auf diesem Gerät: ${zaehlen('voelker')} Völker, ${zaehlen('eintraege')} Einträge, ${zaehlen('aufgaben')} Aufgaben, ${zaehlen('staende')} Stände.`),
+        alle('eintraege').some((e) => (e.fotos || []).length) ? h('p.leise.klein', { style: { margin: 0 } }, syncAktiv()
+          ? 'Fotos sind in dieser Datei nicht enthalten. Sie liegen auf dem Server und in seiner nächtlichen Sicherung.'
+          : 'Fotos sind in dieser Datei nicht enthalten. Ohne Server liegen sie nur auf diesem Gerät.') : null,
         geraet().letzteSicherung ? h('p.leise.klein', { style: { margin: 0 } }, trf`Letzte Sicherung: ${formatDatum(geraet().letzteSicherung)}`) : null,
         h('div.knopfreihe.knopf-stapel',
           knopf('Sicherung herunterladen', sicherungLaden, { icon: 'download' }),
@@ -1670,6 +1675,7 @@ function ansichtDaten() {
           });
           if (!ok) return;
           await allesLoeschen({ einstellungen: auchEinstellungen.checked });
+          await fotosLeeren({ alles: auchEinstellungen.checked || !pi }).catch(() => {});
           try { localStorage.removeItem('imker-hatDaten'); } catch { /* ohne Marker */ }
           toast('Alle Daten gelöscht');
           gehe('/heute', { ersetzen: true });
@@ -2173,6 +2179,7 @@ async function start() {
   hashBeobachten();
   zustand.route = routeAusHash();
   zeichnen();
+  fotosStarten();
   autoSyncStarten();
   selbstPlanen(() => { if (frei()) zeichnen(); else tabZahlen(); }, 3000);
   // Whisper auf dem Server bereit? Dann nimmt „Auto“ ihn statt der Browser-Erkennung

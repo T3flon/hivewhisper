@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.30.0
+
+- Fotos an Einträgen: aufnehmen oder auswählen, bis zu 6 je Eintrag, mit Vorschau auf der Stockkarte.
+- Fotos werden auf dem Gerät verkleinert, der Aufnahmeort wird entfernt. Sie liegen auf deinem Server und in seiner nächtlichen Sicherung.
+- Photos on records: take or choose up to 6 per record, with previews on the hive record.
+- Photos are shrunk on the device and their location is removed. They are stored on your server and in its nightly backup.
+
 ## 1.29.0
 
 - Jede erkannte Sprachnachricht geht von selbst der Reihe nach zur KI, auch mehrere hintereinander.

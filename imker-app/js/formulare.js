@@ -24,6 +24,7 @@ import { ablegerAnbieten } from './ableger.js';
 import { vibrieren } from './haptik.js';
 import { behandlungsHinweis } from './wetter.js';
 import { entwurfLesen, entwurfSchreiben, entwurfLoeschen, entwurfAbweichend } from './entwurf.js';
+import { fotoFeld } from './fotos.js';
 import { chargeAufgabenAnlegen, chargeAufgabenAbgleichen, CHARGE_GEMERKT } from './charge.js';
 import { tr, trf } from './i18n.js';
 
@@ -665,6 +666,8 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     teile.push(gruppe('Notiz', notizEl));
   }
 
+  teile.push(gruppe('Fotos', modell.reg('fotos', fotoFeld(d.fotos), 'chips')));
+
   if (volkAuffrischen.length) volkWahl.addEventListener(mehrfach ? 'click' : 'change', () => { for (const f of volkAuffrischen) f(); });
 
   // ---------------- Speichern ----------------
@@ -741,6 +744,7 @@ export function eintragFormular({ typ: typRoute, volkId, eintragId }) {
     const felder = { ...w };
     delete felder.datum;
     const weg = [];
+    if (!felder.fotos.length) weg.push('fotos');
     if (typ === 'behandlung') {
       if (felder.art === 'biotechnisch') weg.push('mittel', 'wirkstoff', 'anwendung', 'menge', 'einheit', 'charge', 'bezugsquelle', 'beleg', 'wartezeit', 'bis', 'anwender');
       else weg.push('verfahren');

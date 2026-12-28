@@ -69,6 +69,10 @@ FORMAT = "hivewhisper-imker-app"
 MAX_JSON = 20 * 1024 * 1024
 MAX_AUDIO = 15 * 1024 * 1024
 MAX_AENDERUNGEN = 20000
+MAX_FOTO = 3 * 1024 * 1024  # Bytes je Foto; die App verkleinert vorher auf 1600 Pixel
+MAX_FOTOS = 20000
+FOTO_GNADE_TAGE = 30  # so lange bleibt ein Foto liegen, das kein Eintrag mehr nennt
+FOTO_ID = re.compile(r"[A-Za-z0-9-]{8,80}")
 MAX_DATENSATZ = 256 * 1024  # Bytes je Datensatz (JSON)
 SEITE = 2000  # Datensätze je Antwort
 SEITE_BYTES = 4 * 1024 * 1024  # und höchstens so viele Bytes (mindestens ein Datensatz)
@@ -222,6 +226,7 @@ class Konfig:
         standard_app = hier.parent / "imker-app" if (hier.parent / "imker-app").is_dir() else hier / "imker-app"
         self.app_dir = Path(e.get("IMKER_APP_DIR", str(standard_app)))
         self.cors = {o.strip().rstrip("/") for o in e.get("IMKER_CORS", "").split(",") if o.strip()}
+        self.foto_dir = self.db.parent / "fotos"
         self.backup_dir = Path(e.get("IMKER_BACKUP_DIR", str(self.db.parent / "sicherungen")))
         self.backup_behalten = int(e.get("IMKER_BACKUP_BEHALTEN", "30"))
         self.stt_cmd = e.get("IMKER_STT_CMD", "").strip()
@@ -886,7 +891,72 @@ def sicherung_erstellen(k: Konfig, db: Datenbank | None = None) -> Path:
         alte = sorted(p for p in k.backup_dir.glob(muster) if p != neu)
         for p in alte[: max(0, len(alte) - (behalten - 1))]:
             p.unlink(missing_ok=True)
+    # Ein Fehler bei den Fotos darf die Sicherung der Daten nicht scheitern lassen
+    try:
+        fotos_kopieren(k.foto_dir, k.backup_dir / "fotos")
+        fotos_aufraeumen(k, db)
+    except OSError as err:
+        log.error("Fotos nicht vollständig gesichert: %s", err)
     return ziel
+
+
+# ---------------------------------------------------------------------------
+# Fotos an Einträgen: fotos/<id>.jpg neben der Datenbank. Ein Foto ändert sich nie, darum gibt es in den Sicherungen
+# nur eine Kopie je Foto (sicherungen/fotos) statt einer je Nacht.
+# ---------------------------------------------------------------------------
+
+
+def foto_speichern(k: Konfig, fid: str, daten: bytes) -> bool:
+    """Legt ein Foto ab (vollständig oder gar nicht). False: gab es schon."""
+    ziel = k.foto_dir / f"{fid}.jpg"
+    if ziel.exists():
+        return False
+    k.foto_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, neu = tempfile.mkstemp(prefix=".", suffix=".neu", dir=k.foto_dir)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(daten)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(neu, ziel)
+    except BaseException:
+        Path(neu).unlink(missing_ok=True)
+        raise
+    return True
+
+
+def fotos_kopieren(von: Path, nach: Path) -> int:
+    """Fehlende Fotos kopieren, vorhandene bleiben unangetastet."""
+    zahl = 0
+    for p in sorted(von.glob("*.jpg")) if von.is_dir() else []:
+        ziel = nach / p.name
+        if p.is_symlink() or ziel.exists():
+            continue
+        nach.mkdir(mode=0o700, parents=True, exist_ok=True)
+        neu = ziel.with_suffix(".neu")
+        shutil.copyfile(p, neu)
+        os.replace(neu, ziel)
+        zahl += 1
+    return zahl
+
+
+def fotos_aufraeumen(k: Konfig, db: Datenbank) -> int:
+    """Fotos löschen, die seit FOTO_GNADE_TAGE kein Eintrag mehr nennt – auch aus den Sicherungen.
+    Wann es zuerst auffiel, steht als Zeit einer leeren Datei <id>.weg daneben."""
+    benutzt = {f for e in db.alle("eintraege") if not e.get("geloescht") and isinstance(e.get("fotos"), list)
+               for f in e["fotos"] if isinstance(f, str)}
+    zahl = 0
+    for p in sorted(k.foto_dir.glob("*.jpg")) if k.foto_dir.is_dir() else []:
+        marke = p.with_suffix(".weg")
+        if p.stem in benutzt:
+            marke.unlink(missing_ok=True)
+        elif not marke.exists():
+            marke.touch()
+        elif time.time() - marke.stat().st_mtime > FOTO_GNADE_TAGE * 86400:
+            for x in (k.backup_dir / "fotos" / p.name, p, marke):
+                x.unlink(missing_ok=True)
+            zahl += 1
+    return zahl
 
 
 def port_belegt(k: Konfig) -> bool:
@@ -951,6 +1021,11 @@ def wiederherstellen(k: Konfig, datei: Path) -> Path | None:
     os.replace(neu, k.db)
     if besitzer is not None and hasattr(os, "geteuid") and os.geteuid() == 0:
         os.chown(k.db, besitzer.st_uid, besitzer.st_gid)
+    # Fotos aus dem Ordner neben der Sicherung zurückholen, soweit sie fehlen
+    fotos_kopieren(quelle.parent / "fotos", k.foto_dir)
+    if besitzer is not None and hasattr(os, "geteuid") and os.geteuid() == 0 and k.foto_dir.is_dir():
+        for p in (k.foto_dir, *k.foto_dir.iterdir()):
+            os.chown(p, besitzer.st_uid, besitzer.st_gid, follow_symlinks=False)
     log.info("Wiederhergestellt: %s Datensätze aus %s, neue Kennung %s", anzahl, quelle, kennung)
     return vorher
 
@@ -2608,6 +2683,8 @@ def handler_fuer(k: Konfig, db: Datenbank, ki: Ki | None = None, nachdeuter: Nac
                     return self._sprache()
                 if pfad.startswith("/api/sprache/auftrag/"):
                     return self._sprachauftrag(methode, pfad[len("/api/sprache/auftrag/"):])
+                if pfad.startswith("/api/foto/"):
+                    return self._foto(methode, pfad[len("/api/foto/"):])
                 if methode == "POST" and pfad == "/api/deuten":
                     return self._deuten()
                 raise Fehler(HTTPStatus.NOT_FOUND, "Unbekannte Adresse")
@@ -2716,6 +2793,30 @@ def handler_fuer(k: Konfig, db: Datenbank, ki: Ki | None = None, nachdeuter: Nac
                 m = auftraege.annehmen(aid, audio, self.headers.get("Content-Type", ""))
                 return self._json(HTTPStatus.ACCEPTED, {"ok": True, **Sprachauftraege.sicht(m)})
             raise Fehler(HTTPStatus.NOT_FOUND, "Unbekannte Adresse")
+
+        # POST /api/foto/<id>: Foto abgeben (wiederholbar) · GET /api/foto/<id>: abholen
+        def _foto(self, methode: str, fid: str) -> None:
+            if not FOTO_ID.fullmatch(fid):
+                raise Fehler(HTTPStatus.NOT_FOUND, "Unbekannte Adresse")
+            if methode == "GET":
+                try:
+                    daten = (k.foto_dir / f"{fid}.jpg").read_bytes()
+                except FileNotFoundError:
+                    raise Fehler(HTTPStatus.NOT_FOUND, "Foto unbekannt")
+                self.send_response(HTTPStatus.OK)
+                self._cors()
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(daten)))
+                self.end_headers()
+                self.wfile.write(daten)
+                return None
+            daten = self._koerper(MAX_FOTO)
+            if not (daten.startswith(b"\xff\xd8\xff") and daten.endswith(b"\xff\xd9")):
+                raise Fehler(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Nur vollständige JPEG-Bilder")
+            if k.foto_dir.is_dir() and sum(1 for _ in k.foto_dir.glob("*.jpg")) >= MAX_FOTOS:
+                raise Fehler(HTTPStatus.INSUFFICIENT_STORAGE, "Zu viele Fotos auf dem Server")
+            foto_speichern(k, fid, daten)
+            return self._json(HTTPStatus.OK, {"ok": True})
 
         def _deuten(self) -> None:
             laenge = self._laenge(MAX_KI_ANFRAGE)

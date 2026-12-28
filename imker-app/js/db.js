@@ -334,6 +334,7 @@ const FELDTYPEN = new Map(Object.entries({
   qr: ['qr'],
   textliste: ['massnahmen', 'krankheit', 'volkIds', 'reihenfolge'],
   idliste: ['eintragIds', 'aufgabeIds'],
+  fotoliste: ['fotos'],
   liste: ['koeniginnen'],
   objekt: ['koenigin', 'ableger', 'ki'],
   janein: ['formular'],
@@ -353,6 +354,9 @@ const PASST = {
   // Verknüpfte Einträge einer Aufgabe (Charge nachtragen): 1 bis 500 verschiedene, gültige ids
   idliste: (v) => Array.isArray(v) && v.length >= 1 && v.length <= 500 && new Set(v).size === v.length
     && v.every((x) => typeof x === 'string' && x.length >= 1 && x.length <= 200),
+  // Kennungen der Fotos eines Eintrags (fotos.js); sie stehen in der Adresse beim Server
+  fotoliste: (v) => Array.isArray(v) && v.length >= 1 && v.length <= 20 && new Set(v).size === v.length
+    && v.every((x) => typeof x === 'string' && /^[A-Za-z0-9-]{8,80}$/.test(x)),
   liste: (v) => Array.isArray(v),
   objekt: (v) => typeof v === 'object' && !Array.isArray(v),
   janein: (v) => typeof v === 'boolean',

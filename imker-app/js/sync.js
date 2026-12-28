@@ -13,6 +13,7 @@ let laeuft = null;
 let timer = null;
 let nachlauf = null; // vom automatischen Abgleich gesetzt: läuft nach jedem Abgleich, auch nach einem von Hand
 const statusBeobachter = new Set();
+const danach = new Set();
 
 export function syncEinstellungen() {
   return { ...STANDARD, ...(metaLesen('sync') || {}) };
@@ -66,6 +67,11 @@ export function syncStatus() {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { zustand: 'offline', text: 'Offline – Abgleich folgt', offen };
   if (offen) return { zustand: 'offen', text: trf`${offen} Änderung${offen === 1 ? '' : 'en'} noch nicht abgeglichen`, offen };
   return { zustand: 'ok', text: s.zuletzt ? 'Abgeglichen' : 'Bereit', offen };
+}
+
+// Läuft nach jedem geglückten Abgleich (z. B. Fotos hochladen)
+export function nachAbgleich(fn) {
+  danach.add(fn);
 }
 
 export function beiStatus(fn) {
@@ -372,6 +378,7 @@ export async function synchronisieren({ still = false } = {}) {
     melden();
     // Ansichten erst nach Ende des Abgleichs auffrischen
     if (ergebnis && ergebnis.empfangen) benachrichtigen();
+    if (ergebnis && ergebnis.ok) for (const fn of danach) fn();
     if (nachlauf) nachlauf(ergebnis);
   }
 }

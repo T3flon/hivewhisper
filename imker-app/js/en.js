@@ -2,6 +2,21 @@
 
 // Feste Texte
 export const TEXTE = {
+  "Fotos sind in dieser Datei nicht enthalten. Sie liegen auf dem Server und in seiner nächtlichen Sicherung.": "Photos are not included in this file. They are on the server and in its nightly backup.",
+  "Fotos sind in dieser Datei nicht enthalten. Ohne Server liegen sie nur auf diesem Gerät.": "Photos are not included in this file. Without a server they are only on this device.",
+  "Fotos": "Photos",
+  "Foto noch nicht auf diesem Gerät": "Photo not on this device yet",
+  "1 Foto": "1 photo",
+  "Dieses Foto ist noch nicht auf dem Gerät. Es erscheint, sobald der Server erreichbar ist und das andere Gerät es hochgeladen hat.": "This photo is not on the device yet. It appears once the server can be reached and the other device has uploaded it.",
+  "Foto entfernen": "Remove photo",
+  "Foto entfernen?": "Remove photo?",
+  "Es verschwindet aus diesem Eintrag, sobald du speicherst.": "It disappears from this record once you save.",
+  "Das Foto ließ sich nicht speichern. Bitte ein anderes Bild versuchen.": "The photo could not be saved. Please try another picture.",
+  "Foto aufnehmen": "Take photo",
+  "Bild wählen": "Choose picture",
+  "Aufnehmen": "Take photo",
+  "Handy ruhig halten": "Hold the phone still",
+  "Die Kamera ließ sich nicht einschalten. In den Android-Einstellungen die Kamera für die App erlauben oder „Bild wählen“ nehmen.": "The camera could not be switched on. Allow the camera for the app in the Android settings or use “Choose picture”.",
   "Die KI hat deine Sprachnachrichten gedeutet – Vorschläge und Rückfragen prüfen.": "The AI has interpreted your voice messages – check suggestions and questions.",
   "Die KI bearbeitet sie noch, älteste Aufnahme zuerst.": "The AI is still working on them, oldest recording first.",
   "Der Vorschlag der KI ist fertig.": "The AI's suggestion is ready.",
@@ -1650,6 +1665,10 @@ export const TEXTE = {
 
 // Texte mit Werten
 export const VORLAGEN = {
+  "Foto {0}": "Photo {0}",
+  "{0} Fotos": "{0} photos",
+  "Foto {0} ansehen": "View photo {0}",
+  "Höchstens {0} Fotos je Eintrag.": "At most {0} photos per record.",
   "Los {0}": "Lot {0}",
   "{0}: Laut Stockkarte ist der Honigraum aufgesetzt. In der Packungsbeilage prüfen, ob das Mittel dann erlaubt ist.": "{0}: According to the hive record the honey super is on. Check the package leaflet whether the product is allowed then.",
   "Wartezeit läuft noch bis {0}: Volk am {1} mit {2} behandelt.": "Withdrawal period runs until {0}: colony treated on {1} with {2}.",

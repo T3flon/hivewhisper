@@ -364,6 +364,16 @@ class Sitzung {
     Object.defineProperty(a, 'anfrage', { value: req });
     try { a.daten = JSON.parse(req.postData() || 'null'); } catch { a.daten = null; }
     this.anfragen.push(a);
+    // Fotos (Server ab 1.28.0): merkt sich die Bilder wie server.py
+    if (pfad.startsWith('/api/foto/') && !this.api.ohneFotos) {
+      this.fotosAmServer = this.fotosAmServer || new Map();
+      if (a.methode === 'POST') this.fotosAmServer.set(pfad, req.postDataBuffer());
+      const inhalt = this.fotosAmServer.get(pfad);
+      if (a.methode === 'POST') await route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: '{"ok":true}' }).catch(() => {});
+      else if (inhalt) await route.fulfill({ status: 200, contentType: 'image/jpeg', body: inhalt }).catch(() => {});
+      else await route.fulfill({ status: 404, contentType: 'application/json; charset=utf-8', body: '{"ok":false}' }).catch(() => {});
+      return;
+    }
     let antwort;
     let ms = 0;
     const wert = (x) => (typeof x === 'function' ? x(a.daten, a) : x);

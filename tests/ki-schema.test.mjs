@@ -46,6 +46,8 @@ test('KI-Schema: Feldnamen wie im Eintragsformular – nichts fehlt, nichts erfu
   assert.deepEqual(gemeinsam, ['datum', 'notiz']);
   for (const t of eintragTypen) {
     const app = new Set(je[t] || []);
+    // Fotos gibt es in jedem Formular, aber nicht per Sprache
+    app.delete('fotos');
     // notiz gilt für alle Arten; die Art „notiz“ hat stattdessen nur text
     if (t !== 'notiz') app.add('notiz');
     else app.delete('notiz');

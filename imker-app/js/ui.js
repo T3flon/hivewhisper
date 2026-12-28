@@ -58,6 +58,7 @@ const ICONS = {
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14v1M14 19h1M18 18h2v2h-2z',
   licht: 'M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8M12 13v2',
   plus: 'M12 5v14M5 12h14',
+  foto: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   zurueck: 'M15 18l-6-6 6-6',
   weiter: 'M9 18l6-6-6-6',
   hoch: 'M6 15l6-6 6 6',
@@ -457,9 +458,12 @@ export function herunterladen(dateiname, inhalt, mime = 'application/octet-strea
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
 }
 
-export function dateiWaehlen(accept) {
+// attrs: z. B. { capture: 'environment' } öffnet am Handy gleich die Kamera
+export function dateiWaehlen(accept, attrs = {}) {
   return new Promise((resolve) => {
     const input = h('input', { type: 'file', accept, style: { display: 'none' } });
+    for (const [k, v] of Object.entries(attrs)) input.setAttribute(k, v);
+    input.addEventListener('cancel', () => { input.remove(); resolve(null); });
     input.addEventListener('change', () => {
       const f = input.files && input.files[0];
       input.remove();

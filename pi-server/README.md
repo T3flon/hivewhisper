@@ -539,6 +539,10 @@ neuer als die Sicherung und gewinnen. Mit dem neuen Schlüssel bekommen alle alt
 ebenfalls wertlos. Dann auf **jedem** Gerät zuerst **Mehr → Daten → Alles löschen** (die
 Server-Verbindung bleibt), den neuen Schlüssel eintragen und abgleichen.
 
+**Fotos an Einträgen** liegen als einzelne Dateien in `/var/lib/imker-app/fotos/` und einmal (nicht je Nacht) in
+`sicherungen/fotos/`; `wiederherstellen` holt fehlende von dort zurück. In den `.json`-Sicherungen sind sie nicht
+enthalten. Nennt kein Eintrag ein Foto mehr, löscht die nächtliche Sicherung es nach 30 Tagen, auch aus der Kopie.
+
 Die `.json`-Sicherungen lassen sich auch direkt in der App über *Sicherung einspielen* laden.
 
 **Kopie außer Haus:** Die Sicherungen liegen auf demselben Datenträger wie die Datenbank; fällt
